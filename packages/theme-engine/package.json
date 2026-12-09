@@ -1,0 +1,30 @@
+{
+  "name": "@yourcms/theme-engine",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "node -e \"process.exit(0)\"",
+    "test": "jest"
+  },
+  "dependencies": {
+    "@yourcms/block-registry": "workspace:*",
+    "@yourcms/config": "workspace:*",
+    "@yourcms/design-tokens": "workspace:*",
+    "@yourcms/shared-types": "workspace:*",
+    "@yourcms/validation": "workspace:*",
+    "yaml": "^2.8.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/jest": "^29.5.14",
+    "@types/node": "^22.10.2",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.2.5",
+    "typescript": "^5.9.3"
+  }
+}
+

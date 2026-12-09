@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": false,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "jsx": "react-jsx",
+    "useDefineForClassFields": true,
+    "baseUrl": ".",
+    "paths": {
+      "@yourcms/config": ["packages/config/src/index.ts"],
+      "@yourcms/shared-types": ["packages/shared-types/src/index.ts"],
+      "@yourcms/validation": ["packages/validation/src/index.ts"],
+      "@yourcms/block-registry": ["packages/block-registry/src/index.ts"],
+      "@yourcms/design-tokens": ["packages/design-tokens/src/index.ts"],
+      "@yourcms/theme-engine": ["packages/theme-engine/src/index.ts"],
+      "@yourcms/renderer": ["packages/renderer/src/index.ts"],
+      "@yourcms/animation-engine": ["packages/animation-engine/src/index.ts"],
+      "@yourcms/plugin-sdk": ["packages/plugin-sdk/src/index.ts"],
+      "@yourcms/html-importer": ["packages/html-importer/src/index.ts"],
+      "@yourcms/ui": ["packages/ui/src/index.ts"],
+      "@yourcms/builder": ["packages/builder/src/index.ts"]
+    }
+  },
+  "exclude": ["node_modules", "dist", ".next"]
+}

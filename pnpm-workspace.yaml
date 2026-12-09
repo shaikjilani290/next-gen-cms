@@ -1,0 +1,8 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+  - "tests/*"
+
+# Keep the lockfile reproducible and reviewable. Only workspace packages may
+# resolve each other by name.
+linkWorkspacePackages: true

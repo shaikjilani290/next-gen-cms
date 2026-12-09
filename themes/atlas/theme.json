@@ -1,0 +1,91 @@
+{
+  "id": "atlas",
+  "name": "Atlas",
+  "version": "1.0.0",
+  "description": "A confident SaaS marketing theme with gradient hero, feature grid, pricing and long-form pages.",
+  "author": "YourCMS Core Team",
+  "license": "MIT",
+  "category": "saas",
+  "tags": ["saas", "business", "gradient", "modern"],
+  "supportsDarkMode": true,
+  "minimumPlanSlug": "free",
+  "capabilities": { "blog": true, "forms": true, "gallery": false, "ecommerce": false },
+  "tokens": {
+    "id": "atlas",
+    "name": "Atlas",
+    "mode": "light",
+    "colors": {
+      "primary": "oklch(0.54 0.22 265)",
+      "primaryForeground": "oklch(0.99 0 0)",
+      "secondary": "oklch(0.66 0.19 330)",
+      "accent": "oklch(0.78 0.16 190)",
+      "accentForeground": "oklch(0.14 0.02 190)",
+      "background": "oklch(0.99 0.002 265)",
+      "foreground": "oklch(0.17 0.01 265)",
+      "muted": "oklch(0.965 0.004 265)",
+      "border": "oklch(0.91 0.004 265)"
+    },
+    "typography": { "scaleRatio": 1.28, "headingWeight": 700, "lineHeight": 1.62, "letterSpacing": "-0.015em" },
+    "spacing": { "sectionY": "6rem", "containerMax": "82rem", "radius": "0.875rem", "radiusLarge": "1.75rem" },
+    "layout": { "headerStyle": "glass", "footerStyle": "muted", "cardStyle": "elevated", "cornerStyle": "round", "density": "spacious" },
+    "motion": { "enabled": true, "defaultPreset": "fade-in", "intensity": "balanced" }
+  },
+  "styles": {
+    "animations": {
+      "hero": { "preset": "fade-in", "duration": 0.8, "trigger": "on-load" },
+      "sections": { "preset": "slide-up", "duration": 0.6, "trigger": "on-scroll", "distance": 32 }
+    }
+  },
+  "layouts": [
+    {
+      "id": "standard",
+      "label": "Standard",
+      "description": "Glass header and muted footer around boxed content.",
+      "slots": ["header", "main", "footer"],
+      "grid": { "hasSidebar": false, "contentWidth": "boxed" },
+      "headerBlocks": [
+        { "type": "navbar", "props": { "sticky": true, "style": "glass", "ctaLabel": "Start free", "ctaHref": "/register" } }
+      ],
+      "footerBlocks": [
+        { "type": "footer", "props": { "background": "muted", "newsletter": true, "copyright": "© Atlas. All rights reserved." } }
+      ]
+    },
+    {
+      "id": "wide",
+      "label": "Wide",
+      "description": "Full-width layout for dashboards and galleries.",
+      "slots": ["header", "main", "footer"],
+      "grid": { "hasSidebar": false, "contentWidth": "full" },
+      "headerBlocks": [{ "type": "navbar", "props": { "style": "solid", "sticky": true } }],
+      "footerBlocks": [{ "type": "footer", "props": { "background": "surface" } }]
+    }
+  ],
+  "pages": [
+    { "slug": "/", "title": "Build faster than ever", "description": "The visual website builder for product teams.", "layout": "standard", "showInNavigation": true, "navigationLabel": "Home" },
+    { "slug": "/about", "title": "About us", "description": "A small team obsessed with shipping.", "layout": "standard", "showInNavigation": true },
+    { "slug": "/pricing", "title": "Pricing", "description": "Plans for every stage.", "layout": "standard", "showInNavigation": true },
+    { "slug": "/contact", "title": "Contact", "description": "We answer within one business day.", "layout": "standard", "showInNavigation": true },
+    { "slug": "/blog", "title": "Blog", "description": "Product updates and essays.", "layout": "standard", "showInNavigation": true },
+    { "slug": "/privacy", "title": "Privacy policy", "layout": "standard", "status": "published", "showInNavigation": false },
+    { "slug": "/terms", "title": "Terms of service", "layout": "standard", "status": "published", "showInNavigation": false }
+  ],
+  "requiredBlocks": ["hero", "section", "feature-grid", "pricing-table", "navbar", "footer", "form"],
+  "collections": [
+    {
+      "slug": "blog-posts",
+      "name": "Blog posts",
+      "fields": [
+        { "key": "title", "label": "Title", "type": "text", "required": true },
+        { "key": "excerpt", "label": "Excerpt", "type": "text", "required": true },
+        { "key": "body", "label": "Body", "type": "rich-text", "required": false },
+        { "key": "cover", "label": "Cover image", "type": "media", "required": false },
+        { "key": "published_at", "label": "Published at", "type": "date", "required": false }
+      ],
+      "sampleEntries": [
+        { "title": "Shipping a website in one afternoon", "excerpt": "How our customers launch without a developer.", "published_at": "2025-01-15" },
+        { "title": "Design systems for non-designers", "excerpt": "Tokens make good taste repeatable.", "published_at": "2025-02-02" }
+      ]
+    }
+  ]
+}
+

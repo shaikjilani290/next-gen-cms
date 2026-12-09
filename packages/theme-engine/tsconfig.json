@@ -1,0 +1,54 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "src",
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "composite": false,
+    "noEmit": false,
+    "declaration": true,
+    "declarationMap": true,
+    "paths": {
+      "@yourcms/config": [
+        "../../packages/config/dist/index.d.ts"
+      ],
+      "@yourcms/shared-types": [
+        "../../packages/shared-types/dist/index.d.ts"
+      ],
+      "@yourcms/validation": [
+        "../../packages/validation/dist/index.d.ts"
+      ],
+      "@yourcms/design-tokens": [
+        "../../packages/design-tokens/dist/index.d.ts"
+      ],
+      "@yourcms/block-registry": [
+        "../../packages/block-registry/dist/index.d.ts"
+      ],
+      "@yourcms/theme-engine": [
+        "../../packages/theme-engine/dist/index.d.ts"
+      ],
+      "@yourcms/animation-engine": [
+        "../../packages/animation-engine/dist/index.d.ts"
+      ],
+      "@yourcms/plugin-sdk": [
+        "../../packages/plugin-sdk/dist/index.d.ts"
+      ],
+      "@yourcms/html-importer": [
+        "../../packages/html-importer/dist/index.d.ts"
+      ],
+      "@yourcms/renderer": [
+        "../../packages/renderer/dist/index.d.ts"
+      ]
+    }
+  },
+  "include": [
+    "src/**/*.ts"
+  ],
+  "exclude": [
+    "src/**/*.spec.ts",
+    "src/**/*.test.ts",
+    "dist",
+    "node_modules"
+  ]
+}

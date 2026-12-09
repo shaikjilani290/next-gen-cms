@@ -1,0 +1,1691 @@
+[
+ {
+  "type": "section",
+  "label": "Section",
+  "category": "layout",
+  "container": true,
+  "fields": [
+   [
+    "container",
+    "select",
+    [
+     "boxed",
+     "full",
+     "narrow"
+    ],
+    "boxed"
+   ],
+   [
+    "gap",
+    "text",
+    [
+     "none",
+     "sm",
+     "md",
+     "lg",
+     "xl"
+    ],
+    "md"
+   ],
+   [
+    "paddingY",
+    "select",
+    [
+     "none",
+     "sm",
+     "md",
+     "lg",
+     "xl"
+    ],
+    "lg"
+   ],
+   [
+    "background",
+    "select",
+    [
+     "none",
+     "surface",
+     "muted",
+     "primary",
+     "accent",
+     "gradient"
+    ],
+    "none"
+   ],
+   [
+    "customBackgroundColor",
+    "color",
+    []
+   ],
+   [
+    "divider",
+    "boolean",
+    [],
+    false
+   ],
+   [
+    "columns",
+    "select",
+    [
+     "auto",
+     "1",
+     "2",
+     "3",
+     "4",
+     "6",
+     "12"
+    ],
+    "auto"
+   ],
+   [
+    "reverseOnMobile",
+    "boolean",
+    [],
+    false
+   ]
+  ]
+ },
+ {
+  "type": "container",
+  "label": "Container",
+  "category": "layout",
+  "container": true,
+  "fields": [
+   [
+    "direction",
+    "select",
+    [
+     "column",
+     "row"
+    ],
+    "column"
+   ],
+   [
+    "align",
+    "select",
+    [
+     "start",
+     "center",
+     "end",
+     "stretch"
+    ],
+    "stretch"
+   ],
+   [
+    "gap",
+    "select",
+    [
+     "none",
+     "sm",
+     "md",
+     "lg",
+     "xl"
+    ],
+    "md"
+   ]
+  ]
+ },
+ {
+  "type": "grid",
+  "label": "Grid",
+  "category": "layout",
+  "container": true,
+  "fields": [
+   [
+    "columns.base",
+    "number",
+    [],
+    3
+   ],
+   [
+    "columns.tablet",
+    "number",
+    [],
+    2
+   ],
+   [
+    "columns.mobile",
+    "number",
+    [],
+    1
+   ],
+   [
+    "gap",
+    "select",
+    [
+     "none",
+     "sm",
+     "md",
+     "lg",
+     "xl"
+    ],
+    "md"
+   ],
+   [
+    "gridAutoFit",
+    "boolean",
+    [],
+    false
+   ]
+  ]
+ },
+ {
+  "type": "columns",
+  "label": "Columns",
+  "category": "layout",
+  "container": true,
+  "fields": [
+   [
+    "count",
+    "number",
+    [],
+    2
+   ],
+   [
+    "ratio",
+    "select",
+    [
+     "equal",
+     "sidebar-left",
+     "sidebar-right",
+     "wide-left",
+     "wide-right"
+    ],
+    "equal"
+   ],
+   [
+    "gap",
+    "select",
+    [
+     "none",
+     "sm",
+     "md",
+     "lg",
+     "xl"
+    ],
+    "lg"
+   ],
+   [
+    "align",
+    "select",
+    [
+     "top",
+     "center",
+     "bottom"
+    ],
+    "top"
+   ]
+  ]
+ },
+ {
+  "type": "spacer",
+  "label": "Spacer",
+  "category": "layout",
+  "container": false,
+  "fields": [
+   [
+    "height",
+    "text",
+    [],
+    "3rem"
+   ],
+   [
+    "showOnMobile",
+    "boolean",
+    [],
+    true
+   ]
+  ]
+ },
+ {
+  "type": "divider",
+  "label": "Divider",
+  "category": "layout",
+  "container": false,
+  "fields": [
+   [
+    "style",
+    "select",
+    [
+     "solid",
+     "dashed",
+     "dotted",
+     "gradient"
+    ],
+    "solid"
+   ],
+   [
+    "color",
+    "color",
+    []
+   ],
+   [
+    "thickness",
+    "text",
+    [],
+    "1px"
+   ],
+   [
+    "spacing",
+    "text",
+    [],
+    "2rem"
+   ],
+   [
+    "label",
+    "text",
+    []
+   ]
+  ]
+ },
+ {
+  "type": "card",
+  "label": "Card",
+  "category": "layout",
+  "container": true,
+  "fields": [
+   [
+    "padding",
+    "select",
+    [
+     "none",
+     "sm",
+     "md",
+     "lg",
+     "xl"
+    ],
+    "md"
+   ],
+   [
+    "radius",
+    "select",
+    [
+     "none",
+     "sm",
+     "md",
+     "lg",
+     "xl",
+     "full"
+    ],
+    "lg"
+   ],
+   [
+    "shadow",
+    "select",
+    [
+     "none",
+     "sm",
+     "md",
+     "lg"
+    ],
+    "sm"
+   ],
+   [
+    "border",
+    "boolean",
+    [],
+    true
+   ],
+   [
+    "background",
+    "select",
+    [
+     "surface",
+     "muted",
+     "primary",
+     "accent",
+     "gradient",
+     "glass"
+    ],
+    "surface"
+   ],
+   [
+    "href",
+    "url",
+    []
+   ],
+   [
+    "align",
+    "select",
+    [
+     "start",
+     "center",
+     "end"
+    ],
+    "start"
+   ]
+  ]
+ },
+ {
+  "type": "heading",
+  "label": "Heading",
+  "category": "text",
+  "container": false,
+  "fields": [
+   [
+    "text",
+    "text",
+    [],
+    "A headline that sells the idea"
+   ],
+   [
+    "level",
+    "select",
+    [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6"
+    ],
+    2
+   ],
+   [
+    "size",
+    "select",
+    [
+     "xs",
+     "sm",
+     "md",
+     "lg",
+     "xl",
+     "display"
+    ],
+    "lg"
+   ],
+   [
+    "weight",
+    "select",
+    [
+     "normal",
+     "medium",
+     "semibold",
+     "bold"
+    ],
+    "bold"
+   ],
+   [
+    "align",
+    "select",
+    [
+     "left",
+     "center",
+     "right"
+    ],
+    "left"
+   ],
+   [
+    "tone",
+    "select",
+    [
+     "default",
+     "muted",
+     "primary",
+     "accent",
+     "inverted"
+    ],
+    "default"
+   ],
+   [
+    "gradient",
+    "boolean",
+    [],
+    false
+   ],
+   [
+    "underlineAccent",
+    "boolean",
+    [],
+    false
+   ],
+   [
+    "balance",
+    "boolean",
+    [],
+    false
+   ]
+  ]
+ },
+ {
+  "type": "paragraph",
+  "label": "Paragraph",
+  "category": "text",
+  "container": false,
+  "fields": [
+   [
+    "text",
+    "textarea",
+    [],
+    "Describe your offering in a sentence or two."
+   ],
+   [
+    "size",
+    "select",
+    [
+     "xs",
+     "sm",
+     "md",
+     "lg"
+    ],
+    "md"
+   ],
+   [
+    "lead",
+    "boolean",
+    [],
+    false
+   ],
+   [
+    "align",
+    "select",
+    [
+     "left",
+     "center",
+     "right"
+    ],
+    "left"
+   ],
+   [
+    "tone",
+    "select",
+    [
+     "default",
+     "muted",
+     "primary",
+     "accent",
+     "inverted"
+    ],
+    "default"
+   ],
+   [
+    "allowMarkdown",
+    "boolean",
+    [],
+    false
+   ]
+  ]
+ },
+ {
+  "type": "rich-text",
+  "label": "Rich text",
+  "category": "text",
+  "container": false,
+  "fields": [
+   [
+    "document",
+    "richtext",
+    []
+   ]
+  ]
+ },
+ {
+  "type": "badge",
+  "label": "Badge",
+  "category": "text",
+  "container": false,
+  "fields": [
+   [
+    "text",
+    "text",
+    [],
+    "New"
+   ],
+   [
+    "tone",
+    "select",
+    [
+     "neutral",
+     "primary",
+     "accent",
+     "success",
+     "warning"
+    ],
+    "primary"
+   ],
+   [
+    "dot",
+    "boolean",
+    [],
+    false
+   ],
+   [
+    "icon",
+    "icon",
+    []
+   ]
+  ]
+ },
+ {
+  "type": "quote",
+  "label": "Quote",
+  "category": "text",
+  "container": false,
+  "fields": [
+   [
+    "text",
+    "textarea",
+    [],
+    "This platform replaced three separate tools for us."
+   ],
+   [
+    "author",
+    "text",
+    []
+   ],
+   [
+    "role",
+    "text",
+    []
+   ],
+   [
+    "avatarMediaId",
+    "media",
+    []
+   ],
+   [
+    "align",
+    "select",
+    [
+     "left",
+     "center",
+     "right"
+    ],
+    "left"
+   ]
+  ]
+ },
+ {
+  "type": "list",
+  "label": "List",
+  "category": "text",
+  "container": false,
+  "fields": [
+   [
+    "items",
+    "repeater",
+    [],
+    [
+     "text:text",
+     "icon:icon"
+    ]
+   ],
+   [
+    "ordered",
+    "boolean",
+    [],
+    false
+   ],
+   [
+    "columns",
+    "number",
+    [],
+    1
+   ]
+  ]
+ },
+ {
+  "type": "image",
+  "label": "Image",
+  "category": "media",
+  "container": false,
+  "fields": [
+   [
+    "mediaId",
+    "media",
+    []
+   ],
+   [
+    "alt",
+    "text",
+    []
+   ],
+   [
+    "caption",
+    "text",
+    []
+   ],
+   [
+    "link",
+    "url",
+    []
+   ],
+   [
+    "ratio",
+    "select",
+    [
+     "auto",
+     "1:1",
+     "4:3",
+     "3:2",
+     "16:9",
+     "21:9",
+     "3:4",
+     "9:16"
+    ],
+    "auto"
+   ],
+   [
+    "radius",
+    "select",
+    [
+     "none",
+     "sm",
+     "md",
+     "lg",
+     "xl",
+     "full"
+    ],
+    "lg"
+   ],
+   [
+    "fit",
+    "select",
+    [
+     "cover",
+     "contain"
+    ],
+    "cover"
+   ],
+   [
+    "shadow",
+    "select",
+    [
+     "none",
+     "sm",
+     "md",
+     "lg"
+    ],
+    "none"
+   ],
+   [
+    "overlay",
+    "select",
+    [
+     "none",
+     "dark",
+     "gradient"
+    ],
+    "none"
+   ],
+   [
+    "zoomOnHover",
+    "boolean",
+    [],
+    false
+   ],
+   [
+    "priority",
+    "boolean",
+    [],
+    false
+   ]
+  ]
+ },
+ {
+  "type": "gallery",
+  "label": "Gallery",
+  "category": "media",
+  "container": false,
+  "fields": [
+   [
+    "items",
+    "media",
+    []
+   ],
+   [
+    "columns.base",
+    "number",
+    [],
+    3
+   ],
+   [
+    "gap",
+    "select",
+    [
+     "sm",
+     "md",
+     "lg"
+    ],
+    "md"
+   ],
+   [
+    "radius",
+    "select",
+    [
+     "none",
+     "sm",
+     "md",
+     "lg",
+     "xl"
+    ],
+    "lg"
+   ],
+   [
+    "lightbox",
+    "boolean",
+    [],
+    true
+   ]
+  ]
+ },
+ {
+  "type": "video",
+  "label": "Video",
+  "category": "media",
+  "container": false,
+  "fields": [
+   [
+    "provider",
+    "select",
+    [
+     "upload",
+     "youtube",
+     "vimeo"
+    ],
+    "upload"
+   ],
+   [
+    "mediaId",
+    "media",
+    []
+   ],
+   [
+    "src",
+    "url",
+    []
+   ],
+   [
+    "posterMediaId",
+    "media",
+    []
+   ],
+   [
+    "autoplay",
+    "boolean",
+    [],
+    false
+   ],
+   [
+    "muted",
+    "boolean",
+    [],
+    true
+   ],
+   [
+    "loop",
+    "boolean",
+    [],
+    false
+   ],
+   [
+    "controls",
+    "boolean",
+    [],
+    true
+   ],
+   [
+    "ratio",
+    "select",
+    [
+     "16:9",
+     "4:3",
+     "1:1",
+     "9:16"
+    ],
+    "16:9"
+   ]
+  ]
+ },
+ {
+  "type": "hero",
+  "label": "Hero",
+  "category": "media",
+  "container": false,
+  "fields": [
+   [
+    "heading.text",
+    "text",
+    [],
+    "Build your site visually"
+   ],
+   [
+    "subheading",
+    "repeater",
+    [],
+    [
+     "text:textarea"
+    ]
+   ],
+   [
+    "eyebrow",
+    "text",
+    []
+   ],
+   [
+    "mediaId",
+    "media",
+    []
+   ],
+   [
+    "background",
+    "select",
+    [
+     "none",
+     "image",
+     "gradient",
+     "mesh",
+     "video"
+    ],
+    "gradient"
+   ],
+   [
+    "height",
+    "select",
+    [
+     "sm",
+     "md",
+     "lg",
+     "screen"
+    ],
+    "md"
+   ],
+   [
+    "align",
+    "select",
+    [
+     "left",
+     "center"
+    ],
+    "center"
+   ],
+   [
+    "buttons",
+    "repeater",
+    [],
+    [
+     "label:text",
+     "href:url",
+     "style:select"
+    ]
+   ],
+   [
+    "socialProof",
+    "text",
+    []
+   ],
+   [
+    "overlay",
+    "number",
+    [],
+    0.2
+   ]
+  ]
+ },
+ {
+  "type": "logo-cloud",
+  "label": "Logo cloud",
+  "category": "media",
+  "container": false,
+  "fields": [
+   [
+    "heading",
+    "text",
+    []
+   ],
+   [
+    "logos",
+    "repeater",
+    [],
+    [
+     "name:text",
+     "mediaId:media",
+     "href:url"
+    ]
+   ],
+   [
+    "columns",
+    "number",
+    [],
+    4
+   ],
+   [
+    "grayscale",
+    "boolean",
+    [],
+    true
+   ]
+  ]
+ },
+ {
+  "type": "navbar",
+  "label": "Navbar",
+  "category": "navigation",
+  "container": false,
+  "fields": [
+   [
+    "links",
+    "repeater",
+    [],
+    [
+     "label:text",
+     "href:url",
+     "newTab:boolean"
+    ]
+   ],
+   [
+    "ctaLabel",
+    "text",
+    []
+   ],
+   [
+    "ctaHref",
+    "url",
+    []
+   ],
+   [
+    "style",
+    "select",
+    [
+     "solid",
+     "transparent",
+     "glass",
+     "bordered"
+    ],
+    "solid"
+   ],
+   [
+    "sticky",
+    "boolean",
+    [],
+    true
+   ],
+   [
+    "showLogo",
+    "boolean",
+    [],
+    true
+   ],
+   [
+    "logoMediaId",
+    "media",
+    []
+   ],
+   [
+    "mobile",
+    "select",
+    [
+     "drawer",
+     "sheet",
+     "inline"
+    ],
+    "drawer"
+   ]
+  ]
+ },
+ {
+  "type": "breadcrumbs",
+  "label": "Breadcrumbs",
+  "category": "navigation",
+  "container": false,
+  "fields": [
+   [
+    "showHome",
+    "boolean",
+    [],
+    true
+   ],
+   [
+    "homeLabel",
+    "text",
+    [],
+    "Home"
+   ],
+   [
+    "align",
+    "select",
+    [
+     "left",
+     "center"
+    ],
+    "left"
+   ]
+  ]
+ },
+ {
+  "type": "footer",
+  "label": "Footer",
+  "category": "navigation",
+  "container": false,
+  "fields": [
+   [
+    "tagline",
+    "textarea",
+    []
+   ],
+   [
+    "groups",
+    "repeater",
+    [],
+    [
+     "title:text"
+    ]
+   ],
+   [
+    "socials",
+    "repeater",
+    [],
+    [
+     "platform:select",
+     "href:url"
+    ]
+   ],
+   [
+    "newsletter",
+    "boolean",
+    [],
+    false
+   ],
+   [
+    "copyright",
+    "text",
+    []
+   ],
+   [
+    "background",
+    "select",
+    [
+     "surface",
+     "muted",
+     "dark",
+     "gradient"
+    ],
+    "muted"
+   ]
+  ]
+ },
+ {
+  "type": "tabs",
+  "label": "Tabs",
+  "category": "navigation",
+  "container": true,
+  "fields": [
+   [
+    "items",
+    "repeater",
+    [],
+    [
+     "label:text",
+     "icon:icon"
+    ]
+   ],
+   [
+    "style",
+    "select",
+    [
+     "pill",
+     "underline",
+     "boxed"
+    ],
+    "pill"
+   ]
+  ]
+ },
+ {
+  "type": "anchor-nav",
+  "label": "Anchor navigation",
+  "category": "navigation",
+  "container": false,
+  "fields": [
+   [
+    "title",
+    "text",
+    []
+   ],
+   [
+    "sticky",
+    "boolean",
+    [],
+    true
+   ],
+   [
+    "smoothScroll",
+    "boolean",
+    [],
+    true
+   ]
+  ]
+ },
+ {
+  "type": "form",
+  "label": "Form",
+  "category": "forms",
+  "container": false,
+  "fields": [
+   [
+    "formId",
+    "form",
+    []
+   ],
+   [
+    "layout",
+    "select",
+    [
+     "stacked",
+     "two-column"
+    ],
+    "stacked"
+   ],
+   [
+    "submitLabel",
+    "text",
+    []
+   ],
+   [
+    "successMessage",
+    "text",
+    []
+   ],
+   [
+    "showLabels",
+    "boolean",
+    [],
+    true
+   ]
+  ]
+ },
+ {
+  "type": "newsletter",
+  "label": "Newsletter",
+  "category": "forms",
+  "container": false,
+  "fields": [
+   [
+    "heading",
+    "text",
+    []
+   ],
+   [
+    "description",
+    "textarea",
+    []
+   ],
+   [
+    "buttonLabel",
+    "text",
+    [],
+    "Subscribe"
+   ],
+   [
+    "placeholder",
+    "text",
+    [],
+    "you@company.com"
+   ],
+   [
+    "consentLabel",
+    "text",
+    []
+   ],
+   [
+    "layout",
+    "select",
+    [
+     "inline",
+     "stacked"
+    ],
+    "inline"
+   ]
+  ]
+ },
+ {
+  "type": "cta-button",
+  "label": "Button / CTA",
+  "category": "forms",
+  "container": false,
+  "fields": [
+   [
+    "label",
+    "text",
+    [],
+    "Get started"
+   ],
+   [
+    "href",
+    "url",
+    [],
+    "/register"
+   ],
+   [
+    "variant",
+    "select",
+    [
+     "primary",
+     "secondary",
+     "outline",
+     "ghost",
+     "link"
+    ],
+    "primary"
+   ],
+   [
+    "size",
+    "select",
+    [
+     "sm",
+     "md",
+     "lg"
+    ],
+    "md"
+   ],
+   [
+    "icon",
+    "icon",
+    []
+   ],
+   [
+    "iconPosition",
+    "select",
+    [
+     "left",
+     "right"
+    ],
+    "right"
+   ],
+   [
+    "fullWidth",
+    "boolean",
+    [],
+    false
+   ],
+   [
+    "newTab",
+    "boolean",
+    [],
+    false
+   ],
+   [
+    "analyticsEvent",
+    "text",
+    []
+   ],
+   [
+    "align",
+    "select",
+    [
+     "left",
+     "center",
+     "right"
+    ],
+    "left"
+   ]
+  ]
+ },
+ {
+  "type": "contact-card",
+  "label": "Contact card",
+  "category": "forms",
+  "container": false,
+  "fields": [
+   [
+    "heading",
+    "text",
+    []
+   ],
+   [
+    "lines",
+    "repeater",
+    [],
+    [
+     "icon:icon",
+     "label:text",
+     "value:text",
+     "href:url"
+    ]
+   ]
+  ]
+ },
+ {
+  "type": "collection-list",
+  "label": "Collection list",
+  "category": "dynamic",
+  "container": false,
+  "fields": [
+   [
+    "collectionId",
+    "collection",
+    []
+   ],
+   [
+    "layout",
+    "select",
+    [
+     "cards",
+     "list",
+     "masonry",
+     "rows"
+    ],
+    "cards"
+   ],
+   [
+    "columns",
+    "number",
+    [],
+    3
+   ],
+   [
+    "pageSize",
+    "number",
+    [],
+    6
+   ],
+   [
+    "showImage",
+    "boolean",
+    [],
+    true
+   ],
+   [
+    "showExcerpt",
+    "boolean",
+    [],
+    true
+   ],
+   [
+    "showDate",
+    "boolean",
+    [],
+    true
+   ],
+   [
+    "filterField",
+    "text",
+    []
+   ],
+   [
+    "filterValue",
+    "text",
+    []
+   ],
+   [
+    "orderBy",
+    "select",
+    [
+     "published-desc",
+     "published-asc",
+     "title-asc",
+     "manual"
+    ],
+    "published-desc"
+   ],
+   [
+    "pagination",
+    "select",
+    [
+     "none",
+     "load-more",
+     "numbered"
+    ],
+    "none"
+   ]
+  ]
+ },
+ {
+  "type": "collection-entry",
+  "label": "Collection entry",
+  "category": "dynamic",
+  "container": false,
+  "fields": [
+   [
+    "showImage",
+    "boolean",
+    [],
+    true
+   ],
+   [
+    "showMeta",
+    "boolean",
+    [],
+    true
+   ],
+   [
+    "showBody",
+    "boolean",
+    [],
+    true
+   ],
+   [
+    "align",
+    "select",
+    [
+     "left",
+     "center"
+    ],
+    "left"
+   ]
+  ]
+ },
+ {
+  "type": "pricing-table",
+  "label": "Pricing table",
+  "category": "dynamic",
+  "container": false,
+  "fields": [
+   [
+    "plans",
+    "repeater",
+    [],
+    [
+     "name:text",
+     "price:text",
+     "period:text",
+     "highlight:boolean"
+    ]
+   ],
+   [
+    "billingToggle",
+    "boolean",
+    [],
+    false
+   ]
+  ]
+ },
+ {
+  "type": "stats",
+  "label": "Stats",
+  "category": "dynamic",
+  "container": false,
+  "fields": [
+   [
+    "items",
+    "repeater",
+    [],
+    [
+     "value:text",
+     "label:text",
+     "suffix:text"
+    ]
+   ],
+   [
+    "columns",
+    "number",
+    [],
+    3
+   ],
+   [
+    "animate",
+    "boolean",
+    [],
+    true
+   ]
+  ]
+ },
+ {
+  "type": "faq",
+  "label": "FAQ",
+  "category": "dynamic",
+  "container": false,
+  "fields": [
+   [
+    "items",
+    "repeater",
+    [],
+    [
+     "question:text",
+     "answer:textarea"
+    ]
+   ],
+   [
+    "openFirst",
+    "boolean",
+    [],
+    true
+   ],
+   [
+    "layout",
+    "select",
+    [
+     "single",
+     "two-column"
+    ],
+    "single"
+   ]
+  ]
+ },
+ {
+  "type": "testimonials",
+  "label": "Testimonials",
+  "category": "dynamic",
+  "container": false,
+  "fields": [
+   [
+    "items",
+    "repeater",
+    [],
+    [
+     "quote:textarea",
+     "name:text",
+     "role:text"
+    ]
+   ],
+   [
+    "layout",
+    "select",
+    [
+     "grid",
+     "carousel",
+     "masonry"
+    ],
+    "grid"
+   ],
+   [
+    "columns",
+    "number",
+    [],
+    3
+   ]
+  ]
+ },
+ {
+  "type": "team",
+  "label": "Team",
+  "category": "dynamic",
+  "container": false,
+  "fields": [
+   [
+    "members",
+    "repeater",
+    [],
+    [
+     "name:text",
+     "role:text",
+     "photoMediaId:media"
+    ]
+   ],
+   [
+    "columns",
+    "number",
+    [],
+    4
+   ]
+  ]
+ },
+ {
+  "type": "feature-grid",
+  "label": "Feature grid",
+  "category": "dynamic",
+  "container": false,
+  "fields": [
+   [
+    "features",
+    "repeater",
+    [],
+    [
+     "icon:icon",
+     "title:text",
+     "description:textarea",
+     "link:url"
+    ]
+   ],
+   [
+    "columns",
+    "number",
+    [],
+    3
+   ],
+   [
+    "style",
+    "select",
+    [
+     "cards",
+     "bordered",
+     "simple",
+     "icon-left"
+    ],
+    "cards"
+   ]
+  ]
+ },
+ {
+  "type": "timeline",
+  "label": "Timeline",
+  "category": "dynamic",
+  "container": false,
+  "fields": [
+   [
+    "items",
+    "repeater",
+    [],
+    [
+     "date:text",
+     "title:text",
+     "description:textarea"
+    ]
+   ]
+  ]
+ },
+ {
+  "type": "search",
+  "label": "Search",
+  "category": "dynamic",
+  "container": false,
+  "fields": [
+   [
+    "placeholder",
+    "text",
+    [],
+    "Search pages..."
+   ],
+   [
+    "scope",
+    "select",
+    [
+     "all",
+     "pages",
+     "collections"
+    ],
+    "all"
+   ]
+  ]
+ }
+]
