@@ -12,6 +12,7 @@ import {
   PreviewToken,
   Site,
 } from "../entities";
+import { ComponentsService } from "../components/components.service";
 import { AuditService } from "../platform/audit.service";
 import { PageContentService } from "./page-content.service";
 import type {
@@ -54,6 +55,7 @@ export class PagesService {
     @InjectRepository(PreviewToken) private readonly previewTokens: Repository<PreviewToken>,
     @InjectRepository(Site) private readonly sites: Repository<Site>,
     private readonly content: PageContentService,
+    private readonly components: ComponentsService,
     private readonly audit: AuditService,
   ) {}
 
@@ -238,6 +240,9 @@ export class PagesService {
 
   async publish(site: Site, page: Page, actorUserId: string, dto: PublishPageDto) {
     const content = this.content.assertValid(page.content);
+    // Publish-dependency validation (ADR-020): every linked component reference
+    // must exist on this site and must not be archived.
+    await this.components.assertRefsPublishable(site.id, content.blocks);
     const seoRow = await this.seo.findOne({ where: { pageId: page.id } });
     if (dto.createRevision !== false) await this.snapshot(page, "publish", actorUserId, dto.notes ?? null);
     await this.publications.update({ pageId: page.id, isActive: true }, { isActive: false });

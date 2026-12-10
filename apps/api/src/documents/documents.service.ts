@@ -8,6 +8,7 @@ import { designTokenSetSchema } from "@yourcms/theme-engine";
 import { validatePageContent } from "@yourcms/validation";
 import { CONTENT_SCHEMA_VERSION, type ContentBlock } from "@yourcms/shared-types";
 import { AuditService } from "../platform/audit.service";
+import { ComponentsService } from "../components/components.service";
 import { SiteDocument, SiteDocumentRevision } from "../entities";
 
 export const DOCUMENT_KINDS = ["header", "footer", "styles"] as const;
@@ -38,6 +39,7 @@ export class SiteDocumentsService {
   constructor(
     @InjectRepository(SiteDocument) private readonly docs: Repository<SiteDocument>,
     @InjectRepository(SiteDocumentRevision) private readonly revisions: Repository<SiteDocumentRevision>,
+    private readonly components: ComponentsService,
     private readonly audit: AuditService,
   ) {}
 
@@ -140,6 +142,12 @@ export class SiteDocumentsService {
     const doc = await this.ensure(siteId, kind);
     if (doc.draft === null || doc.draft === undefined) {
       throw new BadRequestException({ code: "DOCUMENT_EMPTY", message: `The ${kind} document has no draft to publish` });
+    }
+    if (kind === "header" || kind === "footer") {
+      // Publish-dependency validation (ADR-020): linked component references in
+      // slot trees must exist on this site and must not be archived.
+      const blocks = (doc.draft as { blocks?: unknown } | null)?.blocks;
+      await this.components.assertRefsPublishable(siteId, Array.isArray(blocks) ? blocks : []);
     }
     if (options.expectedVersion !== undefined && options.expectedVersion !== doc.draftVersion) {
       throw new ConflictException({

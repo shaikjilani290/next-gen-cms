@@ -10,6 +10,7 @@ import { CommonModule } from "./common/common.module";
 import { AuthModule } from "./auth/auth.module";
 import { BlocksModule } from "./blocks/blocks.module";
 import { DocumentsModule } from "./documents/documents.module";
+import { ComponentsModule } from "./components/components.module";
 import { MailModule } from "./mail/mail.module";
 import { PlatformModule } from "./platform/platform.module";
 import { StorageModule } from "./storage/storage.module";
@@ -30,6 +31,7 @@ import { PagesModule } from "./pages/pages.module";
     CommonModule,
     BlocksModule,
     DocumentsModule,
+    ComponentsModule,
     MailModule,
     AuthModule,
     TenantsModule,

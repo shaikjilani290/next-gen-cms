@@ -21,6 +21,9 @@ DEV_HOME="${YOURCMS_DEV_HOME:-$HOME/.yourcms-dev}"
 LOG_DIR="$DEV_HOME/logs"
 mkdir -p "$LOG_DIR"
 export PATH="$HOME/bin:$PATH"
+# Fallback for shells that start with a minimal PATH (node.org pkg installs
+# live in /usr/local/bin; corepack shims need node resolvable).
+command -v node >/dev/null 2>&1 || export PATH="/usr/local/bin:$PATH"
 
 DO_BUILD=0
 for arg in "$@"; do

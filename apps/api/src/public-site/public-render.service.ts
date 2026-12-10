@@ -10,6 +10,7 @@ import { buildAnimationTags, collectAnimationConfigs } from "@yourcms/animation-
 import { planThemeInstall } from "@yourcms/theme-engine";
 import type { ContentBlock, PageContent, SeoSettings } from "@yourcms/shared-types";
 import { GlobalStyles, MediaFile, Page, PagePublication, PageRedirect, PageSeo, PreviewToken, Site, SiteDomain, SiteTheme, Theme } from "../entities";
+import { ComponentsService } from "../components/components.service";
 import { SiteDocumentsService } from "../documents/documents.service";
 import { StorageService } from "../storage/storage.service";
 import { ThemeCatalog } from "../themes/theme-catalog";
@@ -44,6 +45,7 @@ export class PublicRenderService {
     private readonly catalog: ThemeCatalog,
     private readonly storage: StorageService,
     private readonly documents: SiteDocumentsService,
+    private readonly components: ComponentsService,
   ) {}
 
   private async buildMediaMap(siteId: string, blocks: ContentBlock[]): Promise<Map<string, { url: string; alt: string | null; width: number | null; height: number | null }>> {
@@ -151,28 +153,45 @@ export class PublicRenderService {
     };
     const themeRow = await this.activeTheme(site);
     const slots = await this.headerFooter(site, themeRow);
-    const mediaMap = await this.buildMediaMap(site.id, [...content.blocks, ...slots.header, ...slots.footer]);
+    // Linked component instances resolve to PUBLISHED component content before
+    // rendering (ADR-020): unresolved/archived refs are dropped — draft data
+    // never reaches public output.
+    const hydratedBody = await this.components.hydrate(site.id, content.blocks, "published");
+    const hydratedHeader = await this.components.hydrate(site.id, slots.header, "published");
+    const hydratedFooter = await this.components.hydrate(site.id, slots.footer, "published");
+    const hydratedContent: PageContent = { ...content, blocks: hydratedBody.blocks };
+    const mediaMap = await this.buildMediaMap(site.id, [
+      ...hydratedBody.blocks,
+      ...hydratedHeader.blocks,
+      ...hydratedFooter.blocks,
+    ]);
     const resolvedOrigin = await this.originFor(site, host);
 
     const rendered = renderDocument({
-      page: content,
+      page: hydratedContent,
       seo,
       site: {
         siteName: site.name,
         origin: resolvedOrigin,
         path: page.slug === "/" ? "/" : page.slug,
         resolveMedia: (id) => mediaMap.get(id) ?? null,
-        headerBlocks: slots.header,
-        footerBlocks: slots.footer,
+        headerBlocks: hydratedHeader.blocks,
+        footerBlocks: hydratedFooter.blocks,
       },
       tokensCss: await this.tokensCss(site.id),
     });
-    const body = this.applyAnimationRuntime(rendered, content.blocks, slots.header, slots.footer);
-    // Stable ETag derived from the published snapshot + published document
-    // versions, so conditional requests (304) work and any publish invalidates
-    // caches immediately. Draft autosaves do NOT change it.
+    const body = this.applyAnimationRuntime(rendered, hydratedBody.blocks, hydratedHeader.blocks, hydratedFooter.blocks);
+    // Stable ETag derived from the published snapshot + published document and
+    // component versions, so conditional requests (304) work and any publish
+    // invalidates caches immediately. Draft autosaves do NOT change it.
     const docVersions = await this.documents.publishedVersions(site.id);
-    const etagSource = `${page.id}|${publication.publicationVersion}|${docVersions.header ?? 0}|${docVersions.footer ?? 0}|${docVersions.styles ?? 0}`;
+    const componentVersions = [
+      ...hydratedBody.componentVersions,
+      ...hydratedHeader.componentVersions,
+      ...hydratedFooter.componentVersions,
+    ];
+    const maxComponentVersion = componentVersions.length > 0 ? Math.max(...componentVersions) : 0;
+    const etagSource = `${page.id}|${publication.publicationVersion}|${docVersions.header ?? 0}|${docVersions.footer ?? 0}|${docVersions.styles ?? 0}|${maxComponentVersion}`;
     const etag = '"' + createHash("sha1").update(etagSource).digest("hex").slice(0, 20) + '"';
     return { status: 200, contentType: "text/html; charset=utf-8", body, etag };
   }
@@ -224,24 +243,35 @@ export class PublicRenderService {
     if (!page) throw new NotFoundException({ code: "PAGE_NOT_FOUND", message: "Page not found" });
     const content = page.content as unknown as PageContent;
     const slots = await this.headerFooter(site, null);
-    const mediaMap = await this.buildMediaMap(site.id, [...content.blocks, ...slots.header, ...slots.footer]);
+    // Tokened draft previews resolve component DRAFTS when present (WYSIWYG
+    // for component editing) and keep unresolved refs so the builder-style
+    // warning box is visible. Public output never does either (see renderPage).
+    const hydratedBody = await this.components.hydrate(site.id, content.blocks, "draft");
+    const hydratedHeader = await this.components.hydrate(site.id, slots.header, "draft");
+    const hydratedFooter = await this.components.hydrate(site.id, slots.footer, "draft");
+    const hydratedContent: PageContent = { ...content, blocks: hydratedBody.blocks };
+    const mediaMap = await this.buildMediaMap(site.id, [
+      ...hydratedBody.blocks,
+      ...hydratedHeader.blocks,
+      ...hydratedFooter.blocks,
+    ]);
     const origin = await this.originFor(site, "");
     const rendered = renderDocument({
-      page: content,
+      page: hydratedContent,
       seo: { title: page.title + " (preview)", robots: "noindex,nofollow" },
       site: {
         siteName: site.name,
         origin,
         path: page.slug,
         resolveMedia: (id) => mediaMap.get(id) ?? null,
-        headerBlocks: slots.header,
-        footerBlocks: slots.footer,
+        headerBlocks: hydratedHeader.blocks,
+        footerBlocks: hydratedFooter.blocks,
       },
       tokensCss: await this.tokensCss(site.id),
       bodyClass: "yc-page yc-preview",
     });
     // Draft previews animate exactly like the published page (WYSIWYG).
-    const body = this.applyAnimationRuntime(rendered, content.blocks, slots.header, slots.footer);
+    const body = this.applyAnimationRuntime(rendered, hydratedBody.blocks, hydratedHeader.blocks, hydratedFooter.blocks);
     return { status: 200, contentType: "text/html; charset=utf-8", body };
   }
 

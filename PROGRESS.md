@@ -413,3 +413,17 @@ documents 55, animation 36, agency-theme 39 → **281 automated checks green**; 
 ### Next task
 P1-B2: reusable components + section library (`reusable_components` table exists), then forms
 (P1-C), collections (P1-C2), and ≥4 more distinct themes (KI-4). See CONTINUATION_PROMPT.md.
+
+---
+
+## Session 4 — 2026-12-10 (advanced CMS: reusable components, forms, collections, quality)
+
+### Phase 0 — baseline re-verified (starting point: HEAD e002077, tree clean)
+- Machine/session reset detected at start: all services down, shell PATH minimal. Hardened
+  `scripts/dev-services.sh` with a `/usr/local/bin` PATH fallback, then cold-started via the
+  script: MySQL :3308, Redis :6379, API :4100 (health `database: up`), Web :3100 — 4/4 UP.
+- All nine automated suites re-run green: renderer 60, api 18, media 15, themes 11, public 17,
+  e2e 30, documents 55, animation 36, agency-theme 39 → **281 checks**.
+- All four browser passes re-run green: verify-ui 17, verify-global-docs 24, verify-animations
+  25, verify-aurora 14 → **80 checks**.
+- Baseline confirmed identical to the session-3 handoff. Beginning P1-B2 (reusable components).

@@ -329,3 +329,24 @@ blockRegistry.register({
   source: "builtin",
 });
 
+
+blockRegistry.register({
+  type: "component-ref",
+  version: 1,
+  label: "Component reference",
+  description: "Linked instance of a reusable component. Public output resolves the component's published content; unresolved references fall back safely.",
+  category: "dynamic",
+  icon: "blocks",
+  tags: ["dynamic", "component", "reusable"],
+  container: false,
+  schema: z
+    .object({
+      componentId: z.string().max(64),
+    })
+    .strict(),
+  defaults: { componentId: "" },
+  props: [
+    { key: "componentId", label: "Component", type: "text", group: "data", description: "Id of the reusable component this instance links to" },
+  ],
+  source: "builtin",
+});
