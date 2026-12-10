@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@yourcms/animation-engine": "workspace:*",
     "@yourcms/design-tokens": "workspace:*",
     "@yourcms/renderer": "workspace:*",
     "@yourcms/shared-types": "workspace:*",

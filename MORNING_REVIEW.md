@@ -69,13 +69,21 @@ cd apps/web && npx next start -p 3100     # dashboard on :3100 (rebuild: npx nex
   gradients, typography, spacing, effects, layout presets, motion), per-token reset to theme
   defaults, save draft / publish / reset all / import / export JSON, live iframe preview through
   the real renderer, revision history.
+- **Session 3 (part 2) — trusted GSAP animation runtime (ADR-019)**: `packages/animation-engine`
+  implemented (helpers + served runtime IIFE); all 16 schema presets animate (entrances, exits,
+  scrub-linked parallax/scroll-progress, stagger, text-reveal, counters, hover interactions);
+  published pages + draft previews + the builder canvas all play the same trusted runtime;
+  vendor GSAP/ScrollTrigger served same-origin with ETag/304; reduced-motion and no-JS visibility
+  contracts browser-verified; inspector gained Replay/Remove controls. Also fixed a **critical
+  silent data-loss bug**: schema-invalid page saves used to wipe content to an empty document —
+  now rejected with 400 (regression-checked).
 
 **PARTIAL** — see `TASKS.md`. Highlights: 1 of ≥6 themes bundled; layouts/menus/reusable
 components/SEO-audit/publishing/team/billing screens missing; collections & forms have DB tables
-but no API/UI; Redis unwired (no server-side cache, in-memory rate limits).
+but no API/UI; Redis unwired (no server-side cache, in-memory rate limits); animation polish gaps
+(showcase theme, pinned/horizontal sections, timeline UI, pause/reset — KI-14).
 
-**NOT STARTED** — GSAP animation runtime (config UI + `data-anim` output exist; nothing plays
-them yet), HTML ZIP importer, plugin engine, product landing page, Docker/deployment configs.
+**NOT STARTED** — HTML ZIP importer, plugin engine, product landing page, Docker/deployment configs.
 
 **BLOCKED** — none.
 
@@ -84,7 +92,9 @@ them yet), HTML ZIP importer, plugin engine, product landing page, Docker/deploy
 1. Sign in at **http://localhost:3100/login** as `owner@yourcms.local`.
 2. **Websites → + New website** → wizard (info → theme → brand → create) → builder opens.
 3. **Page builder**: drag/double-click blocks, edit via inspector, devices/zoom, undo/redo,
-   autosave badge, History → restore, Preview (tokened, noindex), Publish.
+   autosave badge, History → restore, Preview (tokened, noindex), Publish. Select a block →
+   **Animation** section → pick a preset (e.g. fade-in, slide-up, parallax, stagger, counter) →
+   it plays live in the canvas; **▶ Replay preview** re-runs it; **Remove** clears it.
 4. **Sidebar → Header**: edit the global navbar (logo/links/CTA) — same builder. Watch the
    toolbar badge flip to "Draft"; the live site is unchanged. **Publish** → the new header appears
    on every published page. History/restore works per document.
@@ -95,11 +105,13 @@ them yet), HTML ZIP importer, plugin engine, product landing page, Docker/deploy
 7. **Theme page**: shows active theme, Edit header/footer shortcuts, unpublished-slot badge +
    Publish, install previews, slot resets.
 8. **Public site**: `http://127.0.0.1:4100/s/<slug>` — semantic HTML, stable ETag (curl
-   conditional requests get 304), `/sitemap.xml` lists published pages only, `/robots.txt` points
-   at the sitemap.
+    conditional requests get 304), `/sitemap.xml` lists published pages only, `/robots.txt` points
+    at the sitemap. Pages with animated blocks load the platform runtime (defer, same-origin) and
+    play their configured animations; with `prefers-reduced-motion` or JavaScript disabled the
+    content stays fully visible.
 
-_Not demonstrated on purpose: animations (runtime not built), forms/collections (no API yet),
-HTML import, plugins._
+_Not demonstrated on purpose: forms/collections (no API yet), HTML import, plugins, animated
+showcase theme (KI-14)._
 
 ## 4. Verification evidence (all executed 2026-12-10)
 
@@ -111,15 +123,18 @@ HTML import, plugins._
 | Themes | `node scripts/theme-check.mjs` | 11/11 THEMES OK |
 | Public site | `node scripts/public-check.mjs` | 17/17 PUBLIC OK |
 | E2E journey | `node scripts/e2e-flow.mjs` | 30/30 E2E OK |
-| **Documents & sitemap (new)** | `node scripts/documents-check.mjs` | **55/55 DOCUMENTS OK** |
+| Documents & sitemap | `node scripts/documents-check.mjs` | 55/55 DOCUMENTS OK |
+| **Animation runtime (new)** | `node scripts/animation-check.mjs` | **36/36 ANIMATION OK** |
 | Browser: dashboard+builder | `~/.yourcms-dev/e2e/verify-ui.mjs` | 17/17 UI OK |
-| Browser: global docs (new) | `~/.yourcms-dev/e2e/verify-global-docs.mjs` | **24/24 GLOBAL DOCS UI OK** |
+| Browser: global docs | `~/.yourcms-dev/e2e/verify-global-docs.mjs` | 24/24 GLOBAL DOCS UI OK |
+| **Browser: animations (new)** | `~/.yourcms-dev/e2e/verify-animations.mjs` | **25/25 ANIMATION UI OK** |
 | Builds | `pnpm build` (10 packages + API + web) | ✔ green; web lists builder/header, builder/footer, styles routes |
 
-**Totals: 206 automated checks + 41 browser checks, all green.**
+**Totals: 242 automated checks + 66 browser checks, all green.**
 
-Screenshots: `docs/screenshots/` (session 2, 14 files) and `docs/screenshots/session-3/` (7 new:
-header builder, draft saved, published, revisions, styles editor, styles published, themes).
+Screenshots: `docs/screenshots/` (session 2, 14 files) and `docs/screenshots/session-3/` (10:
+header builder, draft saved, published, revisions, styles editor, styles published, themes,
+animated public page, reduced-motion, builder animations).
 API docs: http://127.0.0.1:4100/api/docs while the API runs.
 
 ### Bugs found & fixed this session (evidence in TEST_REPORT.md §6)
@@ -127,17 +142,21 @@ API docs: http://127.0.0.1:4100/api/docs while the API runs.
    `PUT /theme/slots` would have silently corrupted headers; fixed + pitfall documented (ADR-018).
 2. Public ETag was random per request — replaced with a stable published-state hash.
 3. (Test-harness) undici injects `cache-control: no-cache`, masking 304s — suite now uses raw http.
+4. **CRITICAL silent data loss**: schema-invalid page saves wiped content to an empty document
+   (normalize() fallback) — now rejected 400 INVALID_CONTENT with regression checks.
 
 ### Known limitations & risks (details in KNOWN_ISSUES.md)
 - Header/footer documents have no draft preview yet (Preview opens the published site) — DE-10.
-- Collections/forms/animation runtime/importer/plugins absent (KI-5..KI-8).
+- Collections/forms/importer/plugins absent (KI-5, KI-7, KI-8); animation polish gaps: showcase
+  theme, pinned/horizontal sections, timeline UI, pause/reset (KI-14).
 - Redis unused: no server-side render cache yet, in-memory rate limiting (KI-12).
 - MySQL 8.0.31 here vs 8.4 baseline elsewhere (DE-4).
 - Browser E2E scripts live outside the repo until a Playwright workspace exists (DE-3).
 
 ### Next development prompt
-Use `CONTINUATION_PROMPT.md` verbatim — session 4 priority is the **GSAP animation runtime**
-(P1-B), then reusable components, forms, collections, more themes, SEO audit.
+Use `CONTINUATION_PROMPT.md` verbatim — the GSAP animation runtime is DONE; session 4 priority
+is reusable components + section library (P1-B2), then forms, collections, more themes (incl. the
+animated showcase theme), SEO audit.
 
 ## 5. Weighted progress estimate
 
@@ -145,9 +164,9 @@ Weighted by the master prompt's acceptance criteria (not files/lines):
 
 - P0 core vertical slice: **100%** (was ~95% — header/footer builders + global styles + sitemap closed the gaps).
 - P1-A global website design: **~85%** (header/footer/styles/isolation done; layouts, menus, reusable components outstanding).
-- P1-B differentiation: **~15%** (animation config UI + token plumbing exist; runtime/preview/showcase missing).
+- P1-B differentiation: **~45%** (animation runtime DONE + verified incl. reduced-motion/no-JS contracts, builder live playback, replay controls; showcase theme, pinned/horizontal sections, timeline UI outstanding; reusable components not started).
 - P1-C extensibility (importer/plugins/forms/collections): **~5%** (DB tables only).
-- P1-D quality (themes/SEO/audit/perf/accessibility/security): **~20%** (sitemap + ETag caching done; 5 themes, audit UI, Redis cache, sweeps pending).
+- P1-D quality (themes/SEO/audit/perf/accessibility/security): **~22%** (sitemap + ETag caching + data-loss fix done; 5 themes, audit UI, Redis cache, sweeps pending).
 - P2 SaaS: **~5%** (unchanged).
 
 **Overall: roughly 50% of the full master-prompt scope, with the entire creation→publication

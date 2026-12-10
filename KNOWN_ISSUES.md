@@ -1,6 +1,6 @@
 # KNOWN_ISSUES.md — YourCMS
 
-_Last updated: 2026-12-10 (session 3). Statuses reflect verified behaviour on the macOS dev machine._
+_Last updated: 2026-12-10 (session 3, animation runtime increment). Statuses reflect verified behaviour on the macOS dev machine._
 
 ## Resolved this session (was open after session 2)
 
@@ -8,6 +8,8 @@ _Last updated: 2026-12-10 (session 3). Statuses reflect verified behaviour on th
 |---|---|---|
 | KI-1 | `sitemap.xml` 404 though robots.txt advertised it | **FIXED** — `GET /sitemap.xml` (host-resolved) + `GET /s/:slug/sitemap.xml` (dev); published, indexable routes only; drafts/noindex/preview excluded; covered by documents-check |
 | KI-2 | Header/footer slots rendered LIVE (edits hit published sites immediately) | **FIXED** — ADR-018 versioned documents: drafts isolated, explicit publish, revisions, optimistic locking; browser + API verified |
+| KI-6 | Animation engine: config UI + `data-anim*` output existed but **no runtime consumed them** | **FIXED** — ADR-019 trusted GSAP runtime: `packages/animation-engine` (helpers + served runtime IIFE), vendor assets same-origin with ETag/304, injection into published + preview pages, builder canvas live playback with sync/replay, reduced-motion + no-JS visibility contracts browser-verified; animation-check 36/36 + verify-animations 25/25. Remaining polish tracked as KI-14 |
+| (new) | **CRITICAL data loss**: `PageContentService.normalize()` fell back to `emptyContent` on ANY validation failure — a schema-invalid save (bad preset/props/styles) silently replaced the page with an empty document and returned 200 | **FIXED** — invalid content now throws 400 INVALID_CONTENT; only null/undefined payloads normalise to empty. Regression checks: "content intact after rejected save" + "rejected save did not bump version" (animation-check) |
 | (new) | Public ETag was random per request (`randomUUID`) — 304s impossible, caching useless | **FIXED** — stable sha1 ETag over page.id + publicationVersion + published doc versions; conditional GET verified (304 + invalidation on publish) |
 | (new) | `PUT /theme/slots` DTO arrays corrupted by ValidationPipe implicit conversion (`design:type` Array + `enableImplicitConversion` turns object elements into `[]`) | **FIXED** — `unknown`-typed DTO props + service-layer validation; matrix-tested root cause documented in ADR-018 |
 
@@ -18,7 +20,6 @@ _Last updated: 2026-12-10 (session 3). Statuses reflect verified behaviour on th
 | KI-3 | No UI for **layouts**, **navigation menus**, **reusable components/saved sections**, **SEO overrides/defaults**, **publishing queue**, **team management**, **billing** screens | Dashboard incomplete vs master prompt Phase 6 screen list | `menus`/`menu_items`/`reusable_components` tables exist; decide menu strategy (navbar block `links` prop works today); layouts exist in theme manifests (`theme_templates`) but no editor |
 | KI-4 | Only **1 theme** bundled (`atlas`); target is ≥6 distinct professional themes | Theme library looks sparse | `themes/<slug>/theme.json` validated by `themeManifestSchema`; starter-content generates pages for any manifest |
 | KI-5 | Collections & forms: entities/tables exist, **no API or UI**; `collection-list`/`collection-entry`/`form` blocks render empty shells publicly | Phases 9–10 of master prompt not functional | Need API modules + public submit/list endpoints + renderer data injection + builder binding UI |
-| KI-6 | Animation engine: builder config UI writes `animation` JSON and the renderer emits `data-anim*` attributes, but **no runtime consumes them** (`packages/animation-engine` is a stub) | Configured animations do not play on public sites or in the builder | Implement trusted GSAP/ScrollTrigger runtime served with published pages; respect prefers-reduced-motion; keep content visible without JS |
 | KI-7 | HTML ZIP importer not implemented (`packages/html-importer` stub; `import_jobs` table unused) | Master prompt Phase 7 missing | Secure pipeline: zip-slip/bomb/traversal guards, CSS subset conversion, asset import, manifest generation |
 | KI-8 | Plugin system not implemented (`packages/plugin-sdk` stub; plugin tables unused) | Master prompt Phase 8 missing | Controlled SDK + bundled plugins + site-level activation + marketplace UI |
 | KI-9 | Billing/quotas: plans + subscriptions seeded and `platform` module exists, but **no entitlement enforcement endpoints verified** and no UI | Master prompt Phase 11/SaaS missing | Enforce server-side: site/page/storage quotas, premium themes/plugins, team limits |
@@ -26,6 +27,7 @@ _Last updated: 2026-12-10 (session 3). Statuses reflect verified behaviour on th
 | KI-11 | Domain ownership **verification flow** not implemented (domains add/remove ✓; `verificationToken`/`verifiedAt` fields exist but nothing verifies) | Custom domains cannot go live safely | TXT-token verification + DNS instructions UI + conflict prevention |
 | KI-12 | Redis installed but unused at runtime: no public-route response caching layer (ETag/304 works but no server-side cache), no BullMQ queues, in-memory rate limiting only | Performance/scaling gap | Wire ioredis/bullmq (deps already present); cache published renders keyed by ETag |
 | KI-13 | SEO **audit dashboard** missing (missing titles/descriptions, duplicate titles, alt text, broken links, heading hierarchy…) | Master prompt Phase 12/SEO tooling | Data is all queryable; needs an audit endpoint + UI |
+| KI-14 | Animation runtime polish gaps (master prompt Phase 4 remainder): no **animated showcase theme** yet; pinned sections / horizontal-scroll sections not implemented; no animation **timeline UI**; inspector has replay but no **pause/reset** controls | Differentiation incomplete | Runtime core is done+verified; showcase theme pairs with KI-4 theme work; timeline/pause are inspector+runtime extensions |
 
 ## Engineering debt / risks
 

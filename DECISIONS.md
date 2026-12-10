@@ -179,3 +179,58 @@ service layer. Verified by matrix test against the installed class-transformer.
 reusable-components later (kinds are extensible without schema changes). The dashboard builder
 reuses the page editor for documents via `BuilderScope` (`/builder/header`, `/builder/footer`),
 keeping a single editing system (product rule: no parallel editors).
+
+## ADR-019 — Animations run through a trusted, platform-owned GSAP runtime
+
+**Context.** The builder could already configure `AnimationConfig` JSON (preset/trigger/duration/
+easing/distance/stagger/repeat/yoyo/once/scrollStart — validated by `animationSchema` at save) and
+the renderer emitted `data-anim`/`data-anim-trigger` attributes, but nothing consumed them:
+`packages/animation-engine` was a stub and configured animations never played.
+
+**Decision.** One trusted runtime, two injection points, zero user JavaScript:
+
+- `packages/animation-engine` now has two halves:
+  - `src/index.ts` — browser-safe helpers (type-only imports): `collectAnimationConfigs` (walks
+    the block tree → `{blockId: AnimationConfig}`), `hasAnimations`, `animationElementId`
+    (mirrors the renderer's `yc-` + sanitised id), `buildAnimationTags` (config JSON script +
+    defer-ordered vendor/runtime script tags; root-relative by default, absolute base for the
+    builder iframe; `<`, `>`, `&` escaped against `</script>` breakout).
+  - `runtime/animation-runtime.js` — plain-JS IIFE served verbatim (no build step). It reads
+    `#yc-anim-config`, finds elements by the renderer's id scheme, and maps the 16 schema
+    presets through a FIXED trusted table onto GSAP/ScrollTrigger: entrances via `gsap.from`
+    (on-load immediate, on-scroll via ScrollTrigger `top X%` from `scrollStart`, `once` default
+    true, `once:false` → reverse toggleActions), exits (`fade-out`/`zoom-out`), scrub-linked
+    `parallax`/`scroll-progress`, `stagger` (children), `text-reveal` (idempotent word splitting
+    via textContent only), `counter` (numeric count-up over text nodes), and `on-hover`
+    interactions. Per-element records enable `destroy()`/`reinit()`/`sync()`/`replay(id)`;
+    `data-yc-anim-init` marks prevent duplicate initialization; the whole init is wrapped so any
+    failure `clearProps`es content back to visible.
+- **Visibility contracts** (master prompt Phase 4): content is NEVER hidden by CSS — from-states
+  are applied by GSAP at runtime only, so pages render fully with JavaScript disabled (verified:
+  served HTML contains no inline `opacity:0`); `prefers-reduced-motion: reduce` skips ALL
+  animation setup (verified in Chrome emulation); scripts are `defer`-ordered and injected only
+  when the document actually contains animated blocks.
+- **API**: `PublicRenderService.applyAnimationRuntime()` injects the tags before `</body>` in
+  both `renderPage` (published snapshot — the stable ETag already covers config changes) and
+  `renderPreview` (draft previews animate WYSIWYG). `public-routes.ts` serves the three
+  platform-owned assets same-origin with content-hashed ETags + `Cache-Control: public,
+  max-age=86400`: `/animation-runtime.js`, `/vendor/gsap.min.js`, `/vendor/ScrollTrigger.min.js`
+  (resolved via `require.resolve` from node_modules; conditional GETs return 304).
+- **Builder canvas**: the iframe srcdoc loads the same three scripts from the API origin
+  (absolute URLs — the iframe inherits the dashboard origin); every paint syncs the config JSON
+  from the store and calls `YCAnimations.sync()` (prunes records for replaced DOM, initialises
+  new elements cheaply — no flicker on live edits). The inspector's Animation section gained
+  "▶ Replay preview" (dispatches `yourcms:anim-replay` → canvas → `YCAnimations.replay(blockId)`)
+  and "Remove".
+- **Licensing**: `gsap@3.15.1` — package license field: *Standard "no charge" license*
+  (gsap.com/standard-license); GSAP is 100% free including commercial use and all plugins
+  (ScrollTrigger included) since the Webflow acquisition. Serving the minified vendor dists
+  same-origin to end-user sites is ordinary use under that license; no redistribution of GSAP
+  source as a competing library occurs. Recorded per the master prompt's licensing-verification
+  requirement.
+
+**Consequences.** Editor canvas and published pages animate identically (same runtime, same
+renderer output). Adding a preset = one table entry in the runtime + one enum value in
+shared-types/validation + inspector option — never user code. Remaining Phase 4 gaps (pinned /
+horizontal-scroll sections, animation timeline UI, pause/reset controls, the animated showcase
+theme) are tracked in KNOWN_ISSUES/CONTINUATION_PROMPT.

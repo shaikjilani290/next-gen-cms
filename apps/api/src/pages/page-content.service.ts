@@ -47,10 +47,26 @@ export class PageContentService {
   /**
    * Make incoming content canonical: fill schema defaults, force the owning
    * page id and drop unknown keys. Never mutates the caller payload.
+   *
+   * Invalid content is REJECTED (400 INVALID_CONTENT) — it must never silently
+   * degrade into an empty document, which would destroy the page on save.
+   * Only a missing payload (null/undefined) normalises to the empty document.
    */
   normalize(raw: unknown, pageId: string, title: string): PageContent {
-    const result = this.validate(raw ?? this.emptyContent(pageId, title), { allowUnknown: true });
-    const base = (result.content ?? this.emptyContent(pageId, title)) as unknown as PageContent;
+    const source = raw ?? this.emptyContent(pageId, title);
+    const result = this.validate(source, { allowUnknown: true });
+    if (!result.content) {
+      throw new BadRequestException({
+        code: "INVALID_CONTENT",
+        message: `Page content failed validation (${result.errors.length} issue${result.errors.length === 1 ? "" : "s"})`,
+        details: {
+          errors: result.errors.slice(0, 25),
+          warnings: result.warnings.slice(0, 25),
+          stats: result.stats,
+        },
+      });
+    }
+    const base = result.content as unknown as PageContent;
     const settings = { ...base.settings, title: base.settings?.title || title };
     const blocks = removeOrphanSettings(base.blocks ?? []);
     return {

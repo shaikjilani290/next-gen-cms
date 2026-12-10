@@ -85,13 +85,14 @@ Bugs found and fixed by this browser pass (all re-verified green afterwards):
 - Jest unit specs for `apps/web` (tree ops, store) and remaining API services.
 - Performance measurements (large documents, editor responsiveness, public cache behaviour).
 
-## 6. Session 3 additions (2026-12-10) — global document isolation, header/footer builders, global styles, sitemap
+## 6. Session 3 additions (2026-12-10) — global document isolation, header/footer builders, global styles, sitemap, animation runtime
 
-### New automated suite
+### New automated suites
 
 | Suite | Command | Checks | Result |
 |---|---|---|---|
 | Documents & sitemap | `node scripts/documents-check.mjs` (`pnpm documents:check`) | 55 | **DOCUMENTS OK** |
+| Animation runtime | `node scripts/animation-check.mjs` (`pnpm animations:check`) | 36 | **ANIMATION OK** |
 
 Coverage: header draft save → public unchanged (isolation) → publish → public changed; stale
 `expectedVersion` → 409 VERSION_CONFLICT; revision history (theme-default + autosave + publish
@@ -115,7 +116,8 @@ invalidates the ETag; legacy `/theme/slots` + `/theme/slots/publish` + `/theme/r
 | public-check | PUBLIC OK (17) |
 | e2e-flow | E2E OK (30/30) |
 | documents-check | DOCUMENTS OK (55/55) |
-| **Totals** | **206 automated checks green** |
+| animation-check | ANIMATION OK (36/36) |
+| **Totals** | **242 automated checks green** |
 
 ### Browser verification (session 3)
 
@@ -141,6 +143,25 @@ Script: `~/.yourcms-dev/e2e/verify-global-docs.mjs`; screenshots in `docs/screen
 **GLOBAL DOCS UI OK (24/24).** Session-2 suite `verify-ui.mjs` re-run after the builder
 generalization: **17/17 UI OK** (no regressions).
 
+Animation runtime pass — script: `~/.yourcms-dev/e2e/verify-animations.mjs`; screenshots
+`docs/screenshots/session-3/15-animated-public.png`, `16-reduced-motion.png`,
+`17-builder-animations.png`:
+
+| Step | Result |
+|---|---|
+| Published animated page: vendor gsap + ScrollTrigger + runtime load | PASS ×3 |
+| Config JSON carries entries; runtime initializes animated blocks (3 marked) | PASS ×2 |
+| On-load animation completes with content visible (computed opacity 1) | PASS |
+| **Served HTML contains no inline `opacity:0` hiding (visible without JS)** | PASS |
+| Served HTML keeps `data-anim` markers | PASS |
+| Reduced-motion emulation: runtime loads but initializes nothing; content visible | PASS ×3 |
+| Builder canvas: gsap + runtime loaded inside iframe; config synced (3 entries); blocks initialized | PASS ×4 |
+| Canvas painted + editor overlay intact (animations don't break selection/drag layers) | PASS |
+| Replay event dispatched safely through the inspector event bus; no errors after | PASS ×2 |
+| Zero page errors; zero unexpected console errors (favicon + pre-login refresh 401 benign) | PASS ×3 |
+
+**ANIMATION UI OK (25/25).**
+
 Builds: `pnpm build` green; `apps/web` `next build` lists `/sites/[siteId]/builder/header`,
 `/sites/[siteId]/builder/footer`, `/sites/[siteId]/styles`; API `tsc -p tsconfig.build.json` clean.
 
@@ -158,6 +179,15 @@ Builds: `pnpm build` green; `apps/web` `next build` lists `/sites/[siteId]/build
    `fresh` module legitimately yields 200. Verified with curl + raw http (both 304); the suite now
    uses raw `http.request` for the conditional test. Server behaviour is spec-compliant; no
    product change needed.
+4. **CRITICAL silent data loss in `PageContentService.normalize()`** — found while testing the
+   animation runtime: a PATCH with an invalid `animation.preset` ("explode") returned **200 and
+   wiped the page to an empty document**. Root cause: `validatePageContent` returns
+   `content: undefined` on any schema error, and normalize's `result.content ?? emptyContent`
+   fallback treated *invalid* content like *missing* content. Any bad props/styles/animation on
+   save would have destroyed the page. Fix: normalize now throws 400 INVALID_CONTENT (same
+   contract as the strict gate); only null/undefined payloads normalise to empty. Regression
+   checks in animation-check: "invalid preset rejected 400" + "content intact after rejected save
+   (4 blocks)" + "rejected save did not bump version".
 
 ## 7. How to re-run everything (session 3 state)
 
@@ -170,11 +200,12 @@ export PATH="$HOME/bin:$PATH"
 pnpm build
 (cd apps/api && node dist/main.js &)          # API :4100
 (cd apps/web && npx next start -p 3100 &)     # dashboard :3100
-# suites (206 checks)
+# suites (242 checks)
 node scripts/renderer-check.mjs && node scripts/api-check.mjs && node scripts/media-check.mjs && \
 node scripts/theme-check.mjs && node scripts/public-check.mjs && node scripts/e2e-flow.mjs && \
-node scripts/documents-check.mjs
-# browser passes (need Chrome + puppeteer-core under ~/.yourcms-dev/e2e; 41 checks)
+node scripts/documents-check.mjs && node scripts/animation-check.mjs
+# browser passes (need Chrome + puppeteer-core under ~/.yourcms-dev/e2e; 66 checks)
 node ~/.yourcms-dev/e2e/verify-ui.mjs
 node ~/.yourcms-dev/e2e/verify-global-docs.mjs
+node ~/.yourcms-dev/e2e/verify-animations.mjs
 ```

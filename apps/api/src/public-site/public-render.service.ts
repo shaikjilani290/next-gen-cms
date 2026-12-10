@@ -6,6 +6,7 @@ import { getBranding, serverEnv } from "@yourcms/config";
 import { blockRegistry } from "@yourcms/block-registry";
 import { tokensToCss } from "@yourcms/design-tokens";
 import { renderDocument, renderPageBody, type MediaResolver } from "@yourcms/renderer";
+import { buildAnimationTags, collectAnimationConfigs } from "@yourcms/animation-engine";
 import { planThemeInstall } from "@yourcms/theme-engine";
 import type { ContentBlock, PageContent, SeoSettings } from "@yourcms/shared-types";
 import { GlobalStyles, MediaFile, Page, PagePublication, PageRedirect, PageSeo, PreviewToken, Site, SiteDomain, SiteTheme, Theme } from "../entities";
@@ -153,7 +154,7 @@ export class PublicRenderService {
     const mediaMap = await this.buildMediaMap(site.id, [...content.blocks, ...slots.header, ...slots.footer]);
     const resolvedOrigin = await this.originFor(site, host);
 
-    const body = renderDocument({
+    const rendered = renderDocument({
       page: content,
       seo,
       site: {
@@ -166,6 +167,7 @@ export class PublicRenderService {
       },
       tokensCss: await this.tokensCss(site.id),
     });
+    const body = this.applyAnimationRuntime(rendered, content.blocks, slots.header, slots.footer);
     // Stable ETag derived from the published snapshot + published document
     // versions, so conditional requests (304) work and any publish invalidates
     // caches immediately. Draft autosaves do NOT change it.
@@ -173,6 +175,24 @@ export class PublicRenderService {
     const etagSource = `${page.id}|${publication.publicationVersion}|${docVersions.header ?? 0}|${docVersions.footer ?? 0}|${docVersions.styles ?? 0}`;
     const etag = '"' + createHash("sha1").update(etagSource).digest("hex").slice(0, 20) + '"';
     return { status: 200, contentType: "text/html; charset=utf-8", body, etag };
+  }
+
+  /**
+   * Injects the trusted animation runtime (config JSON + GSAP vendor scripts +
+   * platform runtime) only when the document actually contains animated
+   * blocks. The config derives from the immutable publication snapshot, so the
+   * stable ETag already covers it. No user-authored script ever reaches the
+   * page — presets/triggers/easings were validated server-side at save time.
+   */
+  private applyAnimationRuntime(
+    html: string,
+    pageBlocks: ContentBlock[] | undefined,
+    headerBlocks: ContentBlock[],
+    footerBlocks: ContentBlock[],
+  ): string {
+    const configs = collectAnimationConfigs([...(pageBlocks ?? []), ...headerBlocks, ...footerBlocks]);
+    if (Object.keys(configs).length === 0) return html;
+    return html.replace("</body>", buildAnimationTags(configs) + "</body>");
   }
 
   /** The theme row bound to the site, falling back to the site's own reference. */
@@ -206,7 +226,7 @@ export class PublicRenderService {
     const slots = await this.headerFooter(site, null);
     const mediaMap = await this.buildMediaMap(site.id, [...content.blocks, ...slots.header, ...slots.footer]);
     const origin = await this.originFor(site, "");
-    const body = renderDocument({
+    const rendered = renderDocument({
       page: content,
       seo: { title: page.title + " (preview)", robots: "noindex,nofollow" },
       site: {
@@ -220,6 +240,8 @@ export class PublicRenderService {
       tokensCss: await this.tokensCss(site.id),
       bodyClass: "yc-page yc-preview",
     });
+    // Draft previews animate exactly like the published page (WYSIWYG).
+    const body = this.applyAnimationRuntime(rendered, content.blocks, slots.header, slots.footer);
     return { status: 200, contentType: "text/html; charset=utf-8", body };
   }
 

@@ -1,4 +1,6 @@
 import type { INestApplication } from "@nestjs/common";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { extname } from "node:path";
 import type { Express, NextFunction, Request, RequestHandler, Response } from "express";
 import { StorageService } from "../storage/storage.service";
@@ -19,6 +21,33 @@ const CONTENT_TYPES: Record<string, string> = {
   ".csv": "text/csv; charset=utf-8",
   ".zip": "application/zip",
 };
+
+interface TrustedAsset {
+  body: Buffer;
+  etag: string;
+  contentType: string;
+}
+
+/**
+ * Loads a platform-owned trusted static asset into memory once at startup.
+ * Only the animation runtime and the GSAP vendor bundles are served this way;
+ * published pages never embed scripts of their own (product rule: no user
+ * JavaScript). Files are hashed for stable ETags so browsers/CDNs can cache
+ * them and a deploy invalidates caches automatically.
+ */
+function loadTrustedAsset(moduleId: string): TrustedAsset | null {
+  try {
+    const resolved = require.resolve(moduleId);
+    const body = readFileSync(resolved);
+    return {
+      body,
+      etag: '"' + createHash("sha1").update(body).digest("hex").slice(0, 20) + '"',
+      contentType: "application/javascript; charset=utf-8",
+    };
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Mounts the root-level public routes (outside the /api/v1 prefix):
@@ -83,6 +112,27 @@ export function mountPublicRoutes(app: INestApplication) {
   const sitemapBySlug = handle((request, response) =>
     publicController().sitemapBySlug(request.params.slug as string, request, response),
   );
+
+  // Platform-owned trusted JS assets (animation runtime + GSAP vendors),
+  // served same-origin so published pages and preview pages can defer-load
+  // them. Registered before the host-resolved fallback below.
+  const trustedAssets: [string, TrustedAsset | null][] = [
+    ["/animation-runtime.js", loadTrustedAsset("@yourcms/animation-engine/runtime/animation-runtime.js")],
+    ["/vendor/gsap.min.js", loadTrustedAsset("gsap/dist/gsap.min.js")],
+    ["/vendor/ScrollTrigger.min.js", loadTrustedAsset("gsap/dist/ScrollTrigger.min.js")],
+  ];
+  for (const [path, asset] of trustedAssets) {
+    if (!asset) continue;
+    expressApp.get(path, (request: Request, response: Response) => {
+      if (request.headers["if-none-match"] === asset.etag) {
+        response.status(304).end();
+        return;
+      }
+      response.setHeader("ETag", asset.etag);
+      response.setHeader("Cache-Control", "public, max-age=86400, stale-while-revalidate=604800");
+      response.type(asset.contentType).send(asset.body);
+    });
+  }
 
   expressApp.get("/media/*key", serveMedia);
   // Specific routes first: /s/:slug/sitemap.xml must not fall into the

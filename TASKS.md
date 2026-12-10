@@ -62,8 +62,8 @@ Statuses: `COMPLETE` implemented and verified · `PARTIAL` implemented but incom
 ## Phase 6 — Animation Engine
 | # | Task | Status |
 |---|---|---|
-| 6.1 | Declarative animation presets + validation + builder config UI | PARTIAL (presets/easings in shared-types, inspector UI ✓, renderer emits `data-anim`; `packages/animation-engine` is still a stub index.ts) |
-| 6.2 | GSAP/ScrollTrigger runtime, reduced-motion, cleanup, no user JS | NOT STARTED (runtime package empty) |
+| 6.1 | Declarative animation presets + validation + builder config UI | COMPLETE ✓ (session 3: `animation-engine` implemented — trusted 16-preset table in the served runtime IIFE, config JSON injection into published+preview pages, builder canvas plays animations live with sync/reinit/replay controls; schema validation at save; ADR-019) |
+| 6.2 | GSAP/ScrollTrigger runtime, reduced-motion, cleanup, no user JS | COMPLETE ✓ (ScrollTrigger vendor served + registered; reduced-motion skips all setup — browser-verified via emulation; destroy/sync/reinit cleanup, no duplicate init, failure-safe clearProps; animation-check 36/36 + verify-animations 25/25) |
 
 ## Phase 7 — Extended CMS
 | # | Task | Status |
@@ -91,7 +91,7 @@ Statuses: `COMPLETE` implemented and verified · `PARTIAL` implemented but incom
 | 10.1 | SEO (metadata ✓ renderer; sitemap.xml ✓ session 3 — published/indexable only, dev + host routes; redirect manager API ✗; audit UI ✗) | PARTIAL |
 | 10.2 | Security hardening (tenant isolation ✓, traversal ✓, XSS-safe renderer ✓, preview tokens ✓, cross-tenant document 404s ✓ session 3; full negative-test sweep + CSP review pending) | PARTIAL |
 | 10.3 | Performance (stable ETag + real 304 conditional requests ✓ session 3; Redis cache/BullMQ still unwired; no large-document profiling yet) | PARTIAL |
-| 10.4 | Tests (7 check suites ✓ 206 automated + 41 browser; jest unit specs partially present; Playwright suite ✗) | PARTIAL |
+| 10.4 | Tests (8 check suites ✓ 242 automated + 66 browser; jest unit specs partially present; Playwright suite ✗) | PARTIAL |
 
 ## Phase 11 — SaaS
 | # | Task | Status |

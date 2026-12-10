@@ -1,16 +1,18 @@
 # CONTINUATION PROMPT — YourCMS (paste this at the start of the next session)
 
-> Status as of 2026-12-10 (end of session 3). Do NOT re-do anything listed as COMPLETE.
+> Status as of 2026-12-10 (end of session 3, including the animation-runtime increment).
+> Do NOT re-do anything listed as COMPLETE.
 
 ## Read first (in this order)
 1. `PROGRESS.md` — especially the "Session 3" section (document isolation ADR-018, header/footer
-   builders, global styles editor, sitemap, stable ETag, the ValidationPipe array-DTO pitfall).
+   builders, global styles editor, sitemap, stable ETag, the ValidationPipe array-DTO pitfall,
+   and the GSAP animation runtime + normalize() data-loss fix).
 2. `TASKS.md` — authoritative per-feature statuses.
 3. `DECISIONS.md` — ADR-015 (public routes at API root; no 3101 app), ADR-016 (iframe canvas via
    the canonical renderer; native HTML5 DnD), ADR-017 (dashboard stack; palette via API; version
-   re-sync after publish), ADR-018 (versioned shared documents: draft/published pairs, revisions,
-   publish endpoints, DTO array pitfall).
-4. `KNOWN_ISSUES.md` (open gaps KI-3..KI-13, debt DE-1..DE-10) and `TEST_REPORT.md`.
+   re-sync after publish), ADR-018 (versioned shared documents + DTO array pitfall), ADR-019
+   (trusted GSAP animation runtime; licensing; visibility contracts).
+4. `KNOWN_ISSUES.md` (open gaps KI-3..KI-5, KI-7..KI-14, debt DE-1..DE-10) and `TEST_REPORT.md`.
 
 ## Environment (macOS 12.7 Intel — services DO NOT survive a machine reboot)
 - Repo: `/Users/shaikjilani/Downloads/nextgencms/next-gen-cms`. pnpm 10.34.5 via corepack shim:
@@ -26,9 +28,9 @@
   `PUBLIC_SITE_URL=http://localhost:4100` (the API serves public sites — ADR-015).
 - Migrations: `cd apps/api && node scripts/migrations.mjs run`. Seed: `node dist/database/seed.js`.
 - Builds: `pnpm build` (packages → API → web). Web typecheck: `cd apps/web && npx tsc --noEmit`.
-- Verification: `node scripts/{renderer,api,media,theme,public,e2e,documents}-check.mjs` (206
-  checks) + browser passes `node ~/.yourcms-dev/e2e/{verify-ui,verify-global-docs}.mjs` (41 checks,
-  screenshots land in `docs/screenshots/`).
+- Verification: `node scripts/{renderer,api,media,theme,public,e2e,documents,animation}-check.mjs`
+  (242 checks) + browser passes `node ~/.yourcms-dev/e2e/{verify-ui,verify-global-docs,
+  verify-animations}.mjs` (66 checks, screenshots land in `docs/screenshots/`).
 
 ## Already COMPLETE and VERIFIED (do not rebuild)
 - Backend baseline (sessions 1–2): auth/JWT+refresh, RBAC, multi-tenancy, orgs, sites+domains+
@@ -53,38 +55,45 @@
   revision history + restore; shortcuts; beforeunload guard.
 - **Global styles editor** (`/sites/:id/styles`): all 7 token groups, per-token reset, save
   draft/publish/reset-all/import/export, live iframe preview, revision history.
+- **Animation runtime (ADR-019)**: `packages/animation-engine` implemented — browser-safe helpers
+  (`collectAnimationConfigs`, `hasAnimations`, `animationElementId`, `buildAnimationTags`) + the
+  served runtime IIFE (`runtime/animation-runtime.js`, plain JS, no build step). All 16 schema
+  presets animate through a fixed trusted table: entrances (`gsap.from`, on-load / on-scroll via
+  ScrollTrigger `top X%` from `scrollStart`, `once` + reverse toggleActions), exits (fade-out /
+  zoom-out), scrub-linked parallax + scroll-progress, stagger (children), text-reveal (idempotent
+  word spans, textContent only), counter (numeric count-up), on-hover interactions. Assets served
+  same-origin with content-hashed ETags + 304s: `/animation-runtime.js`, `/vendor/gsap.min.js`,
+  `/vendor/ScrollTrigger.min.js` (gsap@3.15.1, Standard "no charge" license — verified, recorded
+  in ADR-019). `PublicRenderService.applyAnimationRuntime()` injects config JSON + defer scripts
+  before `</body>` in renderPage AND renderPreview, only when animated blocks exist. Builder
+  canvas: iframe loads the same runtime (absolute API-origin URLs), every paint syncs
+  `#yc-anim-config` + calls `YCAnimations.sync()`; inspector Animation section has "▶ Replay
+  preview" (event bus `yourcms:anim-replay`) + "Remove". Contracts browser-verified:
+  reduced-motion → nothing initialized, content visible; served HTML has NO inline hidden states
+  (visible without JS); no duplicate init (`data-yc-anim-init` marks); failure-safe clearProps.
+- **CRITICAL fix**: `PageContentService.normalize()` no longer silently replaces invalid content
+  with an empty document — invalid saves now throw 400 INVALID_CONTENT (was data loss on ANY
+  schema-invalid save; regression-checked in animation-check).
 
 ## NEXT TASKS — priority order
 
-### P1-B. Animation runtime (KI-6) — the big differentiator, config UI already exists
-1. `packages/animation-engine` is a stub. Implement the trusted preset→GSAP mapping
-   (`AnimationConfig {preset, trigger, duration, delay, easing, direction, distance, scrollStart,
-   stagger, repeat, yoyo, once}` from shared-types; renderer already emits `data-anim` /
-   `data-anim-trigger` attributes in `blockShell`).
-2. Add `gsap` (+ ScrollTrigger) as a dependency; verify the license (GSAP is free under the
-   standard "no-charge" license since 2025 — record the check in DECISIONS.md).
-3. Serve a platform-owned runtime bundle from the API (e.g. `GET /animation-runtime.js` +
-   vendor gsap files from node_modules dist, whitelisted static serving) — inject `<script defer>`
-   ONLY into pages whose publication contains animated blocks. No user JS ever (product rule).
-4. Runtime requirements: prefers-reduced-motion → skip/instant; content visible without JS
-   (initial states set by JS only); no duplicate ScrollTriggers; cleanup; safe re-init after
-   editor canvas updates; hover triggers for interactive presets.
-5. Builder canvas: load the runtime in the iframe srcdoc so animations preview live while editing
-   (must not interfere with selection/drag — verify pointer events).
-6. Animation editor upgrades (master prompt Phase 4): preset gallery, play/pause/replay/reset
-   preview controls, breakpoint enable/disable. Consider a `tests/` or script check asserting
-   runtime files serve + reduced-motion attribute handling.
-7. Build an animated showcase: extend/patch atlas (or a new theme) with animated hero/stagger/
-   parallax blocks, verify in a real browser (screenshots + reduced-motion emulation via
-   puppeteer `page.emulateMediaFeatures`).
-
-### P1-B2. Reusable components + section library (KI-3)
+### P1-B2. Reusable components + section library (KI-3) — NOW THE TOP PRIORITY
 - `reusable_components` table exists. API: CRUD + usage info; builder: "save selection as
   component", insert from library; insertion modes: independent copy (simple) and linked
   reference (needs a `component-ref` block + renderer resolution against PUBLISHED component
   versions — decide and document semantics; draft edits must not change public sites).
 - Starter section library (heroes/features/pricing/testimonials/FAQ/CTA…) as seeded component
   rows using canonical blocks.
+- Extension: `GET /sites/:siteId/reusable-components` etc. follow the established module pattern
+  (guard + SiteContext + permission + audit); builder library panel gets a "Components" tab.
+
+### P1-B3. Animation polish (KI-14) — after reusable components
+- Animated showcase theme (creative agency): animated hero heading, staggered service cards,
+  parallax imagery, scroll-triggered reveals, image reveal, animated statistics, hover effects —
+  pairs with the P1-D theme work (KI-4); every animation editable through the builder.
+- Pinned sections / horizontal-scroll sections (runtime: ScrollTrigger `pin` + scrub — keep
+  content visible without JS and honor reduced motion).
+- Inspector: pause/reset controls; simple sequence timeline where practical.
 
 ### P1-C. Forms (KI-5a) — entities exist (`forms`, `form_fields`, `form_submissions`)
 - API: form CRUD + draft/publish (reuse the documents pattern), public submit endpoint (server
@@ -110,7 +119,7 @@
 - Performance (KI-12/DE-6): wire Redis for public render caching keyed by the stable ETag;
   `scripts/dev-services` one-command startup for macOS; profile editor with a 200+ block page.
 - Security sweep (Phase 27 list) + `pnpm audit`; add negative tests to documents-check/e2e-flow.
-- Playwright migration of the two puppeteer scripts into `tests/e2e` when that workspace exists.
+- Playwright migration of the three puppeteer scripts into `tests/e2e` when that workspace exists.
 
 ### P2 (only after P1): billing/quotas enforcement + UI, super admin UI, domain verification
 flow, product landing page.
@@ -120,8 +129,8 @@ flow, product landing page.
   palette via API), renderer emits semantic HTML without React, multi-tenancy mandatory, no user
   JS, iframe canvas stays (ADR-016).
 - Never reset the DB, never commit `.env`/secrets, never fabricate results; update
-  PROGRESS/TASKS/DECISIONS/KNOWN_ISSUES/TEST_REPORT after every increment; keep all seven check
-  suites + both browser passes green; leave the app runnable; commit checkpoints in git.
+  PROGRESS/TASKS/DECISIONS/KNOWN_ISSUES/TEST_REPORT after every increment; keep all eight check
+  suites + three browser passes green; leave the app runnable; commit checkpoints in git.
 - After API changes: `cd apps/api && npx tsc -p tsconfig.build.json`, restart `node dist/main.js`,
   re-run relevant suites. After web changes: `npx tsc --noEmit && npx next build`, restart
   `next start -p 3100`.

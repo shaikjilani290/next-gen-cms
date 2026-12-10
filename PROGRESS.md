@@ -297,8 +297,67 @@ Rebuilt the missing `storage` module from its consumers:
 - The machine had been rebooted between sessions: MySQL/Redis/API background processes were gone.
   Restarted all three (commands documented in MORNING_REVIEW.md); data survived (no reset).
 
+### P1-B — Trusted GSAP animation runtime (ADR-019)
+
+**packages/animation-engine** (was a stub):
+- `src/index.ts`: browser-safe helpers — `collectAnimationConfigs` (tree walk → {blockId:
+  config}), `hasAnimations`, `animationElementId` (mirrors renderer sanitiser),
+  `buildAnimationTags` (config JSON + defer-ordered vendor/runtime tags, `</script>`-safe
+  escaping, root-relative or absolute base).
+- `runtime/animation-runtime.js`: plain-JS IIFE (served verbatim, no build). Fixed trusted
+  preset table for all 16 schema presets: entrances (`gsap.from`, on-load / on-scroll via
+  ScrollTrigger with `scrollStart`→`top X%`, `once` + reverse toggleActions), exits
+  (fade-out/zoom-out), scrub-linked parallax + scroll-progress, stagger (children),
+  text-reveal (idempotent word spans, textContent only), counter (numeric count-up), and
+  on-hover interactions. Per-element records → `destroy/reinit/sync/replay`; `data-yc-anim-init`
+  prevents duplicates; any init failure `clearProps`es content back to visible.
+
+**API**:
+- `public-routes.ts` serves platform-owned assets same-origin with content-hashed ETags +
+  caching + real 304s: `/animation-runtime.js`, `/vendor/gsap.min.js`,
+  `/vendor/ScrollTrigger.min.js` (require.resolve from node_modules).
+- `public-render.service.ts`: `applyAnimationRuntime()` injects config + scripts before
+  `</body>` in `renderPage` (published snapshot; stable ETag covers config) and `renderPreview`
+  (draft previews animate WYSIWYG). Injection only when animated blocks exist.
+- `gsap@3.15.1` added to the API; license verified: Standard "no charge" license, 100% free
+  including commercial use and ScrollTrigger (recorded in ADR-019).
+
+**Dashboard**:
+- `canvas.tsx`: iframe srcdoc loads the same three scripts from the API origin; every paint
+  syncs `#yc-anim-config` from the store and calls `YCAnimations.sync()` (prunes replaced DOM,
+  cheap re-init — no flicker while editing); `yourcms:anim-replay` event → runtime replay.
+- `inspector.tsx`: Animation section gained "▶ Replay preview" + "Remove" buttons.
+- `apps/web` depends on `@yourcms/animation-engine` (type-safe, tiny — no zod in the bundle).
+
+**CRITICAL bug found & fixed while testing** (data loss): `PageContentService.normalize()`
+fell back to `emptyContent` whenever validation failed — so ANY schema-invalid save (bad
+animation preset, bad props, bad styles…) silently REPLACED the page with an empty document
+and returned 200. Now invalid content throws 400 INVALID_CONTENT (same contract as the strict
+gate); only a null/undefined payload normalises to empty. Regression checks added:
+"content intact after rejected save" + "rejected save did not bump version".
+
+**Verification (all executed):**
+- New `scripts/animation-check.mjs` (`pnpm animations:check`): **36/36** — asset serving +
+  304s, vendor sizes/markers, unit-level config collection + tag building, unanimated pages
+  stay script-free, animated pages inject config/scripts/data-anim, config parses with
+  schema-valid presets/triggers, preview parity, invalid preset → 400 + content intact +
+  version unmoved, publish changes the stable ETag, conditional 304.
+- Browser `verify-animations.mjs`: **25/25** — real Chrome: vendors + runtime load on the
+  public page, 3 blocks initialize, on-load animation completes at opacity 1, served HTML has
+  NO inline hidden states (no-JS visibility), reduced-motion emulation → runtime loads but
+  initializes nothing + content visible, builder canvas: gsap/runtime loaded, config synced
+  (3 entries), blocks initialized, editor overlay intact, replay event safe, zero page errors,
+  zero unexpected console errors (favicon + pre-login refresh 401 excluded as benign).
+  Screenshots: `docs/screenshots/session-3/15-animated-public.png`, `16-reduced-motion.png`,
+  `17-builder-animations.png`.
+- Full regression: renderer 60, api 18, media 15, themes 11, public 17, e2e 30, documents 55,
+  animation 36 → **242 automated checks green**; browser totals now **66 checks** (17 + 24 + 25).
+- `pnpm build` green (packages → API → web); web build clean.
+
+**Remaining Phase 4 gaps** (tracked in KNOWN_ISSUES/KI-6 notes + CONTINUATION_PROMPT):
+animated showcase theme, pinned/horizontal-scroll sections, animation timeline UI,
+pause/reset controls.
+
 ### Next task
-P1-B: GSAP animation runtime (`packages/animation-engine` is still a stub; the builder already
-configures `animation` JSON and the renderer emits `data-anim*` attributes — the trusted runtime
-script + vendor bundle + reduced-motion handling + builder preview are missing). Then forms
+P1-B2: reusable components + section library (`reusable_components` table exists), then forms
 (P1-C). See CONTINUATION_PROMPT.md.

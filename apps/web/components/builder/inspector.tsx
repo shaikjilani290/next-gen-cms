@@ -490,8 +490,24 @@ function AnimationEditor({ block }: { block: ContentBlock }) {
           <Toggle checked={animation.once !== false} onChange={(once) => set({ once })} label="Play once" /> Once
         </span>
       </div>
+      <div className="flex gap-1.5">
+        <Button
+          className="flex-1 !px-2 !py-1.5 text-[11px]"
+          disabled={!animation.preset}
+          onClick={() => window.dispatchEvent(new CustomEvent("yourcms:anim-replay", { detail: { blockId: block.id } }))}
+          title="Replay this block's animation in the canvas"
+        >
+          ▶ Replay preview
+        </Button>
+        {animation.preset && (
+          <Button className="!px-2 !py-1.5 text-[11px]" onClick={() => updateAnimation(block.id, null)} title="Remove the animation">
+            Remove
+          </Button>
+        )}
+      </div>
       <p className="text-[10px] leading-relaxed text-[rgb(var(--text-muted))]">
-        Animations run through the platform runtime on published pages and respect prefers-reduced-motion.
+        Animations run through the platform runtime on published pages, previews and this canvas,
+        and respect prefers-reduced-motion.
       </p>
     </div>
   );

@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BASE_CSS, renderBlocks } from "@yourcms/renderer";
 import { tokensToCss } from "@yourcms/design-tokens";
+import { collectAnimationConfigs } from "@yourcms/animation-engine";
 import type { ContentBlock } from "@yourcms/shared-types";
+import { API_URL } from "@/lib/api";
 import { useEditorStore, type DropTarget } from "@/lib/editor/store";
 import { findNode } from "@/lib/editor/tree";
 import type { PaletteBlock } from "@/lib/types";
@@ -104,7 +106,14 @@ export function BuilderCanvas({ tokens }: CanvasProps) {
       `<!doctype html><html lang="en"><head><meta charset="utf-8" />` +
         `<style>${BASE_CSS}</style><style>${tokensCss}</style><style>${EDITOR_CSS}</style>` +
         (pageBackground ? `<style>body{background:${pageBackground};}</style>` : "") +
-        `</head><body><div id="yc-canvas-root"></div><div id="yc-canvas-overlay" class="yc-editor-overlay"></div></body></html>`,
+        `</head><body><div id="yc-canvas-root"></div><div id="yc-canvas-overlay" class="yc-editor-overlay"></div>` +
+        // Trusted animation runtime (platform-owned scripts only — never user
+        // code): config JSON kept in sync by the paint effect below.
+        `<script type="application/json" id="yc-anim-config">{}</script>` +
+        `<script defer src="${API_URL}/vendor/gsap.min.js"></script>` +
+        `<script defer src="${API_URL}/vendor/ScrollTrigger.min.js"></script>` +
+        `<script defer src="${API_URL}/animation-runtime.js"></script>` +
+        `</body></html>`,
     );
     doc.close();
     setReady(true);
@@ -119,6 +128,19 @@ export function BuilderCanvas({ tokens }: CanvasProps) {
     const doc = iframeRef.current?.contentDocument;
     const root = doc?.getElementById("yc-canvas-root");
     if (root) root.innerHTML = html;
+    // Keep the iframe's animation config in step with the document, then let
+    // the trusted runtime re-sync against the freshly painted elements (it
+    // prunes records for replaced DOM and initialises new ones cheaply).
+    const configEl = doc?.getElementById("yc-anim-config");
+    if (configEl) {
+      const configs = collectAnimationConfigs(blocks);
+      configEl.textContent = JSON.stringify(configs)
+        .replace(/</g, "\\u003c")
+        .replace(/>/g, "\\u003e")
+        .replace(/&/g, "\\u0026");
+    }
+    const win = doc?.defaultView as (Window & { YCAnimations?: { sync?: () => void } }) | undefined;
+    win?.YCAnimations?.sync?.();
     measure();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [html, ready, breakpoint, zoom]);
@@ -515,6 +537,19 @@ export function BuilderCanvas({ tokens }: CanvasProps) {
       window.removeEventListener("dragend", onDragEnd);
       window.removeEventListener("drop", onDragEnd);
     };
+  }, []);
+
+  /* Inspector "Replay preview" -> the trusted runtime replays one block. */
+  useEffect(() => {
+    const onReplay = (event: Event) => {
+      const detail = (event as CustomEvent).detail as { blockId?: string } | undefined;
+      const win = iframeRef.current?.contentWindow as
+        | (Window & { YCAnimations?: { replay?: (blockId?: string) => void } })
+        | undefined;
+      win?.YCAnimations?.replay?.(detail?.blockId);
+    };
+    window.addEventListener("yourcms:anim-replay", onReplay);
+    return () => window.removeEventListener("yourcms:anim-replay", onReplay);
   }, []);
 
   const deviceWidth = DEVICE_WIDTHS[breakpoint];
