@@ -354,10 +354,47 @@ gate); only a null/undefined payload normalises to empty. Regression checks adde
   animation 36 → **242 automated checks green**; browser totals now **66 checks** (17 + 24 + 25).
 - `pnpm build` green (packages → API → web); web build clean.
 
-**Remaining Phase 4 gaps** (tracked in KNOWN_ISSUES/KI-6 notes + CONTINUATION_PROMPT):
-animated showcase theme, pinned/horizontal-scroll sections, animation timeline UI,
-pause/reset controls.
+**Remaining Phase 4 gaps** (tracked in KNOWN_ISSUES/KI-14): pinned/horizontal-scroll sections,
+animation timeline UI, pause/reset controls. (The animated showcase theme landed with Aurora —
+see below.)
+
+### P1-D (partial) — Aurora: animated creative-agency showcase theme
+
+Second bundled theme, built as the runtime's proof piece (master prompt Phase 4 acceptance):
+- `themes/aurora/theme.json`: distinct editorial design system — warm-paper background, deep
+  ink-violet foreground, violet/coral/amber aurora palette (oklch), light pastel hero + mesh
+  gradients, serif display typography (`fontDisplay`), spacious 7rem sections, dark footer,
+  glass/transparent sticky navbars, `motion.intensity: "expressive"`.
+- Two layouts (standard glass + landing transparent) with navbar/footer slot recipes; 4 pages
+  (`/`, `/work`, `/about`, `/contact`) with **inline `content.blocks`** (the manifest-supported
+  override path in `generatePageContent`) — 28 top-level blocks, **17 animated**, covering every
+  showcase requirement the media-free constraint allows: text-reveal hero heading, staggered
+  service cards, counter stats, reveal clip-path quote band, scrub parallax band, per-card hover
+  lift, CTA hover scale, section slide-up/fade-in reveals.
+- Renderer-safety review before writing: section `yc-bg-primary` inverts text via
+  `primaryForeground`; `.yc-bg-gradient`/hero mesh keep ink text → gradients authored LIGHT
+  (readable); footer `dark` has built-in light text; no remote/broken placeholder images
+  (product rule) — "parallax imagery" realised as a parallax gradient band.
+- `scripts/agency-theme-check.mjs` (`pnpm agency:check`): **39/39** — offline: manifest schema,
+  install plan, STRICT `validatePageContent` over all 49 block ids, slot blocks, required-block
+  coverage, preset legality, styles.animations; API: catalog listing + metadata, install creates
+  exactly 4 pages with no warnings, re-install idempotent, 17 animation entries persisted,
+  publish → public HTML carries config + vendor/runtime scripts + `data-anim` markers + aurora
+  copy + dark footer slot + navbar links, published tokens present.
+- Browser `verify-aurora.mjs`: **14/14** — hero runtime-initialized and visible after
+  text-reveal, serif display type applied, parallax band transforms on scroll, testimonials
+  stagger initializes, reduced-motion initializes nothing (hero opacity 1 immediately), builder
+  canvas plays 17 animated blocks with the editor overlay intact, zero page errors.
+  Screenshots: `docs/screenshots/session-3/18-aurora-home.png`, `19-aurora-work.png`,
+  `20-aurora-reduced.png`, `21-aurora-builder.png`.
+- NOTE: ThemeCatalog scans `themes/` once at boot — the API must be restarted after adding a
+  theme directory (cost us one 404 THEME_NOT_FOUND during verification; documented here so the
+  next session doesn't rediscover it).
+
+**Full regression after Aurora**: renderer 60, api 18, media 15, themes 11, public 17, e2e 30,
+documents 55, animation 36, agency-theme 39 → **281 automated checks green**; browser totals now
+**80 checks** (17 + 24 + 25 + 14). `pnpm build` green throughout.
 
 ### Next task
 P1-B2: reusable components + section library (`reusable_components` table exists), then forms
-(P1-C). See CONTINUATION_PROMPT.md.
+(P1-C), collections (P1-C2), and ≥4 more distinct themes (KI-4). See CONTINUATION_PROMPT.md.

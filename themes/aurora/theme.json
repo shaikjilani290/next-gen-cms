@@ -1,0 +1,604 @@
+{
+  "id": "aurora",
+  "name": "Aurora",
+  "version": "1.0.0",
+  "description": "Creative agency showcase: editorial serif type, aurora gradients and a fully animated starter site — text reveals, staggered cards, counters, parallax and hover interactions, all editable in the builder.",
+  "author": "YourCMS Core Team",
+  "license": "MIT",
+  "category": "agency",
+  "tags": ["agency", "creative", "portfolio", "animations", "editorial"],
+  "supportsDarkMode": true,
+  "minimumPlanSlug": "free",
+  "capabilities": { "blog": false, "forms": true, "gallery": false, "ecommerce": false },
+  "tokens": {
+    "id": "aurora",
+    "name": "Aurora",
+    "mode": "light",
+    "colors": {
+      "primary": "oklch(0.55 0.24 300)",
+      "primaryForeground": "oklch(0.98 0.01 300)",
+      "secondary": "oklch(0.62 0.21 25)",
+      "secondaryForeground": "oklch(0.98 0.01 25)",
+      "accent": "oklch(0.78 0.16 85)",
+      "accentForeground": "oklch(0.2 0.05 85)",
+      "background": "oklch(0.985 0.005 85)",
+      "foreground": "oklch(0.21 0.02 300)",
+      "muted": "oklch(0.955 0.006 85)",
+      "mutedForeground": "oklch(0.48 0.02 300)",
+      "card": "oklch(0.995 0.003 85)",
+      "cardForeground": "oklch(0.21 0.02 300)",
+      "border": "oklch(0.9 0.012 85)",
+      "input": "oklch(0.9 0.012 85)",
+      "ring": "oklch(0.6 0.22 300)",
+      "success": "oklch(0.6 0.15 150)",
+      "warning": "oklch(0.75 0.15 85)",
+      "destructive": "oklch(0.55 0.22 25)",
+      "overlay": "oklch(0.2 0.02 300)"
+    },
+    "gradients": {
+      "hero": "linear-gradient(120deg, oklch(0.93 0.05 300) 0%, oklch(0.94 0.06 25) 55%, oklch(0.95 0.05 85) 100%)",
+      "accent": "linear-gradient(90deg, oklch(0.6 0.22 300), oklch(0.7 0.19 25), oklch(0.8 0.16 85))",
+      "mesh": "radial-gradient(at 15% 25%, oklch(0.9 0.08 300 / 0.7), transparent 55%), radial-gradient(at 85% 20%, oklch(0.92 0.09 25 / 0.6), transparent 50%), radial-gradient(at 70% 85%, oklch(0.93 0.08 85 / 0.55), transparent 55%)"
+    },
+    "typography": {
+      "fontSans": "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+      "fontDisplay": "'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif",
+      "baseSize": "17px",
+      "scaleRatio": 1.3,
+      "headingWeight": 700,
+      "bodyWeight": 400,
+      "lineHeight": 1.6,
+      "letterSpacing": "-0.01em"
+    },
+    "spacing": {
+      "sectionY": "7rem",
+      "containerMax": "74rem",
+      "containerNarrow": "56rem",
+      "gutter": "2rem",
+      "radius": "1rem",
+      "radiusLarge": "2rem"
+    },
+    "effects": {
+      "shadowSm": "0 1px 2px oklch(0.2 0.02 300 / 0.06)",
+      "shadowMd": "0 8px 24px -8px oklch(0.2 0.02 300 / 0.18)",
+      "shadowLg": "0 24px 60px -20px oklch(0.2 0.02 300 / 0.3)",
+      "shadowGlow": "0 0 40px oklch(0.6 0.22 300 / 0.35)",
+      "blur": "12px",
+      "transitionFast": "150ms",
+      "transitionBase": "300ms"
+    },
+    "motion": { "enabled": true, "defaultPreset": "fade-in", "intensity": "expressive" },
+    "layout": {
+      "headerStyle": "glass",
+      "footerStyle": "dark",
+      "cardStyle": "elevated",
+      "cornerStyle": "round",
+      "density": "comfortable"
+    }
+  },
+  "styles": {
+    "animations": {
+      "heroReveal": { "preset": "text-reveal", "trigger": "on-load", "duration": 0.9, "stagger": 0.08 },
+      "sectionRise": { "preset": "slide-up", "trigger": "on-scroll", "distance": 48, "duration": 0.7 },
+      "cardStagger": { "preset": "stagger", "trigger": "on-scroll", "stagger": 0.12, "duration": 0.6 },
+      "softFade": { "preset": "fade-in", "trigger": "on-scroll", "duration": 0.8 }
+    }
+  },
+  "layouts": [
+    {
+      "id": "standard",
+      "label": "Standard",
+      "description": "Glass sticky header and dark footer around boxed content.",
+      "slots": ["header", "main", "footer"],
+      "grid": { "hasSidebar": false, "contentWidth": "boxed" },
+      "headerBlocks": [
+        {
+          "type": "navbar",
+          "props": {
+            "sticky": true,
+            "style": "glass",
+            "showLogo": true,
+            "mobile": "drawer",
+            "links": [
+              { "label": "Home", "href": "/", "newTab": false },
+              { "label": "Work", "href": "/work", "newTab": false },
+              { "label": "About", "href": "/about", "newTab": false },
+              { "label": "Contact", "href": "/contact", "newTab": false }
+            ],
+            "ctaLabel": "Start a project",
+            "ctaHref": "/contact"
+          }
+        }
+      ],
+      "footerBlocks": [
+        {
+          "type": "footer",
+          "props": {
+            "background": "dark",
+            "tagline": "Aurora — design that moves.",
+            "newsletter": false,
+            "copyright": "© {year} Aurora Studio. All rights reserved.",
+            "groups": [
+              {
+                "title": "Studio",
+                "links": [
+                  { "label": "Work", "href": "/work" },
+                  { "label": "About", "href": "/about" }
+                ]
+              },
+              {
+                "title": "Connect",
+                "links": [{ "label": "Contact", "href": "/contact" }]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "landing",
+      "label": "Landing",
+      "description": "Transparent sticky header over a full-width hero for campaign pages.",
+      "slots": ["header", "main", "footer"],
+      "grid": { "hasSidebar": false, "contentWidth": "full" },
+      "headerBlocks": [
+        {
+          "type": "navbar",
+          "props": {
+            "sticky": true,
+            "style": "transparent",
+            "showLogo": true,
+            "mobile": "drawer",
+            "links": [
+              { "label": "Home", "href": "/", "newTab": false },
+              { "label": "Work", "href": "/work", "newTab": false },
+              { "label": "About", "href": "/about", "newTab": false },
+              { "label": "Contact", "href": "/contact", "newTab": false }
+            ],
+            "ctaLabel": "Start a project",
+            "ctaHref": "/contact"
+          }
+        }
+      ],
+      "footerBlocks": [
+        {
+          "type": "footer",
+          "props": {
+            "background": "dark",
+            "tagline": "Aurora — design that moves.",
+            "newsletter": false,
+            "copyright": "© {year} Aurora Studio. All rights reserved.",
+            "groups": [
+              {
+                "title": "Studio",
+                "links": [
+                  { "label": "Work", "href": "/work" },
+                  { "label": "About", "href": "/about" }
+                ]
+              },
+              {
+                "title": "Connect",
+                "links": [{ "label": "Contact", "href": "/contact" }]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "slug": "/",
+      "title": "Aurora",
+      "description": "Creative agency — strategy, identity and motion for brands that refuse to blend in.",
+      "layout": "landing",
+      "status": "published",
+      "showInNavigation": true,
+      "navigationLabel": "Home",
+      "content": {
+        "blocks": [
+          {
+            "id": "aur-hm-01-hero",
+            "type": "hero",
+            "version": 1,
+            "props": {
+              "eyebrow": "Creative agency — est. 2016",
+              "heading": { "text": "We design brands that move" },
+              "subheading": [{ "text": "Strategy, identity and motion for companies that refuse to blend in." }],
+              "background": "gradient",
+              "height": "lg",
+              "align": "center",
+              "buttons": [
+                { "label": "See our work", "href": "/work", "style": "primary" },
+                { "label": "Start a project", "href": "/contact", "style": "outline" }
+              ],
+              "socialProof": "Trusted by 40+ ambitious teams",
+              "overlay": 0.2
+            },
+            "animation": { "preset": "text-reveal", "trigger": "on-load", "duration": 0.9, "stagger": 0.08 }
+          },
+          {
+            "id": "aur-hm-02-section",
+            "type": "section",
+            "version": 1,
+            "props": { "container": "boxed", "gap": "lg", "paddingY": "xl", "background": "none", "divider": false, "columns": "auto", "reverseOnMobile": false },
+            "animation": { "preset": "slide-up", "trigger": "on-scroll", "distance": 48, "duration": 0.7 },
+            "children": [
+              {
+                "id": "aur-hm-03-heading",
+                "type": "heading",
+                "version": 1,
+                "props": { "text": "What we do", "level": 2, "align": "center", "size": "xl", "tone": "default", "weight": "bold", "balance": true, "gradient": false, "underlineAccent": false },
+                "animation": { "preset": "fade-in", "trigger": "on-scroll", "duration": 0.6 }
+              },
+              {
+                "id": "aur-hm-04-para",
+                "type": "paragraph",
+                "version": 1,
+                "props": { "text": "Three disciplines, one senior team — from positioning to the final frame of animation.", "size": "lg", "align": "center", "tone": "muted", "lead": true, "allowMarkdown": false },
+                "animation": { "preset": "fade-in", "trigger": "on-scroll", "duration": 0.6, "delay": 0.1 }
+              },
+              {
+                "id": "aur-hm-05-grid",
+                "type": "feature-grid",
+                "version": 1,
+                "props": {
+                  "columns": 3,
+                  "style": "cards",
+                  "features": [
+                    { "icon": "compass", "title": "Brand strategy", "description": "Positioning, naming and messaging that cut through noise." },
+                    { "icon": "brush", "title": "Visual identity", "description": "Design systems, art direction and typography with edge." },
+                    { "icon": "play", "title": "Motion & interaction", "description": "Scroll-driven stories, micro-interactions and launch films." }
+                  ]
+                },
+                "animation": { "preset": "stagger", "trigger": "on-scroll", "stagger": 0.15, "duration": 0.6 }
+              }
+            ]
+          },
+          {
+            "id": "aur-hm-06-section",
+            "type": "section",
+            "version": 1,
+            "props": { "container": "boxed", "gap": "md", "paddingY": "lg", "background": "muted", "divider": false, "columns": "auto", "reverseOnMobile": false },
+            "animation": { "preset": "fade-in", "trigger": "on-scroll", "duration": 0.8 },
+            "children": [
+              {
+                "id": "aur-hm-07-stats",
+                "type": "stats",
+                "version": 1,
+                "props": {
+                  "columns": 3,
+                  "animate": true,
+                  "items": [
+                    { "value": "120", "suffix": "+", "label": "Brands launched" },
+                    { "value": "14", "suffix": "", "label": "Design awards" },
+                    { "value": "9", "suffix": " yrs", "label": "Combined craft" }
+                  ]
+                },
+                "animation": { "preset": "counter", "trigger": "on-scroll", "duration": 1.6, "stagger": 0.2 }
+              }
+            ]
+          },
+          {
+            "id": "aur-hm-08-section",
+            "type": "section",
+            "version": 1,
+            "props": { "container": "boxed", "gap": "lg", "paddingY": "xl", "background": "none", "divider": false, "columns": "auto", "reverseOnMobile": false },
+            "animation": { "preset": "reveal", "trigger": "on-scroll", "distance": 32, "duration": 0.8 },
+            "children": [
+              {
+                "id": "aur-hm-09-heading",
+                "type": "heading",
+                "version": 1,
+                "props": { "text": "Selected work", "level": 2, "align": "center", "size": "xl", "tone": "default", "weight": "bold", "balance": true, "gradient": false, "underlineAccent": false },
+                "animation": { "preset": "fade-in", "trigger": "on-scroll", "duration": 0.6 }
+              },
+              {
+                "id": "aur-hm-10-columns",
+                "type": "columns",
+                "version": 1,
+                "props": { "count": 3, "ratio": "equal", "gap": "lg", "align": "top" },
+                "animation": { "preset": "stagger", "trigger": "on-scroll", "stagger": 0.12, "duration": 0.6 },
+                "children": [
+                  {
+                    "id": "aur-hm-11-card",
+                    "type": "card",
+                    "version": 1,
+                    "props": { "padding": "lg", "radius": "xl", "shadow": "md", "border": true, "background": "surface", "href": "/work", "align": "start" },
+                    "animation": { "preset": "slide-up", "trigger": "on-hover", "distance": 6 },
+                    "children": [
+                      { "id": "aur-hm-12-badge", "type": "badge", "version": 1, "props": { "text": "Identity", "tone": "primary", "dot": false } },
+                      { "id": "aur-hm-13-heading", "type": "heading", "version": 1, "props": { "text": "Lumen Coffee", "level": 3, "align": "left", "size": "md", "tone": "default", "weight": "semibold", "balance": false, "gradient": false, "underlineAccent": false } },
+                      { "id": "aur-hm-14-para", "type": "paragraph", "version": 1, "props": { "text": "Rebrand, packaging and a launch site that poured.", "size": "sm", "align": "left", "tone": "muted", "lead": false, "allowMarkdown": false } }
+                    ]
+                  },
+                  {
+                    "id": "aur-hm-15-card",
+                    "type": "card",
+                    "version": 1,
+                    "props": { "padding": "lg", "radius": "xl", "shadow": "md", "border": true, "background": "surface", "href": "/work", "align": "start" },
+                    "animation": { "preset": "slide-up", "trigger": "on-hover", "distance": 6 },
+                    "children": [
+                      { "id": "aur-hm-16-badge", "type": "badge", "version": 1, "props": { "text": "Product", "tone": "accent", "dot": false } },
+                      { "id": "aur-hm-17-heading", "type": "heading", "version": 1, "props": { "text": "Northwind", "level": 3, "align": "left", "size": "md", "tone": "default", "weight": "semibold", "balance": false, "gradient": false, "underlineAccent": false } },
+                      { "id": "aur-hm-18-para", "type": "paragraph", "version": 1, "props": { "text": "A booking flow rebuilt around scroll-driven storytelling.", "size": "sm", "align": "left", "tone": "muted", "lead": false, "allowMarkdown": false } }
+                    ]
+                  },
+                  {
+                    "id": "aur-hm-19-card",
+                    "type": "card",
+                    "version": 1,
+                    "props": { "padding": "lg", "radius": "xl", "shadow": "md", "border": true, "background": "surface", "href": "/work", "align": "start" },
+                    "animation": { "preset": "slide-up", "trigger": "on-hover", "distance": 6 },
+                    "children": [
+                      { "id": "aur-hm-20-badge", "type": "badge", "version": 1, "props": { "text": "Campaign", "tone": "warning", "dot": false } },
+                      { "id": "aur-hm-21-heading", "type": "heading", "version": 1, "props": { "text": "Helio Festival", "level": 3, "align": "left", "size": "md", "tone": "default", "weight": "semibold", "balance": false, "gradient": false, "underlineAccent": false } },
+                      { "id": "aur-hm-22-para", "type": "paragraph", "version": 1, "props": { "text": "Identity system and motion language for a sold-out run.", "size": "sm", "align": "left", "tone": "muted", "lead": false, "allowMarkdown": false } }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "aur-hm-23-section",
+            "type": "section",
+            "version": 1,
+            "props": { "container": "narrow", "gap": "md", "paddingY": "xl", "background": "muted", "divider": false, "columns": "auto", "reverseOnMobile": false },
+            "animation": { "preset": "fade-in", "trigger": "on-scroll", "duration": 0.9 },
+            "children": [
+              {
+                "id": "aur-hm-24-quote",
+                "type": "quote",
+                "version": 1,
+                "props": { "text": "Aurora rebuilt our brand and the launch film in six weeks. Pipeline doubled the quarter after.", "author": "Maya Chen", "role": "VP Marketing, Lumen", "align": "center" },
+                "animation": { "preset": "text-reveal", "trigger": "on-scroll", "duration": 0.8, "stagger": 0.05 }
+              }
+            ]
+          },
+          {
+            "id": "aur-hm-25-section",
+            "type": "section",
+            "version": 1,
+            "props": { "container": "boxed", "gap": "md", "paddingY": "xl", "background": "gradient", "divider": false, "columns": "auto", "reverseOnMobile": false },
+            "animation": { "preset": "slide-up", "trigger": "on-scroll", "distance": 40, "duration": 0.7 },
+            "children": [
+              { "id": "aur-hm-26-heading", "type": "heading", "version": 1, "props": { "text": "Let's make something unforgettable", "level": 2, "align": "center", "size": "xl", "tone": "default", "weight": "bold", "balance": true, "gradient": false, "underlineAccent": false } },
+              { "id": "aur-hm-27-para", "type": "paragraph", "version": 1, "props": { "text": "Tell us where you want to go — we'll design the route.", "size": "lg", "align": "center", "tone": "default", "lead": false, "allowMarkdown": false } },
+              { "id": "aur-hm-28-cta", "type": "cta-button", "version": 1, "props": { "label": "Start a project", "href": "/contact", "variant": "primary", "size": "lg", "iconPosition": "right", "fullWidth": false, "newTab": false, "align": "center" }, "animation": { "preset": "zoom-in", "trigger": "on-hover", "duration": 0.3 } }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "slug": "/work",
+      "title": "Work",
+      "description": "Case studies across identity, product and campaign work.",
+      "layout": "standard",
+      "status": "published",
+      "showInNavigation": true,
+      "navigationLabel": "Work",
+      "content": {
+        "blocks": [
+          {
+            "id": "aur-wk-01-heading",
+            "type": "heading",
+            "version": 1,
+            "props": { "text": "Selected work", "level": 1, "align": "left", "size": "xl", "tone": "default", "weight": "bold", "balance": false, "gradient": false, "underlineAccent": true },
+            "animation": { "preset": "text-reveal", "trigger": "on-load", "duration": 0.8 }
+          },
+          {
+            "id": "aur-wk-02-para",
+            "type": "paragraph",
+            "version": 1,
+            "props": { "text": "Identity systems, product launches and campaigns — each one built to move people.", "size": "lg", "align": "left", "tone": "muted", "lead": true, "allowMarkdown": false },
+            "animation": { "preset": "fade-in", "trigger": "on-load", "duration": 0.7, "delay": 0.2 }
+          },
+          {
+            "id": "aur-wk-03-grid",
+            "type": "feature-grid",
+            "version": 1,
+            "props": {
+              "columns": 3,
+              "style": "bordered",
+              "features": [
+                { "icon": "coffee", "title": "Lumen Coffee", "description": "Full rebrand: strategy, identity, packaging and a launch site." },
+                { "icon": "compass", "title": "Northwind", "description": "Product marketing site with scroll-driven booking flow." },
+                { "icon": "play", "title": "Helio Festival", "description": "Motion language and campaign system for a sold-out festival." }
+              ]
+            },
+            "animation": { "preset": "stagger", "trigger": "on-scroll", "stagger": 0.12, "duration": 0.6 }
+          },
+          {
+            "id": "aur-wk-04-section",
+            "type": "section",
+            "version": 1,
+            "props": { "container": "boxed", "gap": "md", "paddingY": "xl", "background": "gradient", "divider": false, "columns": "auto", "reverseOnMobile": false },
+            "animation": { "preset": "parallax", "trigger": "on-scroll", "distance": 80, "direction": "up", "duration": 1 },
+            "children": [
+              { "id": "aur-wk-04a-heading", "type": "heading", "version": 1, "props": { "text": "Motion is part of the craft", "level": 2, "align": "center", "size": "lg", "tone": "default", "weight": "bold", "balance": true, "gradient": false, "underlineAccent": false } },
+              { "id": "aur-wk-04b-para", "type": "paragraph", "version": 1, "props": { "text": "Every identity we ship carries a motion language — how it enters, how it responds, how it leaves.", "size": "md", "align": "center", "tone": "default", "lead": false, "allowMarkdown": false } }
+            ]
+          },
+          {
+            "id": "aur-wk-05-testi",
+            "type": "testimonials",
+            "version": 1,
+            "props": {
+              "layout": "grid",
+              "columns": 3,
+              "items": [
+                { "quote": "The clearest creative team we've worked with — strategy first, pixels second.", "name": "Maya Chen", "role": "VP Marketing, Lumen" },
+                { "quote": "They shipped a full identity system in six weeks without a single hand-off to juniors.", "name": "Daniel Okoye", "role": "Founder, Northwind" },
+                { "quote": "Our festival sold out and the motion system is still running two years later.", "name": "Sofia Reyes", "role": "Director, Helio" }
+              ]
+            },
+            "animation": { "preset": "stagger", "trigger": "on-scroll", "stagger": 0.15, "duration": 0.6 }
+          },
+          {
+            "id": "aur-wk-06-section",
+            "type": "section",
+            "version": 1,
+            "props": { "container": "boxed", "gap": "md", "paddingY": "xl", "background": "none", "divider": false, "columns": "auto", "reverseOnMobile": false },
+            "animation": { "preset": "slide-up", "trigger": "on-scroll", "distance": 36, "duration": 0.7 },
+            "children": [
+              { "id": "aur-wk-07-heading", "type": "heading", "version": 1, "props": { "text": "Your project next", "level": 2, "align": "center", "size": "lg", "tone": "default", "weight": "bold", "balance": true, "gradient": false, "underlineAccent": false } },
+              { "id": "aur-wk-08-cta", "type": "cta-button", "version": 1, "props": { "label": "Start a project", "href": "/contact", "variant": "outline", "size": "md", "iconPosition": "right", "fullWidth": false, "newTab": false, "align": "center" }, "animation": { "preset": "slide-up", "trigger": "on-hover", "distance": 6 } }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "slug": "/about",
+      "title": "About",
+      "description": "The studio, the team and the timeline.",
+      "layout": "standard",
+      "status": "published",
+      "showInNavigation": true,
+      "navigationLabel": "About",
+      "content": {
+        "blocks": [
+          {
+            "id": "aur-ab-01-heading",
+            "type": "heading",
+            "version": 1,
+            "props": { "text": "The studio", "level": 1, "align": "left", "size": "xl", "tone": "default", "weight": "bold", "balance": false, "gradient": false, "underlineAccent": true },
+            "animation": { "preset": "text-reveal", "trigger": "on-load", "duration": 0.8 }
+          },
+          {
+            "id": "aur-ab-02-para",
+            "type": "paragraph",
+            "version": 1,
+            "props": { "text": "Aurora is a senior-only studio. No hand-offs, no juniors learning on your budget — the people you meet are the people who make the work.", "size": "lg", "align": "left", "tone": "muted", "lead": true, "allowMarkdown": false },
+            "animation": { "preset": "slide-up", "trigger": "on-load", "duration": 0.7, "delay": 0.15 }
+          },
+          {
+            "id": "aur-ab-03-timeline",
+            "type": "timeline",
+            "version": 1,
+            "props": {
+              "items": [
+                { "date": "2016", "title": "Founded", "description": "Two designers and a shared belief that motion tells the story." },
+                { "date": "2019", "title": "First award", "description": "Lumen Coffee rebrand takes home identity of the year." },
+                { "date": "2023", "title": "Motion practice", "description": "Dedicated animation team ships scroll-driven campaign systems." },
+                { "date": "2026", "title": "Today", "description": "120+ brands launched across 40 companies worldwide." }
+              ]
+            },
+            "animation": { "preset": "stagger", "trigger": "on-scroll", "stagger": 0.18, "duration": 0.6 }
+          },
+          {
+            "id": "aur-ab-04-team",
+            "type": "team",
+            "version": 1,
+            "props": {
+              "columns": 4,
+              "style": "cards",
+              "members": [
+                { "name": "Ava Lindqvist", "role": "Founder / Creative Director" },
+                { "name": "Marco Reyes", "role": "Design Director" },
+                { "name": "Yuki Tanaka", "role": "Head of Motion" },
+                { "name": "Sam Okafor", "role": "Strategy Lead" }
+              ]
+            },
+            "animation": { "preset": "stagger", "trigger": "on-scroll", "stagger": 0.1, "duration": 0.6 }
+          },
+          {
+            "id": "aur-ab-05-section",
+            "type": "section",
+            "version": 1,
+            "props": { "container": "narrow", "gap": "md", "paddingY": "xl", "background": "muted", "divider": false, "columns": "auto", "reverseOnMobile": false },
+            "animation": { "preset": "fade-in", "trigger": "on-scroll", "duration": 0.8 },
+            "children": [
+              {
+                "id": "aur-ab-06-quote",
+                "type": "quote",
+                "version": 1,
+                "props": { "text": "We keep the team small and senior so the work stays honest.", "author": "Ava Lindqvist", "role": "Founder", "align": "left" },
+                "animation": { "preset": "reveal", "trigger": "on-scroll", "distance": 24, "duration": 0.9 }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "slug": "/contact",
+      "title": "Contact",
+      "description": "Start a project with Aurora.",
+      "layout": "standard",
+      "status": "published",
+      "showInNavigation": true,
+      "navigationLabel": "Contact",
+      "content": {
+        "blocks": [
+          {
+            "id": "aur-ct-01-heading",
+            "type": "heading",
+            "version": 1,
+            "props": { "text": "Start a project", "level": 1, "align": "left", "size": "xl", "tone": "default", "weight": "bold", "balance": false, "gradient": false, "underlineAccent": true },
+            "animation": { "preset": "text-reveal", "trigger": "on-load", "duration": 0.8 }
+          },
+          {
+            "id": "aur-ct-02-para",
+            "type": "paragraph",
+            "version": 1,
+            "props": { "text": "Tell us about your goals and timeline — we reply within one business day.", "size": "lg", "align": "left", "tone": "muted", "lead": false, "allowMarkdown": false },
+            "animation": { "preset": "fade-in", "trigger": "on-load", "duration": 0.7, "delay": 0.2 }
+          },
+          {
+            "id": "aur-ct-03-columns",
+            "type": "columns",
+            "version": 1,
+            "props": { "count": 2, "ratio": "equal", "gap": "xl", "align": "top" },
+            "animation": { "preset": "stagger", "trigger": "on-scroll", "stagger": 0.15, "duration": 0.6 },
+            "children": [
+              {
+                "id": "aur-ct-04-form",
+                "type": "form",
+                "version": 1,
+                "props": { "formId": "", "layout": "stacked", "showLabels": true, "submitLabel": "Send inquiry", "successMessage": "Thanks — we'll be in touch within one business day." }
+              },
+              {
+                "id": "aur-ct-05-card",
+                "type": "contact-card",
+                "version": 1,
+                "props": {
+                  "heading": "Studio",
+                  "lines": [
+                    { "icon": "mail", "label": "Email", "value": "hello@aurora.studio", "href": "mailto:hello@aurora.studio" },
+                    { "icon": "phone", "label": "Phone", "value": "+1 (555) 010-2030", "href": "tel:+15550102030" },
+                    { "icon": "map-pin", "label": "Location", "value": "Remote-first — worldwide" }
+                  ]
+                },
+                "animation": { "preset": "slide-up", "trigger": "on-scroll", "distance": 32, "duration": 0.7 }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "requiredBlocks": [
+    "hero",
+    "section",
+    "heading",
+    "paragraph",
+    "feature-grid",
+    "stats",
+    "quote",
+    "testimonials",
+    "cta-button",
+    "timeline",
+    "team",
+    "contact-card",
+    "form",
+    "columns",
+    "card",
+    "badge",
+    "navbar",
+    "footer"
+  ],
+  "collections": []
+}

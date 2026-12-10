@@ -48,7 +48,7 @@ Statuses: `COMPLETE` implemented and verified · `PARTIAL` implemented but incom
 |---|---|---|
 | 4.1 | Theme package validation/install/activate/versioning; export/duplicate | PARTIAL (catalog+install+preview+reset-slots ✓ theme-check 11/11; export/duplicate not implemented) |
 | 4.2 | Transactional activation + automatic missing-page creation (never overwrites edited pages) | COMPLETE ✓ |
-| 4.3 | 6 original default themes | NOT STARTED (only `atlas` bundled; starter-content now generates valid pages for any theme) |
+| 4.3 | 6 original default themes | PARTIAL (2 bundled: `atlas` SaaS + `aurora` animated agency showcase — agency-theme-check 39/39, verify-aurora 14/14; 4+ more distinct themes outstanding) |
 | 4.4 | Header/Footer builders | COMPLETE ✓ (session 3: scope-generalized builder at `/builder/header` + `/builder/footer`, draft/publish isolation, revisions; browser-verified 24/24) |
 
 ## Phase 5 — Design System

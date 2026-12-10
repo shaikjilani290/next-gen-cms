@@ -77,11 +77,19 @@ cd apps/web && npx next start -p 3100     # dashboard on :3100 (rebuild: npx nex
   contracts browser-verified; inspector gained Replay/Remove controls. Also fixed a **critical
   silent data-loss bug**: schema-invalid page saves used to wipe content to an empty document —
   now rejected with 400 (regression-checked).
+- **Session 3 (part 3) — Aurora animated agency showcase theme**: second bundled theme
+  (`themes/aurora/theme.json`) with a distinct editorial design system (warm paper, ink-violet,
+  violet/coral/amber aurora gradients, serif display type, dark footer) and 4 pages carrying
+  **inline animated content** (17 animated blocks): text-reveal hero, staggered service cards,
+  counter stats, reveal quote band, scrub parallax band, hover lifts/scales, section reveals.
+  Verified: agency-theme-check 39/39 (manifest → strict content validation → install → publish →
+  public HTML injection) + verify-aurora 14/14 (real Chrome incl. reduced motion + builder canvas).
+  Note: the API must be restarted after adding a theme directory (catalog scans at boot).
 
-**PARTIAL** — see `TASKS.md`. Highlights: 1 of ≥6 themes bundled; layouts/menus/reusable
+**PARTIAL** — see `TASKS.md`. Highlights: 2 of ≥6 themes bundled; layouts/menus/reusable
 components/SEO-audit/publishing/team/billing screens missing; collections & forms have DB tables
 but no API/UI; Redis unwired (no server-side cache, in-memory rate limits); animation polish gaps
-(showcase theme, pinned/horizontal sections, timeline UI, pause/reset — KI-14).
+(pinned/horizontal sections, timeline UI, pause/reset — KI-14).
 
 **NOT STARTED** — HTML ZIP importer, plugin engine, product landing page, Docker/deployment configs.
 
@@ -103,15 +111,16 @@ but no API/UI; Redis unwired (no server-side cache, in-memory rate limits); anim
    **Save draft** (public site unchanged, "Unpublished changes" badge) → **Publish** (public site
    updates). Reset individual tokens or all to theme defaults; Import/Export JSON; History.
 7. **Theme page**: shows active theme, Edit header/footer shortcuts, unpublished-slot badge +
-   Publish, install previews, slot resets.
+   Publish, install previews, slot resets. Install **Aurora** on a fresh site to see the animated
+   showcase: hero text-reveal, staggered cards, counting stats, parallax band, hover lifts — all
+   editable in the builder like any other content.
 8. **Public site**: `http://127.0.0.1:4100/s/<slug>` — semantic HTML, stable ETag (curl
     conditional requests get 304), `/sitemap.xml` lists published pages only, `/robots.txt` points
     at the sitemap. Pages with animated blocks load the platform runtime (defer, same-origin) and
     play their configured animations; with `prefers-reduced-motion` or JavaScript disabled the
     content stays fully visible.
 
-_Not demonstrated on purpose: forms/collections (no API yet), HTML import, plugins, animated
-showcase theme (KI-14)._
+_Not demonstrated on purpose: forms/collections (no API yet), HTML import, plugins._
 
 ## 4. Verification evidence (all executed 2026-12-10)
 
@@ -124,17 +133,20 @@ showcase theme (KI-14)._
 | Public site | `node scripts/public-check.mjs` | 17/17 PUBLIC OK |
 | E2E journey | `node scripts/e2e-flow.mjs` | 30/30 E2E OK |
 | Documents & sitemap | `node scripts/documents-check.mjs` | 55/55 DOCUMENTS OK |
-| **Animation runtime (new)** | `node scripts/animation-check.mjs` | **36/36 ANIMATION OK** |
+| Animation runtime | `node scripts/animation-check.mjs` | 36/36 ANIMATION OK |
+| **Aurora agency theme (new)** | `node scripts/agency-theme-check.mjs` | **39/39 AGENCY THEME OK** |
 | Browser: dashboard+builder | `~/.yourcms-dev/e2e/verify-ui.mjs` | 17/17 UI OK |
 | Browser: global docs | `~/.yourcms-dev/e2e/verify-global-docs.mjs` | 24/24 GLOBAL DOCS UI OK |
-| **Browser: animations (new)** | `~/.yourcms-dev/e2e/verify-animations.mjs` | **25/25 ANIMATION UI OK** |
+| Browser: animations | `~/.yourcms-dev/e2e/verify-animations.mjs` | 25/25 ANIMATION UI OK |
+| **Browser: aurora theme (new)** | `~/.yourcms-dev/e2e/verify-aurora.mjs` | **14/14 AURORA UI OK** |
 | Builds | `pnpm build` (10 packages + API + web) | ✔ green; web lists builder/header, builder/footer, styles routes |
 
-**Totals: 242 automated checks + 66 browser checks, all green.**
+**Totals: 281 automated checks + 80 browser checks, all green.**
 
-Screenshots: `docs/screenshots/` (session 2, 14 files) and `docs/screenshots/session-3/` (10:
+Screenshots: `docs/screenshots/` (session 2, 14 files) and `docs/screenshots/session-3/` (14:
 header builder, draft saved, published, revisions, styles editor, styles published, themes,
-animated public page, reduced-motion, builder animations).
+animated public page, reduced-motion, builder animations, **aurora home, aurora work parallax,
+aurora reduced-motion, aurora builder**).
 API docs: http://127.0.0.1:4100/api/docs while the API runs.
 
 ### Bugs found & fixed this session (evidence in TEST_REPORT.md §6)
@@ -147,16 +159,17 @@ API docs: http://127.0.0.1:4100/api/docs while the API runs.
 
 ### Known limitations & risks (details in KNOWN_ISSUES.md)
 - Header/footer documents have no draft preview yet (Preview opens the published site) — DE-10.
-- Collections/forms/importer/plugins absent (KI-5, KI-7, KI-8); animation polish gaps: showcase
-  theme, pinned/horizontal sections, timeline UI, pause/reset (KI-14).
+- Collections/forms/importer/plugins absent (KI-5, KI-7, KI-8); animation polish gaps:
+  pinned/horizontal sections, timeline UI, pause/reset (KI-14); 4+ more themes wanted (KI-4).
 - Redis unused: no server-side render cache yet, in-memory rate limiting (KI-12).
 - MySQL 8.0.31 here vs 8.4 baseline elsewhere (DE-4).
 - Browser E2E scripts live outside the repo until a Playwright workspace exists (DE-3).
+- ThemeCatalog scans `themes/` at boot — restart the API after adding a theme directory.
 
 ### Next development prompt
-Use `CONTINUATION_PROMPT.md` verbatim — the GSAP animation runtime is DONE; session 4 priority
-is reusable components + section library (P1-B2), then forms, collections, more themes (incl. the
-animated showcase theme), SEO audit.
+Use `CONTINUATION_PROMPT.md` verbatim — the GSAP animation runtime AND the animated showcase
+theme (Aurora) are DONE; session 4 priority is reusable components + section library (P1-B2),
+then forms, collections, more themes, SEO audit.
 
 ## 5. Weighted progress estimate
 
@@ -164,10 +177,11 @@ Weighted by the master prompt's acceptance criteria (not files/lines):
 
 - P0 core vertical slice: **100%** (was ~95% — header/footer builders + global styles + sitemap closed the gaps).
 - P1-A global website design: **~85%** (header/footer/styles/isolation done; layouts, menus, reusable components outstanding).
-- P1-B differentiation: **~45%** (animation runtime DONE + verified incl. reduced-motion/no-JS contracts, builder live playback, replay controls; showcase theme, pinned/horizontal sections, timeline UI outstanding; reusable components not started).
+- P1-B differentiation: **~55%** (animation runtime DONE + verified incl. reduced-motion/no-JS contracts, builder live playback, replay controls; **animated showcase theme (Aurora) DONE + verified**; pinned/horizontal sections, timeline UI outstanding; reusable components not started).
 - P1-C extensibility (importer/plugins/forms/collections): **~5%** (DB tables only).
-- P1-D quality (themes/SEO/audit/perf/accessibility/security): **~22%** (sitemap + ETag caching + data-loss fix done; 5 themes, audit UI, Redis cache, sweeps pending).
+- P1-D quality (themes/SEO/audit/perf/accessibility/security): **~28%** (sitemap + ETag caching + data-loss fix done; **2 of ≥6 themes bundled incl. the showcase**; audit UI, Redis cache, sweeps pending).
 - P2 SaaS: **~5%** (unchanged).
 
-**Overall: roughly 50% of the full master-prompt scope, with the entire creation→publication
-workflow — now including global documents — demonstrably working and isolated end-to-end.**
+**Overall: roughly 55% of the full master-prompt scope, with the entire creation→publication
+workflow — including global documents and animated showcases — demonstrably working, isolated
+and verified end-to-end.**

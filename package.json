@@ -27,6 +27,7 @@
     "public:check": "node scripts/public-check.mjs",
     "documents:check": "node scripts/documents-check.mjs",
     "animations:check": "node scripts/animation-check.mjs",
+    "agency:check": "node scripts/agency-theme-check.mjs",
     "e2e:flow": "node scripts/e2e-flow.mjs",
     "test:e2e": "node scripts/e2e-flow.mjs",
     "web:dev": "pnpm --filter @yourcms/web dev",

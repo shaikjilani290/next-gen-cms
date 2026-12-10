@@ -1,7 +1,7 @@
 # CONTINUATION PROMPT — YourCMS (paste this at the start of the next session)
 
-> Status as of 2026-12-10 (end of session 3, including the animation-runtime increment).
-> Do NOT re-do anything listed as COMPLETE.
+> Status as of 2026-12-10 (end of session 3, including the animation-runtime and Aurora
+> showcase-theme increments). Do NOT re-do anything listed as COMPLETE.
 
 ## Read first (in this order)
 1. `PROGRESS.md` — especially the "Session 3" section (document isolation ADR-018, header/footer
@@ -28,9 +28,9 @@
   `PUBLIC_SITE_URL=http://localhost:4100` (the API serves public sites — ADR-015).
 - Migrations: `cd apps/api && node scripts/migrations.mjs run`. Seed: `node dist/database/seed.js`.
 - Builds: `pnpm build` (packages → API → web). Web typecheck: `cd apps/web && npx tsc --noEmit`.
-- Verification: `node scripts/{renderer,api,media,theme,public,e2e,documents,animation}-check.mjs`
-  (242 checks) + browser passes `node ~/.yourcms-dev/e2e/{verify-ui,verify-global-docs,
-  verify-animations}.mjs` (66 checks, screenshots land in `docs/screenshots/`).
+- Verification: `node scripts/{renderer,api,media,theme,public,e2e,documents,animation,agency-theme}-check.mjs`
+  (281 checks) + browser passes `node ~/.yourcms-dev/e2e/{verify-ui,verify-global-docs,
+  verify-animations,verify-aurora}.mjs` (80 checks, screenshots land in `docs/screenshots/`).
 
 ## Already COMPLETE and VERIFIED (do not rebuild)
 - Backend baseline (sessions 1–2): auth/JWT+refresh, RBAC, multi-tenancy, orgs, sites+domains+
@@ -74,6 +74,16 @@
 - **CRITICAL fix**: `PageContentService.normalize()` no longer silently replaces invalid content
   with an empty document — invalid saves now throw 400 INVALID_CONTENT (was data loss on ANY
   schema-invalid save; regression-checked in animation-check).
+- **Aurora animated agency theme** (`themes/aurora/theme.json`, session 3 part 3): second bundled
+  theme; distinct editorial design system (warm paper / ink-violet / aurora violet-coral-amber
+  gradients / serif display type / dark footer / glass+transparent navbars); 2 layouts; 4 pages
+  with inline `content.blocks` (the manifest-supported override in `generatePageContent`) carrying
+  17 animated blocks — text-reveal hero, staggered service cards, counter stats, reveal quote
+  band, scrub parallax band, hover lifts/scales, section reveals. Verified: agency-theme-check
+  39/39 (offline strict validation of all 49 block ids + slots + presets; API install/publish/
+  injection) + verify-aurora 14/14 (real Chrome: animations run, reduced-motion skips, builder
+  canvas plays 17 blocks, zero errors). Screenshots 18–21 in `docs/screenshots/session-3/`.
+  GOTCHA: ThemeCatalog scans `themes/` once at boot — restart the API after adding themes.
 
 ## NEXT TASKS — priority order
 
@@ -88,9 +98,7 @@
   (guard + SiteContext + permission + audit); builder library panel gets a "Components" tab.
 
 ### P1-B3. Animation polish (KI-14) — after reusable components
-- Animated showcase theme (creative agency): animated hero heading, staggered service cards,
-  parallax imagery, scroll-triggered reveals, image reveal, animated statistics, hover effects —
-  pairs with the P1-D theme work (KI-4); every animation editable through the builder.
+- (Showcase theme DONE — `aurora`, session 3 part 3; use it as the pattern for further themes.)
 - Pinned sections / horizontal-scroll sections (runtime: ScrollTrigger `pin` + scrub — keep
   content visible without JS and honor reduced motion).
 - Inspector: pause/reset controls; simple sequence timeline where practical.
@@ -110,16 +118,18 @@
   (controlled field references, no expressions).
 
 ### P1-D. Themes, SEO, quality
-- ≥5 more distinct themes (corporate, agency, SaaS, restaurant, education, portfolio) — each a
-  validated `theme.json` with its own tokens/layouts/page structures; test install+publish per
-  theme; desktop+mobile screenshots.
+- ≥4 more distinct themes (corporate, restaurant, education, portfolio, blog…) — `atlas` (SaaS)
+  and `aurora` (animated agency showcase) are done; each new theme a validated `theme.json` with
+  its own tokens/layouts/page structures; `scripts/agency-theme-check.mjs` is the template for
+  per-theme checks; desktop+mobile screenshots. REMEMBER: restart the API after adding a theme
+  directory (ThemeCatalog scans `themes/` at boot only).
 - SEO audit dashboard (KI-13): endpoint + UI reporting real issues (missing/duplicate titles,
   alt text, heading hierarchy, broken internal links, oversized images); no fabricated scores.
 - Navigation menus (KI-3): decide menus API vs navbar `links` prop; implement + UI if chosen.
 - Performance (KI-12/DE-6): wire Redis for public render caching keyed by the stable ETag;
   `scripts/dev-services` one-command startup for macOS; profile editor with a 200+ block page.
 - Security sweep (Phase 27 list) + `pnpm audit`; add negative tests to documents-check/e2e-flow.
-- Playwright migration of the three puppeteer scripts into `tests/e2e` when that workspace exists.
+- Playwright migration of the four puppeteer scripts into `tests/e2e` when that workspace exists.
 
 ### P2 (only after P1): billing/quotas enforcement + UI, super admin UI, domain verification
 flow, product landing page.

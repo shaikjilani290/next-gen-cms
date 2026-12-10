@@ -93,6 +93,7 @@ Bugs found and fixed by this browser pass (all re-verified green afterwards):
 |---|---|---|---|
 | Documents & sitemap | `node scripts/documents-check.mjs` (`pnpm documents:check`) | 55 | **DOCUMENTS OK** |
 | Animation runtime | `node scripts/animation-check.mjs` (`pnpm animations:check`) | 36 | **ANIMATION OK** |
+| Aurora agency theme | `node scripts/agency-theme-check.mjs` (`pnpm agency:check`) | 39 | **AGENCY THEME OK** |
 
 Coverage: header draft save → public unchanged (isolation) → publish → public changed; stale
 `expectedVersion` → 409 VERSION_CONFLICT; revision history (theme-default + autosave + publish
@@ -117,7 +118,8 @@ invalidates the ETag; legacy `/theme/slots` + `/theme/slots/publish` + `/theme/r
 | e2e-flow | E2E OK (30/30) |
 | documents-check | DOCUMENTS OK (55/55) |
 | animation-check | ANIMATION OK (36/36) |
-| **Totals** | **242 automated checks green** |
+| agency-theme-check | AGENCY THEME OK (39/39) |
+| **Totals** | **281 automated checks green** |
 
 ### Browser verification (session 3)
 
@@ -162,6 +164,25 @@ Animation runtime pass — script: `~/.yourcms-dev/e2e/verify-animations.mjs`; s
 
 **ANIMATION UI OK (25/25).**
 
+Aurora agency-theme pass — script: `~/.yourcms-dev/e2e/verify-aurora.mjs`; screenshots
+`docs/screenshots/session-3/18-aurora-home.png`, `19-aurora-work.png`, `20-aurora-reduced.png`,
+`21-aurora-builder.png`:
+
+| Step | Result |
+|---|---|
+| Install creates exactly 4 pages, no warnings; re-install idempotent | PASS (agency-check) |
+| Homepage content carries 17 animation entries; inline theme content used | PASS (agency-check) |
+| Published HTML: aurora copy + config JSON + vendor/runtime scripts + `data-anim` markers + dark footer slot + navbar links | PASS (agency-check) |
+| Published tokens (aurora violet oklch primary) stored + published on install | PASS (agency-check) |
+| Public home: hero runtime-initialized, text-reveal completes visible (opacity 1) | PASS |
+| Display serif typography applied to hero heading | PASS |
+| /work: parallax band initialized AND transformed by scroll; testimonials stagger initialized | PASS ×3 |
+| Reduced motion: nothing initialized (0 marked), hero immediately visible | PASS ×2 |
+| Builder canvas: runtime initialized 17 animated blocks, hero visible, editor overlay intact | PASS ×3 |
+| Zero page errors across all passes | PASS |
+
+**AURORA UI OK (14/14 browser + 39/39 agency-check).**
+
 Builds: `pnpm build` green; `apps/web` `next build` lists `/sites/[siteId]/builder/header`,
 `/sites/[siteId]/builder/footer`, `/sites/[siteId]/styles`; API `tsc -p tsconfig.build.json` clean.
 
@@ -200,12 +221,13 @@ export PATH="$HOME/bin:$PATH"
 pnpm build
 (cd apps/api && node dist/main.js &)          # API :4100
 (cd apps/web && npx next start -p 3100 &)     # dashboard :3100
-# suites (242 checks)
+# suites (281 checks)
 node scripts/renderer-check.mjs && node scripts/api-check.mjs && node scripts/media-check.mjs && \
 node scripts/theme-check.mjs && node scripts/public-check.mjs && node scripts/e2e-flow.mjs && \
-node scripts/documents-check.mjs && node scripts/animation-check.mjs
-# browser passes (need Chrome + puppeteer-core under ~/.yourcms-dev/e2e; 66 checks)
+node scripts/documents-check.mjs && node scripts/animation-check.mjs && node scripts/agency-theme-check.mjs
+# browser passes (need Chrome + puppeteer-core under ~/.yourcms-dev/e2e; 80 checks)
 node ~/.yourcms-dev/e2e/verify-ui.mjs
 node ~/.yourcms-dev/e2e/verify-global-docs.mjs
 node ~/.yourcms-dev/e2e/verify-animations.mjs
+node ~/.yourcms-dev/e2e/verify-aurora.mjs
 ```
