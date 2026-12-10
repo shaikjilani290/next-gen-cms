@@ -395,6 +395,21 @@ Second bundled theme, built as the runtime's proof piece (master prompt Phase 4 
 documents 55, animation 36, agency-theme 39 → **281 automated checks green**; browser totals now
 **80 checks** (17 + 24 + 25 + 14). `pnpm build` green throughout.
 
+### Startup automation (session 3, part 4 — closes DE-6)
+- `scripts/dev-services.sh`: idempotent one-command startup — health-checks then starts MySQL
+  (:3308), Redis (:6379), API (:4100, builds dist if missing, refuses without `.env`) and Web
+  (:3100, builds `.next` if missing); `--build` forces `pnpm build`; `--stop` chains the stop
+  script; logs to `~/.yourcms-dev/logs/`; prints URLs. Fully detached children
+  (`nohup … </dev/null >>log 2>&1 &`) so it survives shell exit on a real terminal.
+- `scripts/stop-services.sh`: ownership-verified shutdown — every listening PID on the four
+  project ports is checked (cwd under repo/`~/.yourcms-dev`, or command references the project
+  binaries) before SIGTERM→SIGKILL; foreign processes are reported and left alone; ports
+  3000/4000 never examined.
+- **Verified**: full cold start from all-down brought up 4/4 services (health `database: up`,
+  web 200), persisted across calls, and `api-check` passed SMOKE OK against the script-started
+  stack. Harness caveat documented in CONTINUATION_PROMPT.md (inside the coding-agent harness,
+  launch via the background-process tool; a plain bash call reaps nohup children on return).
+
 ### Next task
 P1-B2: reusable components + section library (`reusable_components` table exists), then forms
 (P1-C), collections (P1-C2), and ≥4 more distinct themes (KI-4). See CONTINUATION_PROMPT.md.

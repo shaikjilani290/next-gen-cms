@@ -17,13 +17,17 @@
 ## Environment (macOS 12.7 Intel — services DO NOT survive a machine reboot)
 - Repo: `/Users/shaikjilani/Downloads/nextgencms/next-gen-cms`. pnpm 10.34.5 via corepack shim:
   `export PATH="$HOME/bin:$PATH"` in every new shell.
-- Start services (skip any that answer on their port):
+- Start everything with the verified startup scripts (idempotent; health-checks each component;
+  logs to `~/.yourcms-dev/logs/`):
   ```bash
-  ~/.yourcms-dev/mysql-8.0.31-macos12-x86_64/bin/mysqld --defaults-file=~/.yourcms-dev/my.cnf &   # :3308
-  ~/.yourcms-dev/redis-7.2.7/src/redis-server --port 6379 --bind 127.0.0.1 --save '' --appendonly no &  # :6379 (optional; API doesn't use it yet)
-  cd apps/api && node dist/main.js &        # API :4100 (rebuild first if API code changed)
-  cd apps/web && npx next start -p 3100 &   # dashboard :3100 (rebuild first if web code changed)
+  ./scripts/dev-services.sh           # MySQL :3308 + Redis :6379 + API :4100 + Web :3100
+  ./scripts/dev-services.sh --build   # force `pnpm build` first
+  ./scripts/stop-services.sh          # ownership-verified stop (never touches foreign PIDs)
   ```
+  Manual per-service commands remain documented in MORNING_REVIEW.md §1. NOTE: inside this
+  coding-agent harness, launch `dev-services.sh` via the background-process tool (a plain bash
+  call reaps its nohup children when the call returns); on a real terminal the scripts work
+  as-is.
 - `apps/api/.env` (gitignored): dev DB creds, JWT secrets, `SEED_*` (admin/owner/editor@yourcms.local),
   `PUBLIC_SITE_URL=http://localhost:4100` (the API serves public sites — ADR-015).
 - Migrations: `cd apps/api && node scripts/migrations.mjs run`. Seed: `node dist/database/seed.js`.

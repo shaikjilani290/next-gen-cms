@@ -4,6 +4,19 @@ _Date: 2026-12-10 (end of session 3). Everything below was executed and verified
 
 ## 1. Application startup (macOS 12.7 Intel — services do NOT survive a reboot)
 
+### One command (verified 2026-12-10, cold start from all-down)
+
+```bash
+./scripts/dev-services.sh          # starts/checks MySQL :3308, Redis :6379, API :4100, Web :3100
+./scripts/dev-services.sh --build  # same, but runs `pnpm build` first
+./scripts/stop-services.sh         # ownership-verified shutdown (never touches foreign processes)
+```
+
+The start script is idempotent (health-checks every component first), writes service logs to
+`~/.yourcms-dev/logs/`, and prints the URLs when done. The stop script verifies each candidate
+PID belongs to this repo or `~/.yourcms-dev` (cwd or command-line check) before signalling —
+ports 3000/4000 and unrelated apps are never touched.
+
 ### Required services (project-local, under `~/.yourcms-dev`)
 
 ```bash
