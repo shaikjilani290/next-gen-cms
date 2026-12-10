@@ -11,7 +11,7 @@ import { Inspector } from "./inspector";
 import { BuilderToolbar } from "./toolbar";
 import { RevisionsDrawer } from "./revisions";
 import { Button, Modal, Spinner, useToast } from "@/components/ui";
-import type { BuilderScope, DocumentSummary, PageSummary, PaletteBlock } from "@/lib/types";
+import type { BuilderScope, ComponentDetail, DocumentSummary, PageSummary, PaletteBlock, PublishedComponentEntry } from "@/lib/types";
 
 const AUTOSAVE_DELAY_MS = 2000;
 
@@ -26,6 +26,8 @@ export function BuilderApp({ siteId, scope }: BuilderProps) {
 
   const isDocument = scope.kind === "document";
   const documentKind = isDocument ? scope.documentKind : null;
+  const isComponent = scope.kind === "component";
+  const componentId = isComponent ? scope.componentId : "";
   const pageId = scope.kind === "page" ? scope.pageId : "";
 
   const [loading, setLoading] = useState(true);
@@ -84,12 +86,52 @@ export function BuilderApp({ siteId, scope }: BuilderProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [siteId, documentKind]);
 
+  const loadComponentIntoStore = useCallback(
+    (detail: ComponentDetail) => {
+      store.load({
+        siteId,
+        pageId: detail.id,
+        pageTitle: detail.name,
+        pageSlug: "",
+        version: detail.draftVersion ?? 0,
+        pageStatus:
+          detail.status === "archived"
+            ? "archived"
+            : detail.status === "published" && !detail.hasUnpublishedChanges
+              ? "published"
+              : "draft",
+        isHomepage: false,
+        blocks: (detail.blocks ?? []) as ContentBlock[],
+        settings: { title: detail.name, layout: "standard" },
+      });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [siteId],
+  );
+
+  const fetchComponent = useCallback(async (): Promise<ComponentDetail> => {
+    return api.get(`/sites/${siteId}/components/${componentId}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [siteId, componentId]);
+
+  const refreshPublishedMap = useCallback(() => {
+    api
+      .get(`/sites/${siteId}/components/published-map`)
+      .then((map) => store.setComponentMap((map ?? {}) as Record<string, PublishedComponentEntry>))
+      .catch(() => store.setComponentMap({}));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [siteId]);
+
   const loadAll = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
     try {
       const [docOrPage, paletteJson, site, styles] = await Promise.all([
-        isDocument ? fetchDocument() : api.get(`/sites/${siteId}/pages/${pageId}`),
+        isDocument
+          ? fetchDocument()
+          : isComponent
+            ? fetchComponent()
+            : api.get(`/sites/${siteId}/pages/${pageId}`),
         api.get("/blocks/palette"),
         api.get(`/sites/${siteId}`),
         api.get(`/sites/${siteId}/theme/styles`).catch(() => null),
@@ -104,6 +146,10 @@ export function BuilderApp({ siteId, scope }: BuilderProps) {
 
       const lightTokens = (styles?.tokens?.light ?? styles?.tokens) as Record<string, unknown> | undefined;
       setTokens(lightTokens && typeof lightTokens === "object" ? lightTokens : null);
+
+      // Published component map: the canvas hydrates linked instances from it,
+      // rendering exactly what the public site resolves (ADR-020).
+      refreshPublishedMap();
 
       // Media map for canvas rendering (paginated).
       api
@@ -128,6 +174,8 @@ export function BuilderApp({ siteId, scope }: BuilderProps) {
 
       if (isDocument) {
         loadDocumentIntoStore(docOrPage as DocumentSummary, siteData.slug ?? "");
+      } else if (isComponent) {
+        loadComponentIntoStore(docOrPage as ComponentDetail);
       } else {
         loadPageIntoStore(docOrPage);
         // Page-scope extras: page switcher + theme layouts.
@@ -153,7 +201,7 @@ export function BuilderApp({ siteId, scope }: BuilderProps) {
       setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [siteId, pageId, documentKind, isDocument, fetchDocument, loadDocumentIntoStore, loadPageIntoStore]);
+  }, [siteId, pageId, documentKind, isDocument, componentId, isComponent, fetchDocument, fetchComponent, loadDocumentIntoStore, loadPageIntoStore, loadComponentIntoStore, refreshPublishedMap]);
 
   useEffect(() => {
     loadAll();
@@ -182,7 +230,17 @@ export function BuilderApp({ siteId, scope }: BuilderProps) {
         state.beginSave();
         try {
           const current = useEditorStore.getState();
-          if (isDocument && documentKind) {
+          if (isComponent && componentId) {
+            const detail = (await api.patch(`/sites/${siteId}/components/${componentId}`, {
+              blocks: current.blocks,
+              expectedVersion: current.version,
+            })) as ComponentDetail;
+            useEditorStore.getState().markSaved(detail.draftVersion ?? current.version + 1, detail.name);
+            useEditorStore.setState({
+              pageStatus:
+                detail.status === "archived" ? "archived" : detail.status === "published" && !detail.hasUnpublishedChanges ? "published" : "draft",
+            });
+          } else if (isDocument && documentKind) {
             const summary = (await api.put(`/sites/${siteId}/documents/${documentKind}`, {
               draft: { blocks: current.blocks },
               expectedVersion: current.version,
@@ -225,7 +283,7 @@ export function BuilderApp({ siteId, scope }: BuilderProps) {
       if (!result && options?.blocking) push("error", "Changes could not be saved");
       return result;
     },
-    [siteId, pageId, documentKind, isDocument, push],
+    [siteId, pageId, documentKind, isDocument, componentId, isComponent, push],
   );
 
   useEffect(() => registerSave(save), [save]);
@@ -269,7 +327,13 @@ export function BuilderApp({ siteId, scope }: BuilderProps) {
       return;
     }
     try {
-      if (isDocument && documentKind) {
+      if (isComponent && componentId) {
+        const detail = (await api.post(`/sites/${siteId}/components/${componentId}/publish`, {})) as ComponentDetail;
+        refreshPublishedMap();
+        useEditorStore.setState({ pageStatus: "published", dirty: false });
+        useEditorStore.getState().markSaved(detail.draftVersion ?? state.version, detail.name);
+        push("success", "Component published — linked instances now resolve the new version");
+      } else if (isDocument && documentKind) {
         const summary = (await api.post(`/sites/${siteId}/documents/${documentKind}/publish`, {})) as DocumentSummary;
         useEditorStore.setState({ pageStatus: "published", dirty: false });
         useEditorStore.getState().markSaved(summary.draftVersion ?? state.version);
@@ -287,10 +351,14 @@ export function BuilderApp({ siteId, scope }: BuilderProps) {
     } catch (err: any) {
       push("error", err?.message ?? "Publish failed");
     }
-  }, [siteId, pageId, documentKind, isDocument, push]);
+  }, [siteId, pageId, documentKind, isDocument, componentId, isComponent, push, refreshPublishedMap]);
 
   const preview = useCallback(async () => {
     try {
+      if (isComponent) {
+        // The component canvas IS the preview; there is no public URL yet.
+        return;
+      }
       if (isDocument) {
         // Document drafts are isolated: the preview always shows the published site.
         window.open(`${API_URL}/s/${siteSlug}`, "_blank", "noopener");
@@ -303,7 +371,7 @@ export function BuilderApp({ siteId, scope }: BuilderProps) {
     } catch (err: any) {
       push("error", err?.message ?? "Preview failed");
     }
-  }, [siteId, pageId, siteSlug, isDocument, push]);
+  }, [siteId, pageId, siteSlug, isDocument, isComponent, push]);
 
   /* ------------------------------------------------------------- shortcuts */
 
@@ -366,6 +434,8 @@ export function BuilderApp({ siteId, scope }: BuilderProps) {
     try {
       if (isDocument && documentKind) {
         loadDocumentIntoStore(await fetchDocument(), siteSlug);
+      } else if (isComponent && componentId) {
+        loadComponentIntoStore(await fetchComponent());
       } else {
         loadPageIntoStore(await api.get(`/sites/${siteId}/pages/${pageId}`));
       }
@@ -381,7 +451,16 @@ export function BuilderApp({ siteId, scope }: BuilderProps) {
     try {
       // Fetch the current server version, then explicitly overwrite with local content.
       const current = useEditorStore.getState();
-      if (isDocument && documentKind) {
+      if (isComponent && componentId) {
+        const fresh = (await api.get(`/sites/${siteId}/components/${componentId}`)) as ComponentDetail;
+        await api.patch(`/sites/${siteId}/components/${componentId}`, {
+          blocks: current.blocks,
+          expectedVersion: fresh.draftVersion,
+        });
+        refreshPublishedMap();
+        store.resetConflict();
+        useEditorStore.getState().markSaved((fresh.draftVersion ?? 0) + 1);
+      } else if (isDocument && documentKind) {
         const fresh = (await api.get(`/sites/${siteId}/documents/${documentKind}`)) as DocumentSummary;
         await api.put(`/sites/${siteId}/documents/${documentKind}`, {
           draft: { blocks: current.blocks },
@@ -436,7 +515,9 @@ export function BuilderApp({ siteId, scope }: BuilderProps) {
 
   const revisionsBase = isDocument
     ? `/sites/${siteId}/documents/${documentKind}`
-    : `/sites/${siteId}/pages/${pageId}`;
+    : isComponent
+      ? `/sites/${siteId}/components/${componentId}`
+      : `/sites/${siteId}/pages/${pageId}`;
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-[rgb(var(--surface-2))]">

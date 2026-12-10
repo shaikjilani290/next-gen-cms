@@ -1,11 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { ContentBlock } from "@yourcms/shared-types";
+import { api } from "@/lib/api";
 import { useEditorStore } from "@/lib/editor/store";
 import { findNode } from "@/lib/editor/tree";
-import type { PaletteBlock } from "@/lib/types";
-import { Input } from "@/components/ui";
+import type { ComponentSummary, PaletteBlock } from "@/lib/types";
+import { Badge, Button, Input, Spinner, useToast } from "@/components/ui";
+import { ComponentPreviewModal } from "@/components/component-preview-modal";
 
 const CATEGORY_LABELS: Record<string, string> = {
   layout: "Layout",
@@ -242,30 +245,267 @@ function LayersTab() {
   );
 }
 
+/* -------------------------------------------------------------- components */
+
+function statusBadge(item: ComponentSummary) {
+  if (item.status === "archived") return <Badge tone="red">Archived</Badge>;
+  if (item.status === "published") {
+    return item.hasUnpublishedChanges ? <Badge tone="amber">Draft changes</Badge> : <Badge tone="green">Published</Badge>;
+  }
+  return <Badge tone="neutral">Draft</Badge>;
+}
+
+function ComponentsTab() {
+  const router = useRouter();
+  const { push } = useToast();
+  const siteId = useEditorStore((s) => s.siteId);
+  const componentMap = useEditorStore((s) => s.componentMap);
+  const mediaMap = useEditorStore((s) => s.mediaMap);
+
+  const [items, setItems] = useState<ComponentSummary[] | null>(null);
+  const [search, setSearch] = useState("");
+  const [mode, setMode] = useState<"linked" | "copy">("linked");
+  const [tokens, setTokens] = useState<Record<string, unknown> | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{ title: string; blocks: ContentBlock[] | null } | null>(null);
+
+  const load = useCallback(() => {
+    api
+      .get(`/sites/${siteId}/components?pageSize=100`)
+      .then((json) => setItems(json.items ?? []))
+      .catch(() => setItems([]));
+  }, [siteId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  // Refresh when a component is created elsewhere (inspector "Save as
+  // component" dispatches this event).
+  useEffect(() => {
+    const onChanged = () => load();
+    window.addEventListener("yourcms:components-changed", onChanged);
+    return () => window.removeEventListener("yourcms:components-changed", onChanged);
+  }, [load]);
+
+  useEffect(() => {
+    api
+      .get(`/sites/${siteId}/theme/styles`)
+      .then((styles) => {
+        const light = (styles?.tokens?.light ?? styles?.tokens) as Record<string, unknown> | undefined;
+        if (light && typeof light === "object") setTokens(light);
+      })
+      .catch(() => undefined);
+  }, [siteId]);
+
+  const filtered = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    const list = items ?? [];
+    if (!query) return list;
+    return list.filter(
+      (item) =>
+        item.name.toLowerCase().includes(query) ||
+        item.category.toLowerCase().includes(query) ||
+        item.tags.some((tag) => tag.toLowerCase().includes(query)),
+    );
+  }, [items, search]);
+
+  function insertionTarget() {
+    const store = useEditorStore.getState();
+    const selectedId = store.selectedId;
+    let target = { containerId: null as string | null, index: store.blocks.length };
+    if (selectedId) {
+      const location = findNode(store.blocks, selectedId);
+      if (location) {
+        const selectedMeta = store.palette.find((entry) => entry.type === location.block.type);
+        if (selectedMeta?.container) {
+          target = { containerId: selectedId, index: (location.block.children ?? []).length };
+        } else {
+          const parentId = location.ancestors.length > 0 ? location.ancestors[location.ancestors.length - 1].id : null;
+          target = { containerId: parentId, index: location.index + 1 };
+        }
+      }
+    }
+    return target;
+  }
+
+  async function insert(item: ComponentSummary) {
+    if (item.status === "archived") {
+      push("error", `"${item.name}" is archived — unarchive it in the component library first`);
+      return;
+    }
+    const target = insertionTarget();
+    if (mode === "linked") {
+      useEditorStore.getState().insertRef(item.id, target);
+      push("success", `Linked "${item.name}" — it follows the published component`);
+      return;
+    }
+    let content = (componentMap[item.id]?.blocks ?? null) as ContentBlock[] | null;
+    if (!content || content.length === 0) {
+      setBusyId(item.id);
+      try {
+        const detail = await api.get(`/sites/${siteId}/components/${item.id}`);
+        content = ((detail.publishedBlocks ?? detail.blocks) ?? []) as ContentBlock[];
+      } catch (err: any) {
+        push("error", err?.message ?? "Could not load component content");
+        return;
+      } finally {
+        setBusyId(null);
+      }
+    }
+    useEditorStore.getState().insertCopy(content ?? [], target);
+    push("success", `Independent copy of "${item.name}" inserted`);
+  }
+
+  async function openPreview(item: ComponentSummary) {
+    setPreview({ title: item.name, blocks: null });
+    try {
+      const detail = await api.get(`/sites/${siteId}/components/${item.id}`);
+      const blocks = ((detail.publishedBlocks ?? detail.blocks) ?? []) as ContentBlock[];
+      setPreview({ title: item.name, blocks });
+    } catch (err: any) {
+      push("error", err?.message ?? "Could not load preview");
+      setPreview(null);
+    }
+  }
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className="space-y-2 border-b border-[rgb(var(--border))] p-2.5">
+        <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search components…" className="!py-1.5 !text-xs" aria-label="Search components" />
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex overflow-hidden rounded-md border border-[rgb(var(--border))]" role="group" aria-label="Insert mode">
+            <button
+              onClick={() => setMode("linked")}
+              className={`px-2 py-1 text-[10px] font-semibold ${mode === "linked" ? "bg-brand-600 text-white" : "text-[rgb(var(--text-muted))] hover:bg-[rgb(var(--surface-3))]"}`}
+              title="Insert a linked reference — instances follow the component's latest published version"
+              aria-pressed={mode === "linked"}
+            >
+              Linked
+            </button>
+            <button
+              onClick={() => setMode("copy")}
+              className={`px-2 py-1 text-[10px] font-semibold ${mode === "copy" ? "bg-brand-600 text-white" : "text-[rgb(var(--text-muted))] hover:bg-[rgb(var(--surface-3))]"}`}
+              title="Insert an independent copy — later component changes do not affect it"
+              aria-pressed={mode === "copy"}
+            >
+              Copy
+            </button>
+          </div>
+          <button
+            onClick={() => router.push(`/sites/${siteId}/components`)}
+            className="text-[10px] font-medium text-brand-600 hover:underline dark:text-brand-300"
+          >
+            Manage library →
+          </button>
+        </div>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin p-2">
+        {items === null && (
+          <div className="grid place-items-center py-8">
+            <Spinner className="size-5 text-brand-600" />
+          </div>
+        )}
+        {items !== null && filtered.length === 0 && (
+          <p className="px-2 py-6 text-center text-xs text-[rgb(var(--text-muted))]">
+            {items.length === 0
+              ? "No components yet. Select a block on the canvas and use “Save as component”, or create one in the library."
+              : "No components match that search."}
+          </p>
+        )}
+        <ul className="space-y-1.5">
+          {filtered.map((item) => (
+            <li key={item.id}>
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => insert(item)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    insert(item);
+                  }
+                }}
+                className="group cursor-pointer rounded-lg border border-[rgb(var(--border))] bg-[rgb(var(--surface))] p-2 transition-colors hover:border-brand-500"
+                title={mode === "linked" ? "Insert as linked instance" : "Insert independent copy"}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate text-xs font-medium">{item.name}</span>
+                  {busyId === item.id ? <Spinner className="size-3 shrink-0" /> : statusBadge(item)}
+                </div>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <span className="truncate text-[10px] capitalize text-[rgb(var(--text-muted))]">
+                    {item.category} · {item.blockCount} block{item.blockCount === 1 ? "" : "s"} · used {item.usageCount}×
+                  </span>
+                  <span className="flex shrink-0 gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openPreview(item);
+                      }}
+                      className="rounded px-1.5 py-0.5 text-[10px] text-[rgb(var(--text-muted))] hover:bg-[rgb(var(--surface-3))]"
+                      aria-label={`Preview ${item.name}`}
+                    >
+                      Preview
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        router.push(`/sites/${siteId}/builder/component/${item.id}`);
+                      }}
+                      className="rounded px-1.5 py-0.5 text-[10px] text-brand-600 hover:bg-[rgb(var(--surface-3))] dark:text-brand-300"
+                      aria-label={`Edit ${item.name}`}
+                    >
+                      Edit
+                    </button>
+                  </span>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <ComponentPreviewModal
+        open={preview !== null}
+        onClose={() => setPreview(null)}
+        title={preview?.title ?? ""}
+        blocks={preview?.blocks ?? null}
+        tokens={tokens}
+        mediaMap={mediaMap}
+        loading={preview !== null && preview.blocks === null}
+      />
+    </div>
+  );
+}
+
 /* -------------------------------------------------------------------- shell */
 
 export function LeftPanel() {
-  const [tab, setTab] = useState<"blocks" | "layers">("blocks");
+  const [tab, setTab] = useState<"blocks" | "components" | "layers">("blocks");
   const blockCount = useEditorStore((s) => s.blocks.length);
 
   return (
     <div className="surface flex h-full w-72 shrink-0 flex-col border-r">
       <div className="flex border-b border-[rgb(var(--border))]" role="tablist" aria-label="Left panel">
-        {(["blocks", "layers"] as const).map((item) => (
+        {(["blocks", "components", "layers"] as const).map((item) => (
           <button
             key={item}
             role="tab"
             aria-selected={tab === item}
             onClick={() => setTab(item)}
-            className={`flex-1 px-3 py-2.5 text-xs font-semibold capitalize transition-colors ${
+            className={`flex-1 px-2 py-2.5 text-[11px] font-semibold capitalize transition-colors ${
               tab === item ? "border-b-2 border-brand-600 text-brand-700 dark:text-brand-300" : "text-[rgb(var(--text-muted))] hover:text-[rgb(var(--text))]"
             }`}
           >
-            {item === "blocks" ? "Block library" : `Layers (${blockCount})`}
+            {item === "blocks" ? "Blocks" : item === "components" ? "Components" : `Layers (${blockCount})`}
           </button>
         ))}
       </div>
-      <div className="min-h-0 flex-1">{tab === "blocks" ? <PaletteTab /> : <LayersTab />}</div>
+      <div className="min-h-0 flex-1">
+        {tab === "blocks" ? <PaletteTab /> : tab === "components" ? <ComponentsTab /> : <LayersTab />}
+      </div>
     </div>
   );
 }

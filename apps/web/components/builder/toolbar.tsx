@@ -70,7 +70,14 @@ export function BuilderToolbar({ siteName, scope, pages, onOpenRevisions, onPubl
   const [, setTick] = useState(0);
 
   const isDocument = scope.kind === "document";
-  const documentLabel = isDocument ? (scope.documentKind === "header" ? "Header" : "Footer") : pageTitle;
+  const isComponent = scope.kind === "component";
+  const documentLabel = isDocument
+    ? scope.documentKind === "header"
+      ? "Header"
+      : "Footer"
+    : isComponent
+      ? pageTitle || "Component"
+      : pageTitle;
 
   // "Saved x ago" ticker.
   useEffect(() => {
@@ -115,17 +122,23 @@ export function BuilderToolbar({ siteName, scope, pages, onOpenRevisions, onPubl
 
   function exit() {
     if (useEditorStore.getState().dirty && !window.confirm("You have unsaved changes. Leave the editor anyway?")) return;
-    router.push(`/sites/${siteId}/pages`);
+    router.push(isComponent ? `/sites/${siteId}/components` : `/sites/${siteId}/pages`);
   }
 
   const status = saveStatus();
-  const publishedBadge = isDocument
-    ? pageStatus === "published"
-      ? { tone: "green" as const, text: "Published" }
-      : { tone: "amber" as const, text: "Draft" }
-    : pageStatus === "published"
-      ? { tone: "green" as const, text: "Live" }
-      : { tone: "neutral" as const, text: "Draft" };
+  const publishedBadge = isComponent
+    ? pageStatus === "archived"
+      ? { tone: "neutral" as const, text: "Archived" }
+      : pageStatus === "published"
+        ? { tone: "green" as const, text: "Published" }
+        : { tone: "amber" as const, text: "Draft" }
+    : isDocument
+      ? pageStatus === "published"
+        ? { tone: "green" as const, text: "Published" }
+        : { tone: "amber" as const, text: "Draft" }
+      : pageStatus === "published"
+        ? { tone: "green" as const, text: "Live" }
+        : { tone: "neutral" as const, text: "Draft" };
 
   return (
     <div className="surface relative z-40 flex h-13 shrink-0 items-center gap-2 border-b px-3" style={{ height: 52 }}>
@@ -143,7 +156,7 @@ export function BuilderToolbar({ siteName, scope, pages, onOpenRevisions, onPubl
 
       <div className="mx-1 h-6 w-px bg-[rgb(var(--border))]" />
 
-      {isDocument ? (
+      {isDocument || isComponent ? (
         <div className="flex items-center gap-2 px-2.5 py-1.5">
           <span className="text-sm font-medium">{documentLabel}</span>
           <Badge tone={publishedBadge.tone}>{publishedBadge.text}</Badge>
@@ -259,10 +272,12 @@ export function BuilderToolbar({ siteName, scope, pages, onOpenRevisions, onPubl
         <Button className="!px-2.5 !py-1.5 text-xs" onClick={onOpenRevisions} title="Revision history">
           History
         </Button>
-        <Button className="!px-2.5 !py-1.5 text-xs" loading={previewing} onClick={handlePreview} title={isDocument ? "Open the published site" : "Open preview in a new tab"}>
-          {isDocument ? "View site" : "Preview"}
-        </Button>
-        <Button variant="primary" className="!px-3 !py-1.5 text-xs" loading={publishing} onClick={handlePublish} title={isDocument ? `Publish the ${documentLabel.toLowerCase()}` : "Publish this page"}>
+        {!isComponent && (
+          <Button className="!px-2.5 !py-1.5 text-xs" loading={previewing} onClick={handlePreview} title={isDocument ? "Open the published site" : "Open preview in a new tab"}>
+            {isDocument ? "View site" : "Preview"}
+          </Button>
+        )}
+        <Button variant="primary" className="!px-3 !py-1.5 text-xs" loading={publishing} onClick={handlePublish} title={isComponent ? "Publish the component" : isDocument ? `Publish the ${documentLabel.toLowerCase()}` : "Publish this page"}>
           Publish
         </Button>
       </div>

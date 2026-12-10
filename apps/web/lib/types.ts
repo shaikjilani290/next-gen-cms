@@ -172,7 +172,60 @@ export interface DocumentRevision {
 /** What the visual builder is editing: a page document or a shared site document. */
 export type BuilderScope =
   | { kind: "page"; pageId: string }
-  | { kind: "document"; documentKind: "header" | "footer" };
+  | { kind: "document"; documentKind: "header" | "footer" }
+  | { kind: "component"; componentId: string };
+
+/* ------------------------------------------------- reusable components (ADR-020) */
+
+export interface ComponentSummary {
+  id: string;
+  name: string;
+  description: string | null;
+  category: string;
+  tags: string[];
+  status: "draft" | "published" | "archived";
+  draftVersion: number;
+  publishedVersion: number;
+  blockCount: number;
+  usageCount: number;
+  hasUnpublishedChanges: boolean;
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ComponentUsageEntry {
+  type: "page" | "document" | "component";
+  id: string;
+  name: string;
+  scope: "draft" | "published";
+  detail?: string;
+}
+
+export interface ComponentDetail extends ComponentSummary {
+  blocks: any[];
+  publishedBlocks: any[] | null;
+  usage: ComponentUsageEntry[];
+}
+
+export interface ComponentRevision {
+  id: string;
+  componentId: string;
+  revisionNumber: number;
+  label: string | null;
+  changeKind: string;
+  createdByUserId: string | null;
+  createdAt: string;
+  content?: { blocks?: any[] } | null;
+}
+
+/** Published-content map entry used for builder-canvas hydration. */
+export interface PublishedComponentEntry {
+  name: string;
+  category: string;
+  blocks: any[];
+  publishedVersion: number;
+}
 
 export interface MediaFileItem {
   id: string;

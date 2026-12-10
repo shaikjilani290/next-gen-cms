@@ -1,12 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { AnimationConfig, ContentBlock, StyleValues } from "@yourcms/shared-types";
+import { api } from "@/lib/api";
 import { useEditorStore } from "@/lib/editor/store";
 import { getPath } from "@/lib/editor/tree";
 import { MediaPicker } from "@/components/media-picker";
-import { Badge, Button, Field, Input, Select, Textarea, Toggle } from "@/components/ui";
-import type { BlockPropField, BuilderScope, PaletteBlock } from "@/lib/types";
+import { Badge, Button, Field, Input, Modal, Select, Textarea, Toggle, useToast } from "@/components/ui";
+import type { BlockPropField, BuilderScope, ComponentDetail, PaletteBlock } from "@/lib/types";
 
 /* ---------------------------------------------------------------- controls */
 
@@ -607,6 +609,201 @@ function DocumentInfoPanel({ documentKind }: { documentKind: "header" | "footer"
   );
 }
 
+/* ------------------------------------------------------------- components */
+
+function ComponentRefPanel({ block }: { block: ContentBlock }) {
+  const router = useRouter();
+  const { push } = useToast();
+  const siteId = useEditorStore((s) => s.siteId);
+  const componentMap = useEditorStore((s) => s.componentMap);
+  const [detaching, setDetaching] = useState(false);
+  const raw = (block.props as { componentId?: unknown } | undefined)?.componentId;
+  const cid = typeof raw === "string" ? raw.trim() : "";
+  const entry = cid ? componentMap[cid] : undefined;
+
+  async function detach() {
+    if (!cid) return;
+    setDetaching(true);
+    try {
+      const detail = (await api.get(`/sites/${siteId}/components/${cid}`)) as ComponentDetail;
+      const content = (detail.publishedBlocks ?? detail.blocks ?? []) as ContentBlock[];
+      if (content.length === 0) {
+        push("error", "This component has no content to detach");
+        return;
+      }
+      useEditorStore.getState().detachRef(block.id, content);
+      push("success", "Instance detached — it is now independent content");
+    } catch (err: any) {
+      push("error", err?.message ?? "Detach failed");
+    } finally {
+      setDetaching(false);
+    }
+  }
+
+  return (
+    <section className="space-y-2 rounded-lg border border-[rgb(var(--border))] p-3">
+      <SectionLabel>Linked component</SectionLabel>
+      {entry ? (
+        <>
+          <div className="space-y-1.5 text-xs">
+            <div className="flex justify-between gap-2">
+              <span className="shrink-0 text-[rgb(var(--text-muted))]">Component</span>
+              <span className="truncate font-medium">{entry.name}</span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="shrink-0 text-[rgb(var(--text-muted))]">Resolves to</span>
+              <span className="font-mono">published v{entry.publishedVersion}</span>
+            </div>
+          </div>
+          <p className="text-[10px] leading-relaxed text-[rgb(var(--text-muted))]">
+            This instance follows the component&apos;s latest published version. Publishing the component updates every linked
+            instance on published pages.
+          </p>
+          <div className="flex gap-1.5">
+            <Button className="!px-2 !py-1 text-[10px]" loading={detaching} onClick={detach} title="Replace this reference with an independent copy">
+              Detach instance
+            </Button>
+            <Button className="!px-2 !py-1 text-[10px]" onClick={() => router.push(`/sites/${siteId}/builder/component/${cid}`)}>
+              Edit component
+            </Button>
+          </div>
+        </>
+      ) : (
+        <>
+          <Badge tone="red">Unpublished or missing</Badge>
+          <p className="text-[10px] leading-relaxed text-[rgb(var(--text-muted))]">
+            This reference points at a component that is not published on this site
+            {cid ? (
+              <>
+                {" "}
+                (id: <span className="font-mono">{cid}</span>)
+              </>
+            ) : null}
+            . Public output falls back safely; publish the component to make instances resolve.
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
+function ComponentInfoPanel() {
+  const pageTitle = useEditorStore((s) => s.pageTitle);
+  const version = useEditorStore((s) => s.version);
+  const pageStatus = useEditorStore((s) => s.pageStatus);
+  return (
+    <div className="space-y-3">
+      <p className="text-[11px] leading-relaxed text-[rgb(var(--text-muted))]">
+        No block selected. This is the reusable component{" "}
+        <span className="font-medium text-[rgb(var(--text))]">{pageTitle}</span> — pages can insert it as a linked instance or an
+        independent copy.
+      </p>
+      <div className="space-y-1.5 rounded-lg border border-[rgb(var(--border))] p-3 text-xs">
+        <div className="flex justify-between">
+          <span className="text-[rgb(var(--text-muted))]">Draft version</span>
+          <span className="font-mono">v{version}</span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-[rgb(var(--text-muted))]">State</span>
+          <Badge tone={pageStatus === "published" ? "green" : pageStatus === "archived" ? "red" : "amber"}>
+            {pageStatus === "published" ? "Published" : pageStatus === "archived" ? "Archived" : "Draft"}
+          </Badge>
+        </div>
+      </div>
+      <p className="text-[10px] leading-relaxed text-[rgb(var(--text-muted))]">
+        Linked instances only resolve PUBLISHED content. Save your edits, then press Publish to update every linked instance.
+      </p>
+    </div>
+  );
+}
+
+function SaveAsComponentModal({ open, onClose, block }: { open: boolean; onClose: () => void; block: ContentBlock | null }) {
+  const { push } = useToast();
+  const siteId = useEditorStore((s) => s.siteId);
+  const palette = useEditorStore((s) => s.palette);
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [category, setCategory] = useState("general");
+  const [tags, setTags] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (open && block) {
+      const definition = palette.find((entry) => entry.type === block.type);
+      setName(definition?.label ?? "Component");
+      setDescription("");
+      setCategory(definition?.category ?? "general");
+      setTags("");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  async function save() {
+    if (!block || name.trim().length < 2) {
+      push("error", "Component name must be at least 2 characters");
+      return;
+    }
+    setSaving(true);
+    try {
+      await api.post(`/sites/${siteId}/components`, {
+        name: name.trim(),
+        description: description.trim() || null,
+        category: category.trim() || "general",
+        tags: tags
+          .split(",")
+          .map((tag) => tag.trim())
+          .filter(Boolean)
+          .slice(0, 12),
+        blocks: [block],
+      });
+      push("success", `"${name.trim()}" saved — insert it from the Components tab`);
+      window.dispatchEvent(new CustomEvent("yourcms:components-changed"));
+      onClose();
+    } catch (err: any) {
+      push("error", err?.message ?? "Could not save component");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Save selection as component"
+      footer={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="primary" loading={saving} onClick={save} disabled={name.trim().length < 2}>
+            Save component
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-3">
+        <p className="text-xs leading-relaxed text-[rgb(var(--text-muted))]">
+          The selected block and its children become a reusable component. Insert it later as a linked instance (follows
+          publishes) or an independent copy.
+        </p>
+        <Field label="Name">
+          <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={160} autoFocus />
+        </Field>
+        <Field label="Description (optional)">
+          <Input value={description} onChange={(e) => setDescription(e.target.value)} maxLength={191} />
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Category">
+            <Input value={category} onChange={(e) => setCategory(e.target.value)} maxLength={80} placeholder="general" />
+          </Field>
+          <Field label="Tags (comma separated)">
+            <Input value={tags} onChange={(e) => setTags(e.target.value)} maxLength={200} placeholder="hero, marketing" />
+          </Field>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
 /* ------------------------------------------------------------------ shell */
 
 export function Inspector({ scope }: { scope?: BuilderScope }) {
@@ -616,20 +813,33 @@ export function Inspector({ scope }: { scope?: BuilderScope }) {
   const removeBlockById = useEditorStore((s) => s.removeBlockById);
   const duplicateSelected = useEditorStore((s) => s.duplicateSelected);
   const [styleTarget, setStyleTarget] = useState<"base" | "tablet" | "mobile">("base");
+  const [saveAsOpen, setSaveAsOpen] = useState(false);
 
   const definition: PaletteBlock | undefined = selected ? palette.find((block) => block.type === selected.type) : undefined;
   const fields = useMemo(() => (definition?.props ?? []).filter((field) => field.group !== "style"), [definition]);
   const contentFields = fields.filter((field) => field.group === "content" || field.group === "data");
   const behaviorFields = fields.filter((field) => field.group === "behavior");
+  const isRef = selected?.type === "component-ref";
 
   return (
     <div className="surface flex h-full w-80 shrink-0 flex-col border-l">
       <div className="flex items-center justify-between border-b border-[rgb(var(--border))] px-3 py-2.5">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-[rgb(var(--text-muted))]">
-          {selected ? definition?.label ?? selected.type : scope?.kind === "document" ? "Document" : "Page settings"}
+          {selected
+            ? definition?.label ?? selected.type
+            : scope?.kind === "document"
+              ? "Document"
+              : scope?.kind === "component"
+                ? "Component"
+                : "Page settings"}
         </h2>
         {selected && (
           <div className="flex gap-1">
+            {!isRef && (
+              <Button className="!px-2 !py-1 text-[10px]" onClick={() => setSaveAsOpen(true)} title="Save this block as a reusable component">
+                Save as comp.
+              </Button>
+            )}
             <Button className="!px-2 !py-1 text-[10px]" onClick={duplicateSelected} title="Duplicate (⌘D)">
               Duplicate
             </Button>
@@ -642,10 +852,18 @@ export function Inspector({ scope }: { scope?: BuilderScope }) {
 
       <div className="flex-1 overflow-y-auto scrollbar-thin p-3">
         {!selected &&
-          (scope?.kind === "document" ? <DocumentInfoPanel documentKind={scope.documentKind} /> : <PageSettingsPanel />)}
+          (scope?.kind === "document" ? (
+            <DocumentInfoPanel documentKind={scope.documentKind} />
+          ) : scope?.kind === "component" ? (
+            <ComponentInfoPanel />
+          ) : (
+            <PageSettingsPanel />
+          ))}
 
         {selected && (
           <div className="space-y-4">
+            {isRef && <ComponentRefPanel block={selected} />}
+
             {contentFields.length > 0 && (
               <section className="space-y-3">
                 <SectionLabel>Content</SectionLabel>
@@ -704,6 +922,8 @@ export function Inspector({ scope }: { scope?: BuilderScope }) {
           </div>
         )}
       </div>
+
+      <SaveAsComponentModal open={saveAsOpen} onClose={() => setSaveAsOpen(false)} block={selected} />
     </div>
   );
 }

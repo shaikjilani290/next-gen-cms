@@ -625,7 +625,10 @@ export class ComponentsService {
    */
   async hydrate(siteId: string, blocks: ContentBlock[] | null | undefined, mode: "published" | "draft"): Promise<HydrateResult> {
     const input = Array.isArray(blocks) ? blocks : [];
-    if (!input.some((block) => block?.type === "component-ref")) {
+    // Deep scan: refs may be nested inside containers, not just top-level.
+    const containsRef = (list: ContentBlock[] | null | undefined): boolean =>
+      (list ?? []).some((block) => block?.type === "component-ref" || containsRef(block?.children));
+    if (!containsRef(input)) {
       return { blocks: input, componentVersions: [] };
     }
     const rows = await this.components.find({

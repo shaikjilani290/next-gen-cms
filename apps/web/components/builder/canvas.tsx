@@ -8,6 +8,7 @@ import type { ContentBlock } from "@yourcms/shared-types";
 import { API_URL } from "@/lib/api";
 import { useEditorStore, type DropTarget } from "@/lib/editor/store";
 import { findNode } from "@/lib/editor/tree";
+import { hydrateComponents } from "@/lib/editor/hydrate";
 import type { PaletteBlock } from "@/lib/types";
 
 const DEVICE_WIDTHS: Record<string, number | null> = { desktop: null, tablet: 768, mobile: 390 };
@@ -52,6 +53,7 @@ export function BuilderCanvas({ tokens }: CanvasProps) {
 
   const blocks = useEditorStore((s) => s.blocks);
   const mediaMap = useEditorStore((s) => s.mediaMap);
+  const componentMap = useEditorStore((s) => s.componentMap);
   const palette = useEditorStore((s) => s.palette);
   const selectedId = useEditorStore((s) => s.selectedId);
   const hoveredId = useEditorStore((s) => s.hoveredId);
@@ -74,14 +76,37 @@ export function BuilderCanvas({ tokens }: CanvasProps) {
     return map;
   }, [palette]);
 
+  /** Display label: component refs show their component's name. */
+  const labelFor = (block: ContentBlock): string => {
+    if (block.type === "component-ref") {
+      const raw = (block.props as { componentId?: unknown } | undefined)?.componentId;
+      const cid = typeof raw === "string" ? raw.trim() : "";
+      const name = cid ? componentMap[cid]?.name : undefined;
+      return name ? `Component: ${name}` : "Component (unpublished)";
+    }
+    return labels[block.type] ?? block.type;
+  };
+
+  // Linked component instances render from PUBLISHED component content (the
+  // same data the public site resolves), with per-instance ids. Unresolved
+  // refs stay in place so the renderer's warning box is visible to editors.
+  const hydrated = useMemo(
+    () => hydrateComponents(blocks as ContentBlock[], componentMap),
+    [blocks, componentMap],
+  );
+  const hydratedRef = useRef(hydrated);
+  useEffect(() => {
+    hydratedRef.current = hydrated;
+  }, [hydrated]);
+
   const html = useMemo(() => {
     const resolveMedia = (id: string) => mediaMap[id] ?? null;
     try {
-      return renderBlocks(blocks as ContentBlock[], { resolveMedia, baseUrl: window.location.origin });
+      return renderBlocks(hydrated.blocks, { resolveMedia, baseUrl: window.location.origin });
     } catch {
       return "<p>Render error</p>";
     }
-  }, [blocks, mediaMap]);
+  }, [hydrated, mediaMap]);
 
   const tokensCss = useMemo(() => {
     if (!tokens) return "";
@@ -133,7 +158,7 @@ export function BuilderCanvas({ tokens }: CanvasProps) {
     // prunes records for replaced DOM and initialises new ones cheaply).
     const configEl = doc?.getElementById("yc-anim-config");
     if (configEl) {
-      const configs = collectAnimationConfigs(blocks);
+      const configs = collectAnimationConfigs(hydrated.blocks);
       configEl.textContent = JSON.stringify(configs)
         .replace(/</g, "\\u003c")
         .replace(/>/g, "\\u003e")
@@ -163,7 +188,9 @@ export function BuilderCanvas({ tokens }: CanvasProps) {
 
     const rectOf = (id: string | null): DOMRect | null => {
       if (!id) return null;
-      const el = doc!.getElementById("yc-" + id.replace(/[^a-zA-Z0-9_-]/g, ""));
+      // A linked reference renders as its first hydrated instance block.
+      const resolved = hydrated.refToFirst.get(id) ?? id;
+      const el = doc!.getElementById("yc-" + resolved.replace(/[^a-zA-Z0-9_-]/g, ""));
       return el ? el.getBoundingClientRect() : null;
     };
 
@@ -222,16 +249,14 @@ export function BuilderCanvas({ tokens }: CanvasProps) {
         const p = place(rect);
         label.style.left = `${p.left}px`;
         label.style.top = `${p.top}px`;
-        label.textContent = chain
-          .map((block) => labels[block.type] ?? block.type)
-          .join(" › ");
+        label.textContent = chain.map(labelFor).join(" › ");
         overlay.appendChild(label);
 
         const handle = doc!.createElement("div");
         handle.className = "yc-editor-handle";
         handle.style.left = `${p.left}px`;
         handle.style.top = `${p.top - 18}px`;
-        handle.textContent = "⠿ " + (labels[location?.block.type ?? ""] ?? location?.block.type ?? "");
+        handle.textContent = "⠿ " + (location ? labelFor(location.block) : "");
         handle.draggable = true;
         handle.addEventListener("dragstart", (event) => {
           event.dataTransfer?.setData("application/x-yc-move", selectedId);
@@ -294,7 +319,10 @@ export function BuilderCanvas({ tokens }: CanvasProps) {
       const target = event.target as HTMLElement | null;
       const el = target?.closest?.('[id^="yc-"]');
       if (!el?.id) return null;
-      return el.id.slice(3);
+      const domId = el.id.slice(3);
+      // Hydrated component instances render under generated ids — map back to
+      // the owning reference block in the document.
+      return hydratedRef.current.idToRef.get(domId) ?? domId;
     };
 
     const onClick = (event: MouseEvent) => {
@@ -333,7 +361,9 @@ export function BuilderCanvas({ tokens }: CanvasProps) {
           ? { containerId: null, index: state.blocks.length, mode: "after", anchorId: state.blocks[state.blocks.length - 1].id }
           : { containerId: null, index: 0, mode: "inside", anchorId: null };
       }
-      const targetId = ycEl.id.slice(3);
+      const rawTargetId = ycEl.id.slice(3);
+      // Drops on hydrated component instances target the owning reference.
+      const targetId = hydratedRef.current.idToRef.get(rawTargetId) ?? rawTargetId;
       const location = findNode(state.blocks, targetId);
       if (!location) return null;
 

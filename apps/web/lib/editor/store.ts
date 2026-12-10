@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import type { AnimationConfig, ContentBlock, PageSettings, StyleValues } from "@yourcms/shared-types";
-import type { PaletteBlock } from "@/lib/types";
+import type { PaletteBlock, PublishedComponentEntry } from "@/lib/types";
 import {
   breadcrumbLabels,
   findNode,
@@ -81,6 +81,8 @@ interface EditorStore extends Snapshot {
   palette: PaletteBlock[];
   mediaMap: Record<string, MediaEntry>;
   layouts: string[];
+  /** Published reusable-component content for canvas hydration (ADR-020). */
+  componentMap: Record<string, PublishedComponentEntry>;
 
   // history
   past: Snapshot[];
@@ -103,6 +105,7 @@ interface EditorStore extends Snapshot {
   setPalette: (palette: PaletteBlock[]) => void;
   setMediaMap: (mediaMap: Record<string, MediaEntry>) => void;
   setLayouts: (layouts: string[]) => void;
+  setComponentMap: (componentMap: Record<string, PublishedComponentEntry>) => void;
 
   select: (id: string | null) => void;
   hover: (id: string | null) => void;
@@ -114,6 +117,9 @@ interface EditorStore extends Snapshot {
 
   updateSettings: (patch: Partial<PageSettings>, historyKey?: string) => void;
   addBlock: (type: string, target: { containerId: string | null; index: number }) => string | null;
+  insertRef: (componentId: string, target: { containerId: string | null; index: number }) => string;
+  insertCopy: (sourceBlocks: ContentBlock[], target: { containerId: string | null; index: number }) => void;
+  detachRef: (id: string, contentBlocks: ContentBlock[]) => void;
   moveBlockTo: (id: string, target: { containerId: string | null; index: number }) => boolean;
   removeSelected: () => void;
   removeBlockById: (id: string) => void;
@@ -192,6 +198,7 @@ export const useEditorStore = create<EditorStore>((set, get) => {
     palette: [],
     mediaMap: {},
     layouts: ["standard", "wide"],
+    componentMap: {},
 
     past: [],
     future: [],
@@ -216,6 +223,7 @@ export const useEditorStore = create<EditorStore>((set, get) => {
     setPalette: (palette) => set({ palette }),
     setMediaMap: (mediaMap) => set({ mediaMap }),
     setLayouts: (layouts) => set({ layouts: layouts.length > 0 ? layouts : get().layouts }),
+    setComponentMap: (componentMap) => set({ componentMap }),
 
     select: (id) => set({ selectedId: id }),
     hover: (id) => {
@@ -252,6 +260,58 @@ export const useEditorStore = create<EditorStore>((set, get) => {
       commit(() => ({ blocks: insertBlock(state.blocks, target, block) }));
       set({ selectedId: block.id });
       return block.id;
+    },
+
+    /** Insert a linked component reference (resolves published content at render). */
+    insertRef(componentId, target) {
+      const state = get();
+      const definition = state.palette.find((block) => block.type === "component-ref");
+      const block: ContentBlock = {
+        id: newBlockId("component-ref"),
+        type: "component-ref",
+        version: definition?.version ?? 1,
+        props: { componentId },
+      };
+      commit(() => ({ blocks: insertBlock(state.blocks, target, block) }));
+      set({ selectedId: block.id });
+      return block.id;
+    },
+
+    /** Insert an independent copy of component content (fresh ids per block). */
+    insertCopy(sourceBlocks, target) {
+      const state = get();
+      const copies = (sourceBlocks ?? []).map((block) => reid(block as ContentBlock));
+      if (copies.length === 0) return;
+      commit(() => {
+        let blocks = state.blocks;
+        let index = target.index;
+        for (const copy of copies) {
+          blocks = insertBlock(blocks, { containerId: target.containerId, index }, copy);
+          index += 1;
+        }
+        return { blocks };
+      });
+      set({ selectedId: copies[copies.length - 1].id });
+    },
+
+    /** Detach a linked reference: replace it in place with an expanded copy. */
+    detachRef(id, contentBlocks) {
+      const state = get();
+      const location = findNode(state.blocks, id);
+      if (!location) return;
+      const copies = (contentBlocks ?? []).map((block) => reid(block as ContentBlock));
+      const containerId = location.ancestors.length > 0 ? location.ancestors[location.ancestors.length - 1].id : null;
+      const index = location.index;
+      commit(() => {
+        let blocks = removeBlock(state.blocks, id);
+        let cursor = index;
+        for (const copy of copies) {
+          blocks = insertBlock(blocks, { containerId, index: cursor }, copy);
+          cursor += 1;
+        }
+        return { blocks };
+      });
+      set({ selectedId: copies.length > 0 ? copies[0].id : null });
     },
 
     moveBlockTo(id, target) {
