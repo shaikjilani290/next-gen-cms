@@ -1,0 +1,49 @@
+{
+  "id": "nav-corporate-header",
+  "name": "Corporate header",
+  "category": "navigation",
+  "description": "Solid sticky navbar with logo, four links and a CTA \u2014 the safe default.",
+  "tags": [
+    "navigation",
+    "header",
+    "navbar"
+  ],
+  "blocks": [
+    {
+      "type": "navbar",
+      "version": 1,
+      "props": {
+        "sticky": true,
+        "style": "solid",
+        "showLogo": true,
+        "mobile": "drawer",
+        "centerLinks": false,
+        "links": [
+          {
+            "label": "Home",
+            "href": "/",
+            "newTab": false
+          },
+          {
+            "label": "About",
+            "href": "/about",
+            "newTab": false
+          },
+          {
+            "label": "Services",
+            "href": "/services",
+            "newTab": false
+          },
+          {
+            "label": "Contact",
+            "href": "/contact",
+            "newTab": false
+          }
+        ],
+        "ctaLabel": "Get started",
+        "ctaHref": "/contact"
+      },
+      "id": "navcorporatehe-b001"
+    }
+  ]
+}

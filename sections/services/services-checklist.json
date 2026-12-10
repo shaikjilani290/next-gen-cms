@@ -1,0 +1,182 @@
+{
+  "id": "services-checklist",
+  "name": "Services checklist",
+  "category": "services",
+  "description": "Split layout: pitch and CTA on the left, an icon checklist of deliverables on the right.",
+  "tags": [
+    "services",
+    "checklist",
+    "split"
+  ],
+  "blocks": [
+    {
+      "type": "section",
+      "version": 1,
+      "props": {
+        "container": "narrow",
+        "gap": "md",
+        "paddingY": "xl",
+        "background": "none",
+        "divider": false,
+        "columns": "auto",
+        "reverseOnMobile": false
+      },
+      "children": [
+        {
+          "type": "columns",
+          "version": 1,
+          "props": {
+            "count": 2,
+            "ratio": "equal",
+            "gap": "xl",
+            "align": "top"
+          },
+          "children": [
+            {
+              "type": "card",
+              "version": 1,
+              "props": {
+                "padding": "lg",
+                "radius": "lg",
+                "shadow": "sm",
+                "border": true,
+                "background": "surface",
+                "align": "start"
+              },
+              "children": [
+                {
+                  "type": "badge",
+                  "version": 1,
+                  "props": {
+                    "text": "Retainers",
+                    "tone": "primary",
+                    "dot": false
+                  },
+                  "id": "servicescheckl-b004"
+                },
+                {
+                  "type": "heading",
+                  "version": 1,
+                  "props": {
+                    "text": "Always-on design team",
+                    "level": 3,
+                    "align": "left",
+                    "size": "md",
+                    "tone": "default",
+                    "weight": "semibold",
+                    "balance": false,
+                    "gradient": false,
+                    "underlineAccent": false
+                  },
+                  "id": "servicescheckl-b005"
+                },
+                {
+                  "type": "paragraph",
+                  "version": 1,
+                  "props": {
+                    "text": "A senior squad embedded in your workflow \u2014 strategy, design and motion on demand.",
+                    "size": "sm",
+                    "align": "left",
+                    "tone": "muted",
+                    "lead": false,
+                    "allowMarkdown": false
+                  },
+                  "id": "servicescheckl-b006"
+                },
+                {
+                  "type": "spacer",
+                  "version": 1,
+                  "props": {
+                    "height": "1rem",
+                    "showOnMobile": true
+                  },
+                  "id": "servicescheckl-b007"
+                },
+                {
+                  "type": "cta-button",
+                  "version": 1,
+                  "props": {
+                    "label": "Discuss a retainer",
+                    "href": "/contact",
+                    "variant": "outline",
+                    "size": "sm",
+                    "iconPosition": "right",
+                    "fullWidth": false,
+                    "newTab": false,
+                    "align": "left"
+                  },
+                  "id": "servicescheckl-b008"
+                }
+              ],
+              "id": "servicescheckl-b003"
+            },
+            {
+              "type": "card",
+              "version": 1,
+              "props": {
+                "padding": "lg",
+                "radius": "lg",
+                "shadow": "sm",
+                "border": true,
+                "background": "muted",
+                "align": "start"
+              },
+              "children": [
+                {
+                  "type": "heading",
+                  "version": 1,
+                  "props": {
+                    "text": "What you get",
+                    "level": 3,
+                    "align": "left",
+                    "size": "md",
+                    "tone": "default",
+                    "weight": "semibold",
+                    "balance": false,
+                    "gradient": false,
+                    "underlineAccent": false
+                  },
+                  "id": "servicescheckl-b010"
+                },
+                {
+                  "type": "list",
+                  "version": 1,
+                  "props": {
+                    "ordered": false,
+                    "columns": 1,
+                    "items": [
+                      {
+                        "text": "Dedicated creative director",
+                        "icon": "check"
+                      },
+                      {
+                        "text": "Weekly shipping cadence",
+                        "icon": "check"
+                      },
+                      {
+                        "text": "Design system + documentation",
+                        "icon": "check"
+                      },
+                      {
+                        "text": "Motion & interaction design",
+                        "icon": "check"
+                      },
+                      {
+                        "text": "Priority support channel",
+                        "icon": "check"
+                      }
+                    ]
+                  },
+                  "id": "servicescheckl-b011"
+                }
+              ],
+              "id": "servicescheckl-b009"
+            }
+          ],
+          "id": "servicescheckl-b002"
+        }
+      ],
+      "id": "servicescheckl-b001"
+    }
+  ]
+}

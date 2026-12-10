@@ -479,3 +479,33 @@ ARCHITECTURE updates.
 ### Next task
 P1-B2 remainder: professional section library (platform-catalog pre-designed sections +
 builder Sections tab), then forms (P1-C1). See CONTINUATION_PROMPT.md.
+
+### P1-B2 (remainder) — Professional section library — COMPLETE & VERIFIED
+
+- **Catalog**: `sections/<category>/<id>.json` — **31 media-free sections across 7 categories**
+  (hero 5, about 4, services 4, portfolio 3, marketing 6, contact 3, navigation 6 incl.
+  header/footer variants for the slot builders). **17 carry animation configs** (text-reveal
+  heroes, staggered grids, counter stats, parallax bands, hover CTAs) — ADR-019 pipeline applies
+  unchanged once inserted. Neutral copy voice; no remote/tenant assets (no broken
+  placeholders); gradient cards stand in for imagery.
+- **API**: `apps/api/src/sections/` — SectionCatalog (boot scan with upward dir search,
+  non-fatal per-file validation: metadata shape + STRICT `validatePageContent` against the live
+  registry) + controller `GET /sections` (metadata list + categories) and
+  `GET /sections/:sectionId` (full block tree; 404 SECTION_NOT_FOUND); JwtAuthGuard-only,
+  mirroring the theme gallery. Wired into app.module.
+- **Builder UI**: left panel gained a **Sections tab** (Blocks | Sections | Comps | Layers) —
+  search, category filter, row click inserts an **independent copy** at the selection via the
+  shared `insertionTarget()` helper + `store.insertCopy` (client re-id), per-row preview through
+  the shared ComponentPreviewModal.
+- **Tests**: `scripts/sections-check.mjs` (`pnpm sections:check`) **22/22** — offline validation
+  of all 31 files (schema/enums/ids/no external URLs/animation coverage), API list/detail/404/401,
+  end-to-end insert → publish → public render. Browser `verify-sections.mjs` **10/10** (tab
+  renders, filter, preview modal iframe content, insert → canvas, toast, public output, zero
+  errors); screenshots `docs/screenshots/session-4/11..13`.
+- **Full regression**: 11 suites green → **357 automated checks**; browser totals **111**
+  (80 prior + 21 components + 10 sections).
+- **Docs**: SECTION_LIBRARY.md (module doc) + TASKS/TEST_REPORT/KNOWN_ISSUES/ARCHITECTURE updates.
+
+### Next task
+P1-C1: visual form builder + public submissions + submissions dashboard (entities/tables
+`forms`, `form_fields`, `form_submissions` exist; API + UI pending). See CONTINUATION_PROMPT.md.

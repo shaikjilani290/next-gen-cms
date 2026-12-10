@@ -1,0 +1,52 @@
+{
+  "id": "nav-newsletter-footer",
+  "name": "Newsletter footer",
+  "category": "navigation",
+  "description": "Surface footer with an inline newsletter signup and two link groups.",
+  "tags": [
+    "navigation",
+    "footer",
+    "newsletter"
+  ],
+  "blocks": [
+    {
+      "type": "footer",
+      "version": 1,
+      "props": {
+        "background": "surface",
+        "newsletter": true,
+        "copyright": "\u00a9 {year} Your Company. All rights reserved.",
+        "groups": [
+          {
+            "title": "Product",
+            "links": [
+              {
+                "label": "Features",
+                "href": "/services"
+              },
+              {
+                "label": "Pricing",
+                "href": "/about"
+              }
+            ]
+          },
+          {
+            "title": "Company",
+            "links": [
+              {
+                "label": "About",
+                "href": "/about"
+              },
+              {
+                "label": "Contact",
+                "href": "/contact"
+              }
+            ]
+          }
+        ],
+        "tagline": "Product updates, monthly."
+      },
+      "id": "navnewsletterf-b001"
+    }
+  ]
+}

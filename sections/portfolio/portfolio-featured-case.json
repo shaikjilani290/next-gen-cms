@@ -1,0 +1,108 @@
+{
+  "id": "portfolio-featured-case",
+  "name": "Featured case study",
+  "category": "portfolio",
+  "description": "Narrow feature block: case-study badge, headline, narrative and a client pull-quote.",
+  "tags": [
+    "portfolio",
+    "case-study",
+    "featured"
+  ],
+  "blocks": [
+    {
+      "type": "section",
+      "version": 1,
+      "props": {
+        "container": "narrow",
+        "gap": "md",
+        "paddingY": "xl",
+        "background": "muted",
+        "divider": false,
+        "columns": "auto",
+        "reverseOnMobile": false
+      },
+      "children": [
+        {
+          "type": "badge",
+          "version": 1,
+          "props": {
+            "text": "Case study",
+            "tone": "accent",
+            "dot": false
+          },
+          "id": "portfoliofeatu-b002"
+        },
+        {
+          "type": "heading",
+          "version": 1,
+          "props": {
+            "text": "Lumen Coffee: from local roaster to national brand",
+            "level": 2,
+            "align": "left",
+            "size": "xl",
+            "tone": "default",
+            "weight": "bold",
+            "balance": false,
+            "gradient": false,
+            "underlineAccent": false
+          },
+          "id": "portfoliofeatu-b003"
+        },
+        {
+          "type": "paragraph",
+          "version": 1,
+          "props": {
+            "text": "Six weeks from strategy to shelf: a new identity, packaging system and launch site \u2014 pipeline doubled the quarter after.",
+            "size": "lg",
+            "align": "left",
+            "tone": "default",
+            "lead": true,
+            "allowMarkdown": false
+          },
+          "id": "portfoliofeatu-b004"
+        },
+        {
+          "type": "quote",
+          "version": 1,
+          "props": {
+            "text": "The clearest creative team we have worked with \u2014 strategy first, pixels second.",
+            "author": "Maya Chen",
+            "role": "VP Marketing, Lumen",
+            "align": "left"
+          },
+          "animation": {
+            "preset": "reveal",
+            "trigger": "on-scroll",
+            "duration": 0.8
+          },
+          "id": "portfoliofeatu-b005"
+        },
+        {
+          "type": "spacer",
+          "version": 1,
+          "props": {
+            "height": "1rem",
+            "showOnMobile": true
+          },
+          "id": "portfoliofeatu-b006"
+        },
+        {
+          "type": "cta-button",
+          "version": 1,
+          "props": {
+            "label": "Read the full story",
+            "href": "/about",
+            "variant": "outline",
+            "size": "md",
+            "iconPosition": "right",
+            "fullWidth": false,
+            "newTab": false,
+            "align": "left"
+          },
+          "id": "portfoliofeatu-b007"
+        }
+      ],
+      "id": "portfoliofeatu-b001"
+    }
+  ]
+}

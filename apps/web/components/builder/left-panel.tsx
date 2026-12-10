@@ -6,8 +6,8 @@ import type { ContentBlock } from "@yourcms/shared-types";
 import { api } from "@/lib/api";
 import { useEditorStore } from "@/lib/editor/store";
 import { findNode } from "@/lib/editor/tree";
-import type { ComponentSummary, PaletteBlock } from "@/lib/types";
-import { Badge, Button, Input, Spinner, useToast } from "@/components/ui";
+import type { ComponentSummary, PaletteBlock, SectionSummary } from "@/lib/types";
+import { Badge, Button, Input, Select, Spinner, useToast } from "@/components/ui";
 import { ComponentPreviewModal } from "@/components/component-preview-modal";
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -247,6 +247,30 @@ function LayersTab() {
 
 /* -------------------------------------------------------------- components */
 
+/**
+ * Insertion target for library inserts: inside the selected container, after
+ * the selected block, or at the root end. Shared by the Components and
+ * Sections tabs.
+ */
+function insertionTarget() {
+  const store = useEditorStore.getState();
+  const selectedId = store.selectedId;
+  let target = { containerId: null as string | null, index: store.blocks.length };
+  if (selectedId) {
+    const location = findNode(store.blocks, selectedId);
+    if (location) {
+      const selectedMeta = store.palette.find((entry) => entry.type === location.block.type);
+      if (selectedMeta?.container) {
+        target = { containerId: selectedId, index: (location.block.children ?? []).length };
+      } else {
+        const parentId = location.ancestors.length > 0 ? location.ancestors[location.ancestors.length - 1].id : null;
+        target = { containerId: parentId, index: location.index + 1 };
+      }
+    }
+  }
+  return target;
+}
+
 function statusBadge(item: ComponentSummary) {
   if (item.status === "archived") return <Badge tone="red">Archived</Badge>;
   if (item.status === "published") {
@@ -309,25 +333,6 @@ function ComponentsTab() {
         item.tags.some((tag) => tag.toLowerCase().includes(query)),
     );
   }, [items, search]);
-
-  function insertionTarget() {
-    const store = useEditorStore.getState();
-    const selectedId = store.selectedId;
-    let target = { containerId: null as string | null, index: store.blocks.length };
-    if (selectedId) {
-      const location = findNode(store.blocks, selectedId);
-      if (location) {
-        const selectedMeta = store.palette.find((entry) => entry.type === location.block.type);
-        if (selectedMeta?.container) {
-          target = { containerId: selectedId, index: (location.block.children ?? []).length };
-        } else {
-          const parentId = location.ancestors.length > 0 ? location.ancestors[location.ancestors.length - 1].id : null;
-          target = { containerId: parentId, index: location.index + 1 };
-        }
-      }
-    }
-    return target;
-  }
 
   async function insert(item: ComponentSummary) {
     if (item.status === "archived") {
@@ -480,31 +485,193 @@ function ComponentsTab() {
   );
 }
 
+/* ---------------------------------------------------------------- sections */
+
+function SectionsTab() {
+  const { push } = useToast();
+  const siteId = useEditorStore((s) => s.siteId);
+  const mediaMap = useEditorStore((s) => s.mediaMap);
+
+  const [sections, setSections] = useState<SectionSummary[] | null>(null);
+  const [categories, setCategories] = useState<string[]>([]);
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("all");
+  const [tokens, setTokens] = useState<Record<string, unknown> | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{ title: string; blocks: ContentBlock[] | null } | null>(null);
+
+  const load = useCallback(() => {
+    api
+      .get("/sections")
+      .then((json) => {
+        setSections(json.items ?? []);
+        setCategories(json.categories ?? []);
+      })
+      .catch(() => setSections([]));
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  useEffect(() => {
+    api
+      .get(`/sites/${siteId}/theme/styles`)
+      .then((styles) => {
+        const light = (styles?.tokens?.light ?? styles?.tokens) as Record<string, unknown> | undefined;
+        if (light && typeof light === "object") setTokens(light);
+      })
+      .catch(() => undefined);
+  }, [siteId]);
+
+  const filtered = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return (sections ?? []).filter((section) => {
+      if (category !== "all" && section.category !== category) return false;
+      if (!query) return true;
+      return (
+        section.name.toLowerCase().includes(query) ||
+        section.description.toLowerCase().includes(query) ||
+        section.tags.some((tag) => tag.toLowerCase().includes(query))
+      );
+    });
+  }, [sections, search, category]);
+
+  async function insert(section: SectionSummary) {
+    setBusyId(section.id);
+    try {
+      const detail = await api.get(`/sections/${section.id}`);
+      const target = insertionTarget();
+      useEditorStore.getState().insertCopy((detail.blocks ?? []) as ContentBlock[], target);
+      push("success", `"${section.name}" inserted as an editable copy`);
+    } catch (err: any) {
+      push("error", err?.message ?? "Insert failed");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function openPreview(section: SectionSummary) {
+    setPreview({ title: section.name, blocks: null });
+    try {
+      const detail = await api.get(`/sections/${section.id}`);
+      setPreview({ title: section.name, blocks: (detail.blocks ?? []) as ContentBlock[] });
+    } catch (err: any) {
+      push("error", err?.message ?? "Could not load preview");
+      setPreview(null);
+    }
+  }
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className="space-y-2 border-b border-[rgb(var(--border))] p-2.5">
+        <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search sections…" className="!py-1.5 !text-xs" aria-label="Search sections" />
+        <div className="flex items-center justify-between gap-2">
+          <Select value={category} onChange={(e) => setCategory(e.target.value)} className="!w-36 !py-1 !text-[10px]" aria-label="Category filter">
+            <option value="all">All categories</option>
+            {categories.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </Select>
+          <span className="text-right text-[9px] leading-tight text-[rgb(var(--text-muted))]">
+            Inserted as editable copies
+          </span>
+        </div>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin p-2">
+        {sections === null && (
+          <div className="grid place-items-center py-8">
+            <Spinner className="size-5 text-brand-600" />
+          </div>
+        )}
+        {sections !== null && filtered.length === 0 && (
+          <p className="px-2 py-6 text-center text-xs text-[rgb(var(--text-muted))]">No sections match.</p>
+        )}
+        <ul className="space-y-1.5">
+          {filtered.map((section) => (
+            <li key={section.id}>
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => insert(section)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    insert(section);
+                  }
+                }}
+                className="group cursor-pointer rounded-lg border border-[rgb(var(--border))] bg-[rgb(var(--surface))] p-2 transition-colors hover:border-brand-500"
+                title="Insert as an independent, fully editable copy"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate text-xs font-medium">{section.name}</span>
+                  {busyId === section.id ? <Spinner className="size-3 shrink-0" /> : <Badge tone="blue">{section.category}</Badge>}
+                </div>
+                <p className="mt-0.5 line-clamp-2 text-[10px] leading-snug text-[rgb(var(--text-muted))]">{section.description}</p>
+                <div className="mt-1 flex items-center justify-between">
+                  <span className="text-[10px] text-[rgb(var(--text-muted))]">
+                    {section.blockCount} block{section.blockCount === 1 ? "" : "s"}
+                  </span>
+                  <span className="opacity-0 transition-opacity group-hover:opacity-100">
+                    <button
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        openPreview(section);
+                      }}
+                      className="rounded px-1.5 py-0.5 text-[10px] text-[rgb(var(--text-muted))] hover:bg-[rgb(var(--surface-3))]"
+                      aria-label={`Preview ${section.name}`}
+                    >
+                      Preview
+                    </button>
+                  </span>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <ComponentPreviewModal
+        open={preview !== null}
+        onClose={() => setPreview(null)}
+        title={preview?.title ?? ""}
+        blocks={preview?.blocks ?? null}
+        tokens={tokens}
+        mediaMap={mediaMap}
+        loading={preview !== null && preview.blocks === null}
+      />
+    </div>
+  );
+}
+
 /* -------------------------------------------------------------------- shell */
 
 export function LeftPanel() {
-  const [tab, setTab] = useState<"blocks" | "components" | "layers">("blocks");
+  const [tab, setTab] = useState<"blocks" | "sections" | "components" | "layers">("blocks");
   const blockCount = useEditorStore((s) => s.blocks.length);
 
   return (
     <div className="surface flex h-full w-72 shrink-0 flex-col border-r">
       <div className="flex border-b border-[rgb(var(--border))]" role="tablist" aria-label="Left panel">
-        {(["blocks", "components", "layers"] as const).map((item) => (
+        {(["blocks", "sections", "components", "layers"] as const).map((item) => (
           <button
             key={item}
             role="tab"
             aria-selected={tab === item}
             onClick={() => setTab(item)}
-            className={`flex-1 px-2 py-2.5 text-[11px] font-semibold capitalize transition-colors ${
+            className={`flex-1 px-1 py-2.5 text-[10px] font-semibold capitalize transition-colors ${
               tab === item ? "border-b-2 border-brand-600 text-brand-700 dark:text-brand-300" : "text-[rgb(var(--text-muted))] hover:text-[rgb(var(--text))]"
             }`}
           >
-            {item === "blocks" ? "Blocks" : item === "components" ? "Components" : `Layers (${blockCount})`}
+            {item === "blocks" ? "Blocks" : item === "sections" ? "Sections" : item === "components" ? "Comps" : `Layers (${blockCount})`}
           </button>
         ))}
       </div>
       <div className="min-h-0 flex-1">
-        {tab === "blocks" ? <PaletteTab /> : tab === "components" ? <ComponentsTab /> : <LayersTab />}
+        {tab === "blocks" ? <PaletteTab /> : tab === "sections" ? <SectionsTab /> : tab === "components" ? <ComponentsTab /> : <LayersTab />}
       </div>
     </div>
   );

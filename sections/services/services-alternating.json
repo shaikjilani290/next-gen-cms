@@ -1,0 +1,281 @@
+{
+  "id": "services-alternating",
+  "name": "Alternating feature rows",
+  "category": "services",
+  "description": "Two wide alternating rows \u2014 narrative on one side, highlight card on the other.",
+  "tags": [
+    "services",
+    "rows",
+    "alternating"
+  ],
+  "blocks": [
+    {
+      "type": "section",
+      "version": 1,
+      "props": {
+        "container": "boxed",
+        "gap": "md",
+        "paddingY": "xl",
+        "background": "none",
+        "divider": false,
+        "columns": "auto",
+        "reverseOnMobile": false
+      },
+      "children": [
+        {
+          "type": "heading",
+          "version": 1,
+          "props": {
+            "text": "How we work",
+            "level": 2,
+            "align": "left",
+            "size": "xl",
+            "tone": "default",
+            "weight": "bold",
+            "balance": false,
+            "gradient": false,
+            "underlineAccent": false
+          },
+          "id": "servicesaltern-b002"
+        },
+        {
+          "type": "columns",
+          "version": 1,
+          "props": {
+            "count": 2,
+            "ratio": "wide-left",
+            "gap": "xl",
+            "align": "center"
+          },
+          "children": [
+            {
+              "type": "card",
+              "version": 1,
+              "props": {
+                "padding": "lg",
+                "radius": "lg",
+                "shadow": "sm",
+                "border": true,
+                "background": "surface",
+                "align": "start"
+              },
+              "children": [
+                {
+                  "type": "heading",
+                  "version": 1,
+                  "props": {
+                    "text": "Discover",
+                    "level": 3,
+                    "align": "left",
+                    "size": "md",
+                    "tone": "default",
+                    "weight": "semibold",
+                    "balance": false,
+                    "gradient": false,
+                    "underlineAccent": false
+                  },
+                  "id": "servicesaltern-b005"
+                },
+                {
+                  "type": "paragraph",
+                  "version": 1,
+                  "props": {
+                    "text": "Stakeholder interviews, audits and positioning workshops distill what matters.",
+                    "size": "sm",
+                    "align": "left",
+                    "tone": "muted",
+                    "lead": false,
+                    "allowMarkdown": false
+                  },
+                  "id": "servicesaltern-b006"
+                }
+              ],
+              "id": "servicesaltern-b004"
+            },
+            {
+              "type": "card",
+              "version": 1,
+              "props": {
+                "padding": "lg",
+                "radius": "lg",
+                "shadow": "sm",
+                "border": true,
+                "background": "gradient",
+                "align": "start"
+              },
+              "children": [
+                {
+                  "type": "badge",
+                  "version": 1,
+                  "props": {
+                    "text": "Phase 01",
+                    "tone": "accent",
+                    "dot": false
+                  },
+                  "id": "servicesaltern-b008"
+                },
+                {
+                  "type": "heading",
+                  "version": 1,
+                  "props": {
+                    "text": "Research & strategy",
+                    "level": 3,
+                    "align": "left",
+                    "size": "md",
+                    "tone": "default",
+                    "weight": "semibold",
+                    "balance": false,
+                    "gradient": false,
+                    "underlineAccent": false
+                  },
+                  "id": "servicesaltern-b009"
+                },
+                {
+                  "type": "paragraph",
+                  "version": 1,
+                  "props": {
+                    "text": "Evidence before aesthetics \u2014 every engagement starts here.",
+                    "size": "sm",
+                    "align": "left",
+                    "tone": "muted",
+                    "lead": false,
+                    "allowMarkdown": false
+                  },
+                  "id": "servicesaltern-b010"
+                }
+              ],
+              "id": "servicesaltern-b007"
+            }
+          ],
+          "id": "servicesaltern-b003"
+        },
+        {
+          "type": "spacer",
+          "version": 1,
+          "props": {
+            "height": "2rem",
+            "showOnMobile": true
+          },
+          "id": "servicesaltern-b011"
+        },
+        {
+          "type": "columns",
+          "version": 1,
+          "props": {
+            "count": 2,
+            "ratio": "wide-right",
+            "gap": "xl",
+            "align": "center"
+          },
+          "children": [
+            {
+              "type": "card",
+              "version": 1,
+              "props": {
+                "padding": "lg",
+                "radius": "lg",
+                "shadow": "sm",
+                "border": true,
+                "background": "gradient",
+                "align": "start"
+              },
+              "children": [
+                {
+                  "type": "badge",
+                  "version": 1,
+                  "props": {
+                    "text": "Phase 02",
+                    "tone": "primary",
+                    "dot": false
+                  },
+                  "id": "servicesaltern-b014"
+                },
+                {
+                  "type": "heading",
+                  "version": 1,
+                  "props": {
+                    "text": "Design & motion",
+                    "level": 3,
+                    "align": "left",
+                    "size": "md",
+                    "tone": "default",
+                    "weight": "semibold",
+                    "balance": false,
+                    "gradient": false,
+                    "underlineAccent": false
+                  },
+                  "id": "servicesaltern-b015"
+                },
+                {
+                  "type": "paragraph",
+                  "version": 1,
+                  "props": {
+                    "text": "Identity, product and campaign systems built to move.",
+                    "size": "sm",
+                    "align": "left",
+                    "tone": "muted",
+                    "lead": false,
+                    "allowMarkdown": false
+                  },
+                  "id": "servicesaltern-b016"
+                }
+              ],
+              "id": "servicesaltern-b013"
+            },
+            {
+              "type": "card",
+              "version": 1,
+              "props": {
+                "padding": "lg",
+                "radius": "lg",
+                "shadow": "sm",
+                "border": true,
+                "background": "surface",
+                "align": "start"
+              },
+              "children": [
+                {
+                  "type": "heading",
+                  "version": 1,
+                  "props": {
+                    "text": "Ship & scale",
+                    "level": 3,
+                    "align": "left",
+                    "size": "md",
+                    "tone": "default",
+                    "weight": "semibold",
+                    "balance": false,
+                    "gradient": false,
+                    "underlineAccent": false
+                  },
+                  "id": "servicesaltern-b018"
+                },
+                {
+                  "type": "paragraph",
+                  "version": 1,
+                  "props": {
+                    "text": "Launch, measure and iterate with your team \u2014 systems that scale past the launch.",
+                    "size": "sm",
+                    "align": "left",
+                    "tone": "muted",
+                    "lead": false,
+                    "allowMarkdown": false
+                  },
+                  "id": "servicesaltern-b019"
+                }
+              ],
+              "id": "servicesaltern-b017"
+            }
+          ],
+          "animation": {
+            "preset": "slide-up",
+            "trigger": "on-scroll",
+            "distance": 32
+          },
+          "id": "servicesaltern-b012"
+        }
+      ],
+      "id": "servicesaltern-b001"
+    }
+  ]
+}

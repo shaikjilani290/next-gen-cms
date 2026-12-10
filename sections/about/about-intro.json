@@ -1,0 +1,71 @@
+{
+  "id": "about-intro",
+  "name": "Company introduction",
+  "category": "about",
+  "description": "Narrow muted intro: heading, lead paragraph and body copy \u2014 the classic about opener.",
+  "tags": [
+    "about",
+    "intro",
+    "text"
+  ],
+  "blocks": [
+    {
+      "type": "section",
+      "version": 1,
+      "props": {
+        "container": "narrow",
+        "gap": "md",
+        "paddingY": "xl",
+        "background": "muted",
+        "divider": false,
+        "columns": "auto",
+        "reverseOnMobile": false
+      },
+      "children": [
+        {
+          "type": "heading",
+          "version": 1,
+          "props": {
+            "text": "About us",
+            "level": 1,
+            "align": "left",
+            "size": "xl",
+            "tone": "default",
+            "weight": "bold",
+            "balance": false,
+            "gradient": false,
+            "underlineAccent": false
+          },
+          "id": "aboutintro-b002"
+        },
+        {
+          "type": "paragraph",
+          "version": 1,
+          "props": {
+            "text": "Founded in 2016, we are a senior-only studio serving teams in 40+ countries. No hand-offs, no juniors learning on your budget.",
+            "size": "lg",
+            "align": "left",
+            "tone": "default",
+            "lead": true,
+            "allowMarkdown": false
+          },
+          "id": "aboutintro-b003"
+        },
+        {
+          "type": "paragraph",
+          "version": 1,
+          "props": {
+            "text": "We believe good design is invisible until it moves people. Every engagement starts with listening and ends with craft you can measure.",
+            "size": "md",
+            "align": "left",
+            "tone": "muted",
+            "lead": false,
+            "allowMarkdown": false
+          },
+          "id": "aboutintro-b004"
+        }
+      ],
+      "id": "aboutintro-b001"
+    }
+  ]
+}

@@ -32,7 +32,7 @@ flowchart LR
 apps/
   api/            NestJS 11 + TypeORM (MySQL). Modules: auth, blocks, common, components,
                   database, documents, entities, health, mail, media, pages, platform,
-                  public-site, sites, storage, tenants, themes
+                  public-site, sections, sites, storage, tenants, themes
   web/            Next.js 15 App Router + React 19 + Tailwind v4 + Zustand (dashboard + builder)
 packages/         (pnpm workspace; turborepo build order enforced by scripts/build.mjs)
   shared-types/     canonical JSON content model (ContentBlock, PageContent, AnimationConfig, …)
@@ -49,6 +49,9 @@ packages/         (pnpm workspace; turborepo build order enforced by scripts/bui
 themes/
   atlas/            SaaS marketing theme (recipe-generated starter content)
   aurora/           animated agency showcase (inline content.blocks override; ADR-019 proof piece)
+sections/           platform section library — 31 pre-designed media-free sections across 7
+                    categories, boot-scanned + strictly validated, inserted as independent
+                    copies (SECTION_LIBRARY.md)
 scripts/            build.mjs, dev.mjs (watch mode), dev-services.sh / stop-services.sh,
                     and the verification suites (renderer/api/media/theme/public/e2e/documents/
                     animation/agency-theme-check.mjs)

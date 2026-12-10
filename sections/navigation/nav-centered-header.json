@@ -1,0 +1,42 @@
+{
+  "id": "nav-centered-header",
+  "name": "Centered logo header",
+  "category": "navigation",
+  "description": "Centered links with the logo \u2014 editorial symmetry for studios and magazines.",
+  "tags": [
+    "navigation",
+    "header",
+    "centered"
+  ],
+  "blocks": [
+    {
+      "type": "navbar",
+      "version": 1,
+      "props": {
+        "sticky": true,
+        "style": "solid",
+        "showLogo": true,
+        "mobile": "drawer",
+        "centerLinks": true,
+        "links": [
+          {
+            "label": "Home",
+            "href": "/",
+            "newTab": false
+          },
+          {
+            "label": "About",
+            "href": "/about",
+            "newTab": false
+          },
+          {
+            "label": "Services",
+            "href": "/services",
+            "newTab": false
+          }
+        ]
+      },
+      "id": "navcenteredhea-b001"
+    }
+  ]
+}

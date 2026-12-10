@@ -1,0 +1,81 @@
+{
+  "id": "marketing-trust-bar",
+  "name": "Trust bar",
+  "category": "marketing",
+  "description": "Compact muted strip with icon feature markers \u2014 logos, numbers or certifications.",
+  "tags": [
+    "marketing",
+    "trust",
+    "logos"
+  ],
+  "blocks": [
+    {
+      "type": "section",
+      "version": 1,
+      "props": {
+        "container": "boxed",
+        "gap": "md",
+        "paddingY": "md",
+        "background": "muted",
+        "divider": false,
+        "columns": "auto",
+        "reverseOnMobile": false
+      },
+      "children": [
+        {
+          "type": "heading",
+          "version": 1,
+          "props": {
+            "text": "Trusted by ambitious teams worldwide",
+            "level": 3,
+            "align": "center",
+            "size": "sm",
+            "tone": "muted",
+            "weight": "bold",
+            "balance": false,
+            "gradient": false,
+            "underlineAccent": false
+          },
+          "id": "marketingtrust-b002"
+        },
+        {
+          "type": "feature-grid",
+          "version": 1,
+          "props": {
+            "columns": 4,
+            "style": "simple",
+            "features": [
+              {
+                "icon": "shield",
+                "title": "SOC 2 Type II",
+                "description": "Independently audited controls."
+              },
+              {
+                "icon": "zap",
+                "title": "99.98% uptime",
+                "description": "Measured across all regions."
+              },
+              {
+                "icon": "users",
+                "title": "12k+ teams",
+                "description": "From seed to enterprise."
+              },
+              {
+                "icon": "globe",
+                "title": "40+ countries",
+                "description": "Serving teams globally."
+              }
+            ]
+          },
+          "animation": {
+            "preset": "fade-in",
+            "trigger": "on-scroll",
+            "duration": 0.7
+          },
+          "id": "marketingtrust-b003"
+        }
+      ],
+      "id": "marketingtrust-b001"
+    }
+  ]
+}

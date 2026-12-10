@@ -1,0 +1,79 @@
+{
+  "id": "about-history-timeline",
+  "name": "History timeline",
+  "category": "about",
+  "description": "Milestone timeline that staggers in on scroll \u2014 perfect for company history pages.",
+  "tags": [
+    "about",
+    "timeline",
+    "history"
+  ],
+  "blocks": [
+    {
+      "type": "section",
+      "version": 1,
+      "props": {
+        "container": "narrow",
+        "gap": "md",
+        "paddingY": "xl",
+        "background": "none",
+        "divider": false,
+        "columns": "auto",
+        "reverseOnMobile": false
+      },
+      "children": [
+        {
+          "type": "heading",
+          "version": 1,
+          "props": {
+            "text": "Our history",
+            "level": 2,
+            "align": "left",
+            "size": "xl",
+            "tone": "default",
+            "weight": "bold",
+            "balance": false,
+            "gradient": false,
+            "underlineAccent": false
+          },
+          "id": "abouthistoryti-b002"
+        },
+        {
+          "type": "timeline",
+          "version": 1,
+          "props": {
+            "items": [
+              {
+                "date": "2016",
+                "title": "Founded",
+                "description": "Two designers and a shared belief that motion tells the story."
+              },
+              {
+                "date": "2019",
+                "title": "First award",
+                "description": "An identity system takes home design of the year."
+              },
+              {
+                "date": "2023",
+                "title": "Motion practice",
+                "description": "A dedicated animation team ships scroll-driven campaign systems."
+              },
+              {
+                "date": "Today",
+                "title": "120+ brands launched",
+                "description": "A senior team serving clients in 40+ countries."
+              }
+            ]
+          },
+          "animation": {
+            "preset": "stagger",
+            "trigger": "on-scroll",
+            "stagger": 0.18
+          },
+          "id": "abouthistoryti-b003"
+        }
+      ],
+      "id": "abouthistoryti-b001"
+    }
+  ]
+}

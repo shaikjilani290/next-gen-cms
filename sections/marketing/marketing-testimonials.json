@@ -1,0 +1,76 @@
+{
+  "id": "marketing-testimonials",
+  "name": "Testimonials",
+  "category": "marketing",
+  "description": "Three-up testimonial grid that staggers in \u2014 social proof for any page.",
+  "tags": [
+    "marketing",
+    "testimonials",
+    "social-proof"
+  ],
+  "blocks": [
+    {
+      "type": "section",
+      "version": 1,
+      "props": {
+        "container": "boxed",
+        "gap": "md",
+        "paddingY": "xl",
+        "background": "muted",
+        "divider": false,
+        "columns": "auto",
+        "reverseOnMobile": false
+      },
+      "children": [
+        {
+          "type": "heading",
+          "version": 1,
+          "props": {
+            "text": "What clients say",
+            "level": 2,
+            "align": "center",
+            "size": "xl",
+            "tone": "default",
+            "weight": "bold",
+            "balance": false,
+            "gradient": false,
+            "underlineAccent": false
+          },
+          "id": "marketingtesti-b002"
+        },
+        {
+          "type": "testimonials",
+          "version": 1,
+          "props": {
+            "layout": "grid",
+            "columns": 3,
+            "items": [
+              {
+                "quote": "The clearest creative team we have worked with \u2014 strategy first, pixels second.",
+                "name": "Maya Chen",
+                "role": "VP Marketing, Lumen"
+              },
+              {
+                "quote": "They shipped a full identity system in six weeks without a single hand-off to juniors.",
+                "name": "Daniel Okoye",
+                "role": "Founder, Northwind"
+              },
+              {
+                "quote": "Our festival sold out and the motion system is still running two years later.",
+                "name": "Sofia Reyes",
+                "role": "Director, Helio"
+              }
+            ]
+          },
+          "animation": {
+            "preset": "stagger",
+            "trigger": "on-scroll",
+            "stagger": 0.15
+          },
+          "id": "marketingtesti-b003"
+        }
+      ],
+      "id": "marketingtesti-b001"
+    }
+  ]
+}

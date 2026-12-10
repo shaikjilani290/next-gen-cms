@@ -1,0 +1,104 @@
+{
+  "id": "hero-product-launch",
+  "name": "Product launch hero",
+  "category": "hero",
+  "description": "Mesh-gradient launch hero with stats band underneath \u2014 numbers animate up on scroll.",
+  "tags": [
+    "hero",
+    "product",
+    "stats"
+  ],
+  "blocks": [
+    {
+      "type": "hero",
+      "version": 1,
+      "props": {
+        "eyebrow": "New release",
+        "heading": {
+          "text": "Meet the product your team asked for"
+        },
+        "subheading": [
+          {
+            "text": "Faster workflows, clearer insights and automations that actually save time."
+          }
+        ],
+        "background": "mesh",
+        "height": "lg",
+        "align": "center",
+        "buttons": [
+          {
+            "label": "Start free",
+            "href": "/register",
+            "style": "primary"
+          },
+          {
+            "label": "View features",
+            "href": "/about",
+            "style": "outline"
+          }
+        ],
+        "socialProof": "Now in general availability",
+        "overlay": 0.2
+      },
+      "animation": {
+        "preset": "text-reveal",
+        "trigger": "on-load",
+        "duration": 0.8
+      },
+      "id": "heroproductlau-b001"
+    },
+    {
+      "type": "section",
+      "version": 1,
+      "props": {
+        "container": "boxed",
+        "gap": "md",
+        "paddingY": "lg",
+        "background": "none",
+        "divider": false,
+        "columns": "auto",
+        "reverseOnMobile": false
+      },
+      "children": [
+        {
+          "type": "stats",
+          "version": 1,
+          "props": {
+            "columns": 4,
+            "animate": true,
+            "items": [
+              {
+                "value": "99.98",
+                "suffix": "%",
+                "label": "Uptime"
+              },
+              {
+                "value": "2",
+                "suffix": " min",
+                "label": "Average setup"
+              },
+              {
+                "value": "12k",
+                "suffix": "+",
+                "label": "Active teams"
+              },
+              {
+                "value": "24",
+                "suffix": "/7",
+                "label": "Support"
+              }
+            ]
+          },
+          "animation": {
+            "preset": "counter",
+            "trigger": "on-scroll",
+            "duration": 1.4,
+            "stagger": 0.15
+          },
+          "id": "heroproductlau-b003"
+        }
+      ],
+      "id": "heroproductlau-b002"
+    }
+  ]
+}

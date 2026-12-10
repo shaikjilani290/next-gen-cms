@@ -1,0 +1,126 @@
+{
+  "id": "contact-locations",
+  "name": "Office locations",
+  "category": "contact",
+  "description": "Three location cards for companies with multiple offices.",
+  "tags": [
+    "contact",
+    "locations",
+    "offices"
+  ],
+  "blocks": [
+    {
+      "type": "section",
+      "version": 1,
+      "props": {
+        "container": "boxed",
+        "gap": "md",
+        "paddingY": "xl",
+        "background": "none",
+        "divider": false,
+        "columns": "auto",
+        "reverseOnMobile": false
+      },
+      "children": [
+        {
+          "type": "heading",
+          "version": 1,
+          "props": {
+            "text": "Our offices",
+            "level": 2,
+            "align": "center",
+            "size": "xl",
+            "tone": "default",
+            "weight": "bold",
+            "balance": false,
+            "gradient": false,
+            "underlineAccent": false
+          },
+          "id": "contactlocatio-b002"
+        },
+        {
+          "type": "columns",
+          "version": 1,
+          "props": {
+            "count": 3,
+            "ratio": "equal",
+            "gap": "lg",
+            "align": "top"
+          },
+          "children": [
+            {
+              "type": "contact-card",
+              "version": 1,
+              "props": {
+                "heading": "Berlin",
+                "lines": [
+                  {
+                    "icon": "map-pin",
+                    "label": "Address",
+                    "value": "12 Example Street"
+                  },
+                  {
+                    "icon": "mail",
+                    "label": "Email",
+                    "value": "berlin@example.com",
+                    "href": "mailto:berlin@example.com"
+                  }
+                ]
+              },
+              "id": "contactlocatio-b004"
+            },
+            {
+              "type": "contact-card",
+              "version": 1,
+              "props": {
+                "heading": "London",
+                "lines": [
+                  {
+                    "icon": "map-pin",
+                    "label": "Address",
+                    "value": "8 Sample Lane"
+                  },
+                  {
+                    "icon": "mail",
+                    "label": "Email",
+                    "value": "london@example.com",
+                    "href": "mailto:london@example.com"
+                  }
+                ]
+              },
+              "id": "contactlocatio-b005"
+            },
+            {
+              "type": "contact-card",
+              "version": 1,
+              "props": {
+                "heading": "New York",
+                "lines": [
+                  {
+                    "icon": "map-pin",
+                    "label": "Address",
+                    "value": "300 Demo Avenue"
+                  },
+                  {
+                    "icon": "mail",
+                    "label": "Email",
+                    "value": "nyc@example.com",
+                    "href": "mailto:nyc@example.com"
+                  }
+                ]
+              },
+              "id": "contactlocatio-b006"
+            }
+          ],
+          "animation": {
+            "preset": "stagger",
+            "trigger": "on-scroll",
+            "stagger": 0.1
+          },
+          "id": "contactlocatio-b003"
+        }
+      ],
+      "id": "contactlocatio-b001"
+    }
+  ]
+}

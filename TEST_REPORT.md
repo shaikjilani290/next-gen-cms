@@ -275,6 +275,35 @@ verify-aurora 14 + verify-components 21). `pnpm build` green; web build lists
 3. (Test-harness) verify-components "component draft saved" flaked once on a timing race; added
    explicit dirty-badge + button-state probes — deterministic since.
 
+### Section library (P1-B2 remainder)
+
+| Suite | Command | Checks | Result |
+|---|---|---|---|
+| Sections catalog | `node scripts/sections-check.mjs` (`pnpm sections:check`) | 22 | **SECTIONS OK** |
+
+Coverage: 31 catalog files pass strict offline validation (metadata shape, unique
+pattern-conforming block ids, STRICT `validatePageContent` against the live registry, zero
+external http(s) URLs, 17 animated sections, ≥6 categories); API list (metadata-only items +
+categories), detail (full block tree, blockCount matches), unknown id → 404
+SECTION_NOT_FOUND, unauthenticated → 401; end-to-end: section blocks embedded into a page
+draft with fresh ids (strict validation passes), published, public HTML renders the section
+copy.
+
+Browser pass: `~/.yourcms-dev/e2e/verify-sections.mjs` — **10/10**: Sections tab renders
+catalog + copy-semantics note; category filter narrows the list; preview modal opens and the
+iframe renders real footer content through the canonical renderer; row-click insert places the
+hero copy in the canvas; toast confirms copy semantics; save+publish → public page shows the
+inserted section; zero page errors. Screenshots `docs/screenshots/session-4/11..13`.
+
+Test-harness defect fixed during this pass: the modal visibility probe used `offsetParent`,
+which is null for `position: fixed` elements — matched by dialog content instead.
+
+Regression at checkpoint: 11 suites green — renderer 60, api 18, media 15, themes 11, public 17,
+e2e 30, documents 55, animation 36, agency-theme 39, components 54, sections 22 →
+**357 automated checks**; browser totals **111** (verify-ui 17 + verify-global-docs 24 +
+verify-animations 25 + verify-aurora 14 + verify-components 21 + verify-sections 10).
+`pnpm build` green; web typecheck clean.
+
 ## 7. How to re-run everything (session 4 state)
 
 ```bash
@@ -285,17 +314,18 @@ export PATH="$HOME/bin:$PATH"
 pnpm build
 (cd apps/api && node dist/main.js &)          # API :4100
 (cd apps/web && npx next start -p 3100 &)     # dashboard :3100
-# suites (335 checks)
+# suites (357 checks)
 node scripts/renderer-check.mjs && node scripts/api-check.mjs && node scripts/media-check.mjs && \
 node scripts/theme-check.mjs && node scripts/public-check.mjs && node scripts/e2e-flow.mjs && \
 node scripts/documents-check.mjs && node scripts/animation-check.mjs && \
-node scripts/agency-theme-check.mjs && node scripts/components-check.mjs
-# browser passes (need Chrome + puppeteer-core under ~/.yourcms-dev/e2e; 101 checks)
+node scripts/agency-theme-check.mjs && node scripts/components-check.mjs && node scripts/sections-check.mjs
+# browser passes (need Chrome + puppeteer-core under ~/.yourcms-dev/e2e; 111 checks)
 node ~/.yourcms-dev/e2e/verify-ui.mjs
 node ~/.yourcms-dev/e2e/verify-global-docs.mjs
 node ~/.yourcms-dev/e2e/verify-animations.mjs
 node ~/.yourcms-dev/e2e/verify-aurora.mjs
 node ~/.yourcms-dev/e2e/verify-components.mjs
+node ~/.yourcms-dev/e2e/verify-sections.mjs
 # shutdown (ownership-verified)
 ./scripts/stop-services.sh
 ```

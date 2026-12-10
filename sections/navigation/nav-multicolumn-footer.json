@@ -1,0 +1,73 @@
+{
+  "id": "nav-multicolumn-footer",
+  "name": "Multi-column footer",
+  "category": "navigation",
+  "description": "Dark footer with tagline, three link groups and copyright \u2014 the full treatment.",
+  "tags": [
+    "navigation",
+    "footer",
+    "columns"
+  ],
+  "blocks": [
+    {
+      "type": "footer",
+      "version": 1,
+      "props": {
+        "background": "dark",
+        "newsletter": false,
+        "copyright": "\u00a9 {year} Your Company. All rights reserved.",
+        "groups": [
+          {
+            "title": "Studio",
+            "links": [
+              {
+                "label": "About",
+                "href": "/about"
+              },
+              {
+                "label": "Work",
+                "href": "/services"
+              },
+              {
+                "label": "Careers",
+                "href": "/contact"
+              }
+            ]
+          },
+          {
+            "title": "Services",
+            "links": [
+              {
+                "label": "Strategy",
+                "href": "/services"
+              },
+              {
+                "label": "Design",
+                "href": "/services"
+              },
+              {
+                "label": "Motion",
+                "href": "/services"
+              }
+            ]
+          },
+          {
+            "title": "Connect",
+            "links": [
+              {
+                "label": "Contact",
+                "href": "/contact"
+              },
+              {
+                "label": "Newsletter",
+                "href": "/contact"
+              }
+            ]
+          }
+        ],
+        "tagline": "Design that moves."
+      },
+      "id": "navmulticolumn-b001"
+    }
+  ]
+}

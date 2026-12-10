@@ -1,0 +1,109 @@
+{
+  "id": "marketing-pricing",
+  "name": "Pricing table",
+  "category": "marketing",
+  "description": "Three-tier pricing with a highlighted plan \u2014 the standard SaaS conversion section.",
+  "tags": [
+    "marketing",
+    "pricing",
+    "saas"
+  ],
+  "blocks": [
+    {
+      "type": "section",
+      "version": 1,
+      "props": {
+        "container": "boxed",
+        "gap": "md",
+        "paddingY": "xl",
+        "background": "none",
+        "divider": false,
+        "columns": "auto",
+        "reverseOnMobile": false
+      },
+      "children": [
+        {
+          "type": "heading",
+          "version": 1,
+          "props": {
+            "text": "Simple, transparent pricing",
+            "level": 2,
+            "align": "center",
+            "size": "xl",
+            "tone": "default",
+            "weight": "bold",
+            "balance": false,
+            "gradient": false,
+            "underlineAccent": false
+          },
+          "id": "marketingprici-b002"
+        },
+        {
+          "type": "paragraph",
+          "version": 1,
+          "props": {
+            "text": "Start free. Upgrade when the team grows.",
+            "size": "md",
+            "align": "center",
+            "tone": "muted",
+            "lead": false,
+            "allowMarkdown": false
+          },
+          "id": "marketingprici-b003"
+        },
+        {
+          "type": "pricing-table",
+          "version": 1,
+          "props": {
+            "billingToggle": false,
+            "plans": [
+              {
+                "name": "Starter",
+                "price": "$0",
+                "period": "/month",
+                "features": [
+                  "1 website",
+                  "Community support",
+                  "Core blocks"
+                ],
+                "ctaLabel": "Start free",
+                "ctaHref": "/register",
+                "highlight": false
+              },
+              {
+                "name": "Growth",
+                "price": "$29",
+                "period": "/month",
+                "features": [
+                  "10 websites",
+                  "Custom domains",
+                  "Reusable components",
+                  "Email support"
+                ],
+                "ctaLabel": "Start trial",
+                "ctaHref": "/register",
+                "highlight": true
+              },
+              {
+                "name": "Scale",
+                "price": "$99",
+                "period": "/month",
+                "features": [
+                  "Unlimited sites",
+                  "Priority support",
+                  "Advanced SEO",
+                  "Team seats"
+                ],
+                "ctaLabel": "Contact sales",
+                "ctaHref": "/contact",
+                "highlight": false
+              }
+            ]
+          },
+          "id": "marketingprici-b004"
+        }
+      ],
+      "id": "marketingprici-b001"
+    }
+  ]
+}

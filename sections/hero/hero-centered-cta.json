@@ -1,0 +1,52 @@
+{
+  "id": "hero-centered-cta",
+  "name": "Centered hero with CTA",
+  "category": "hero",
+  "description": "Gradient hero with eyebrow, centered headline, supporting line, dual CTAs and a trust line. Headline uses a text-reveal on load.",
+  "tags": [
+    "hero",
+    "cta",
+    "gradient"
+  ],
+  "blocks": [
+    {
+      "type": "hero",
+      "version": 1,
+      "props": {
+        "eyebrow": "Creative studio",
+        "heading": {
+          "text": "Ideas worth talking about"
+        },
+        "subheading": [
+          {
+            "text": "We build brands and products that move people \u2014 strategy, identity and motion under one roof."
+          }
+        ],
+        "background": "gradient",
+        "height": "lg",
+        "align": "center",
+        "buttons": [
+          {
+            "label": "See our work",
+            "href": "/about",
+            "style": "primary"
+          },
+          {
+            "label": "Start a project",
+            "href": "/contact",
+            "style": "outline"
+          }
+        ],
+        "socialProof": "Trusted by 40+ ambitious teams",
+        "overlay": 0.2
+      },
+      "animation": {
+        "preset": "text-reveal",
+        "trigger": "on-load",
+        "duration": 0.9,
+        "stagger": 0.08
+      },
+      "id": "herocenteredct-b001"
+    }
+  ]
+}

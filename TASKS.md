@@ -56,7 +56,8 @@ Statuses: `COMPLETE` implemented and verified · `PARTIAL` implemented but incom
 |---|---|---|
 | 5.1 | Design tokens → CSS variables (`tokensToCss`); global styles editor UI | COMPLETE ✓ (session 3: `/sites/:id/styles` editor with all 7 token groups, per-token reset, import/export, live iframe preview, draft/publish isolation, revision history) |
 | 5.2 | Responsive style generation (tablet/mobile overrides + hideOn in inspector; renderer media queries) | PARTIAL (per-block overrides ✓; custom canvas widths not implemented) |
-| 5.3 | Reusable components (saved sections) | COMPLETE ✓ (session 4: components API + builder scope + Components tab + library page + linked/copy insertion + detach + usage tracking + revisions; ADR-020, REUSABLE_COMPONENTS.md; components-check 54/54 + browser 21/21. Section library catalog still open) |
+| 5.3 | Reusable components (saved sections) | COMPLETE ✓ (session 4: components API + builder scope + Components tab + library page + linked/copy insertion + detach + usage tracking + revisions — ADR-020, REUSABLE_COMPONENTS.md; components-check 54/54 + browser 21/21) |
+| 5.5 | Professional section library | COMPLETE ✓ (session 4: 31 media-free sections across 7 categories, 17 animated; boot-scan catalog with strict validation; GET /sections(+detail); builder Sections tab with copy-insertion + preview modal; SECTION_LIBRARY.md; sections-check 22/22 + browser 10/10) |
 | 5.4 | Dashboard UI (all listed screens) | PARTIAL (session 3 added header/footer builders + global styles; still missing layouts/menus/seo/publishing/team/billing screens) |
 
 ## Phase 6 — Animation Engine

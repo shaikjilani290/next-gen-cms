@@ -1,0 +1,185 @@
+{
+  "id": "about-mission-vision",
+  "name": "Mission & vision cards",
+  "category": "about",
+  "description": "Two-card mission/vision layout under a centered heading.",
+  "tags": [
+    "about",
+    "mission",
+    "vision",
+    "cards"
+  ],
+  "blocks": [
+    {
+      "type": "section",
+      "version": 1,
+      "props": {
+        "container": "boxed",
+        "gap": "md",
+        "paddingY": "xl",
+        "background": "none",
+        "divider": false,
+        "columns": "auto",
+        "reverseOnMobile": false
+      },
+      "children": [
+        {
+          "type": "heading",
+          "version": 1,
+          "props": {
+            "text": "Mission & vision",
+            "level": 2,
+            "align": "center",
+            "size": "xl",
+            "tone": "default",
+            "weight": "bold",
+            "balance": false,
+            "gradient": false,
+            "underlineAccent": false
+          },
+          "id": "aboutmissionvi-b002"
+        },
+        {
+          "type": "paragraph",
+          "version": 1,
+          "props": {
+            "text": "Where we are going and how we get there.",
+            "size": "md",
+            "align": "center",
+            "tone": "muted",
+            "lead": false,
+            "allowMarkdown": false
+          },
+          "id": "aboutmissionvi-b003"
+        },
+        {
+          "type": "columns",
+          "version": 1,
+          "props": {
+            "count": 2,
+            "ratio": "equal",
+            "gap": "lg",
+            "align": "top"
+          },
+          "children": [
+            {
+              "type": "card",
+              "version": 1,
+              "props": {
+                "padding": "lg",
+                "radius": "lg",
+                "shadow": "sm",
+                "border": true,
+                "background": "surface",
+                "align": "start"
+              },
+              "children": [
+                {
+                  "type": "badge",
+                  "version": 1,
+                  "props": {
+                    "text": "Mission",
+                    "tone": "primary",
+                    "dot": false
+                  },
+                  "id": "aboutmissionvi-b006"
+                },
+                {
+                  "type": "heading",
+                  "version": 1,
+                  "props": {
+                    "text": "Why we exist",
+                    "level": 3,
+                    "align": "left",
+                    "size": "md",
+                    "tone": "default",
+                    "weight": "semibold",
+                    "balance": false,
+                    "gradient": false,
+                    "underlineAccent": false
+                  },
+                  "id": "aboutmissionvi-b007"
+                },
+                {
+                  "type": "paragraph",
+                  "version": 1,
+                  "props": {
+                    "text": "To make ambitious brands impossible to ignore \u2014 through strategy, design and motion that work together.",
+                    "size": "sm",
+                    "align": "left",
+                    "tone": "muted",
+                    "lead": false,
+                    "allowMarkdown": false
+                  },
+                  "id": "aboutmissionvi-b008"
+                }
+              ],
+              "id": "aboutmissionvi-b005"
+            },
+            {
+              "type": "card",
+              "version": 1,
+              "props": {
+                "padding": "lg",
+                "radius": "lg",
+                "shadow": "sm",
+                "border": true,
+                "background": "surface",
+                "align": "start"
+              },
+              "children": [
+                {
+                  "type": "badge",
+                  "version": 1,
+                  "props": {
+                    "text": "Vision",
+                    "tone": "accent",
+                    "dot": false
+                  },
+                  "id": "aboutmissionvi-b010"
+                },
+                {
+                  "type": "heading",
+                  "version": 1,
+                  "props": {
+                    "text": "Where we are headed",
+                    "level": 3,
+                    "align": "left",
+                    "size": "md",
+                    "tone": "default",
+                    "weight": "semibold",
+                    "balance": false,
+                    "gradient": false,
+                    "underlineAccent": false
+                  },
+                  "id": "aboutmissionvi-b011"
+                },
+                {
+                  "type": "paragraph",
+                  "version": 1,
+                  "props": {
+                    "text": "A studio where craft and commerce meet: work that is beautiful, measurable and built to last.",
+                    "size": "sm",
+                    "align": "left",
+                    "tone": "muted",
+                    "lead": false,
+                    "allowMarkdown": false
+                  },
+                  "id": "aboutmissionvi-b012"
+                }
+              ],
+              "id": "aboutmissionvi-b009"
+            }
+          ],
+          "animation": {
+            "preset": "stagger",
+            "trigger": "on-scroll",
+            "stagger": 0.12
+          },
+          "id": "aboutmissionvi-b004"
+        }
+      ],
+      "id": "aboutmissionvi-b001"
+    }
+  ]
+}

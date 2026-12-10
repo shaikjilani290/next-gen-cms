@@ -1,0 +1,89 @@
+{
+  "id": "portfolio-project-grid",
+  "name": "Project grid",
+  "category": "portfolio",
+  "description": "Card grid of projects with category badges \u2014 the workhorse portfolio layout.",
+  "tags": [
+    "portfolio",
+    "grid",
+    "projects"
+  ],
+  "blocks": [
+    {
+      "type": "section",
+      "version": 1,
+      "props": {
+        "container": "boxed",
+        "gap": "md",
+        "paddingY": "xl",
+        "background": "none",
+        "divider": false,
+        "columns": "auto",
+        "reverseOnMobile": false
+      },
+      "children": [
+        {
+          "type": "heading",
+          "version": 1,
+          "props": {
+            "text": "Selected work",
+            "level": 2,
+            "align": "left",
+            "size": "xl",
+            "tone": "default",
+            "weight": "bold",
+            "balance": false,
+            "gradient": false,
+            "underlineAccent": false
+          },
+          "id": "portfolioproje-b002"
+        },
+        {
+          "type": "paragraph",
+          "version": 1,
+          "props": {
+            "text": "Identity systems, product launches and campaigns \u2014 each built to move people.",
+            "size": "md",
+            "align": "left",
+            "tone": "muted",
+            "lead": false,
+            "allowMarkdown": false
+          },
+          "id": "portfolioproje-b003"
+        },
+        {
+          "type": "feature-grid",
+          "version": 1,
+          "props": {
+            "columns": 3,
+            "style": "cards",
+            "features": [
+              {
+                "icon": "coffee",
+                "title": "Lumen Coffee",
+                "description": "Rebrand, packaging and a launch site that poured."
+              },
+              {
+                "icon": "wind",
+                "title": "Northwind",
+                "description": "A booking flow rebuilt around scroll-driven storytelling."
+              },
+              {
+                "icon": "sun",
+                "title": "Helio Festival",
+                "description": "Identity system and motion language for a sold-out run."
+              }
+            ]
+          },
+          "animation": {
+            "preset": "stagger",
+            "trigger": "on-scroll",
+            "stagger": 0.12
+          },
+          "id": "portfolioproje-b004"
+        }
+      ],
+      "id": "portfolioproje-b001"
+    }
+  ]
+}

@@ -1,0 +1,194 @@
+{
+  "id": "hero-split-content",
+  "name": "Split content hero",
+  "category": "hero",
+  "description": "Left-aligned gradient hero followed by two value-prop cards for a quick scan of what you do.",
+  "tags": [
+    "hero",
+    "split",
+    "cards"
+  ],
+  "blocks": [
+    {
+      "type": "hero",
+      "version": 1,
+      "props": {
+        "eyebrow": "Full-service agency",
+        "heading": {
+          "text": "Design that drives growth"
+        },
+        "subheading": [
+          {
+            "text": "Positioning, identity and digital experiences for companies that refuse to blend in."
+          }
+        ],
+        "background": "gradient",
+        "height": "md",
+        "align": "left",
+        "buttons": [
+          {
+            "label": "Work with us",
+            "href": "/contact",
+            "style": "primary"
+          }
+        ],
+        "socialProof": "",
+        "overlay": 0.2
+      },
+      "id": "herosplitconte-b001"
+    },
+    {
+      "type": "section",
+      "version": 1,
+      "props": {
+        "container": "boxed",
+        "gap": "md",
+        "paddingY": "xl",
+        "background": "muted",
+        "divider": false,
+        "columns": "auto",
+        "reverseOnMobile": false
+      },
+      "children": [
+        {
+          "type": "heading",
+          "version": 1,
+          "props": {
+            "text": "Why teams choose us",
+            "level": 2,
+            "align": "center",
+            "size": "lg",
+            "tone": "default",
+            "weight": "bold",
+            "balance": false,
+            "gradient": false,
+            "underlineAccent": false
+          },
+          "id": "herosplitconte-b003"
+        },
+        {
+          "type": "columns",
+          "version": 1,
+          "props": {
+            "count": 2,
+            "ratio": "equal",
+            "gap": "lg",
+            "align": "top"
+          },
+          "children": [
+            {
+              "type": "card",
+              "version": 1,
+              "props": {
+                "padding": "lg",
+                "radius": "lg",
+                "shadow": "sm",
+                "border": true,
+                "background": "surface",
+                "align": "start"
+              },
+              "children": [
+                {
+                  "type": "badge",
+                  "version": 1,
+                  "props": {
+                    "text": "Strategy",
+                    "tone": "primary",
+                    "dot": false
+                  },
+                  "id": "herosplitconte-b006"
+                },
+                {
+                  "type": "heading",
+                  "version": 1,
+                  "props": {
+                    "text": "Positioning first",
+                    "level": 3,
+                    "align": "left",
+                    "size": "md",
+                    "tone": "default",
+                    "weight": "semibold",
+                    "balance": false,
+                    "gradient": false,
+                    "underlineAccent": false
+                  },
+                  "id": "herosplitconte-b007"
+                },
+                {
+                  "type": "paragraph",
+                  "version": 1,
+                  "props": {
+                    "text": "We start with the message, not the moodboard \u2014 research and strategy anchor every design decision.",
+                    "size": "sm",
+                    "align": "left",
+                    "tone": "muted",
+                    "lead": false,
+                    "allowMarkdown": false
+                  },
+                  "id": "herosplitconte-b008"
+                }
+              ],
+              "id": "herosplitconte-b005"
+            },
+            {
+              "type": "card",
+              "version": 1,
+              "props": {
+                "padding": "lg",
+                "radius": "lg",
+                "shadow": "sm",
+                "border": true,
+                "background": "surface",
+                "align": "start"
+              },
+              "children": [
+                {
+                  "type": "badge",
+                  "version": 1,
+                  "props": {
+                    "text": "Craft",
+                    "tone": "accent",
+                    "dot": false
+                  },
+                  "id": "herosplitconte-b010"
+                },
+                {
+                  "type": "heading",
+                  "version": 1,
+                  "props": {
+                    "text": "Obsessive execution",
+                    "level": 3,
+                    "align": "left",
+                    "size": "md",
+                    "tone": "default",
+                    "weight": "semibold",
+                    "balance": false,
+                    "gradient": false,
+                    "underlineAccent": false
+                  },
+                  "id": "herosplitconte-b011"
+                },
+                {
+                  "type": "paragraph",
+                  "version": 1,
+                  "props": {
+                    "text": "Senior designers and engineers ship the details most teams cut corners on.",
+                    "size": "sm",
+                    "align": "left",
+                    "tone": "muted",
+                    "lead": false,
+                    "allowMarkdown": false
+                  },
+                  "id": "herosplitconte-b012"
+                }
+              ],
+              "id": "herosplitconte-b009"
+            }
+          ],
+          "id": "herosplitconte-b004"
+        }
+      ],
+      "id": "herosplitconte-b002"
+    }
+  ]
+}

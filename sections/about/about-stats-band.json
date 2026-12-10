@@ -1,0 +1,66 @@
+{
+  "id": "about-stats-band",
+  "name": "Stats band",
+  "category": "about",
+  "description": "Compact muted band with animated counters \u2014 drop it under any about or home section.",
+  "tags": [
+    "about",
+    "stats",
+    "numbers"
+  ],
+  "blocks": [
+    {
+      "type": "section",
+      "version": 1,
+      "props": {
+        "container": "boxed",
+        "gap": "md",
+        "paddingY": "lg",
+        "background": "muted",
+        "divider": false,
+        "columns": "auto",
+        "reverseOnMobile": false
+      },
+      "children": [
+        {
+          "type": "stats",
+          "version": 1,
+          "props": {
+            "columns": 4,
+            "animate": true,
+            "items": [
+              {
+                "value": "9",
+                "suffix": " yrs",
+                "label": "Combined craft"
+              },
+              {
+                "value": "120",
+                "suffix": "+",
+                "label": "Brands launched"
+              },
+              {
+                "value": "14",
+                "suffix": "",
+                "label": "Design awards"
+              },
+              {
+                "value": "40",
+                "suffix": "+",
+                "label": "Countries served"
+              }
+            ]
+          },
+          "animation": {
+            "preset": "counter",
+            "trigger": "on-scroll",
+            "duration": 1.4,
+            "stagger": 0.15
+          },
+          "id": "aboutstatsband-b002"
+        }
+      ],
+      "id": "aboutstatsband-b001"
+    }
+  ]
+}

@@ -227,6 +227,21 @@ export interface PublishedComponentEntry {
   publishedVersion: number;
 }
 
+/* ------------------------------------------------------ section library */
+
+export interface SectionSummary {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  tags: string[];
+  blockCount: number;
+}
+
+export interface SectionDetail extends SectionSummary {
+  blocks: any[];
+}
+
 export interface MediaFileItem {
   id: string;
   folderId?: string | null;

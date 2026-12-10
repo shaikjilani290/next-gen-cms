@@ -1,0 +1,38 @@
+{
+  "id": "nav-minimal-footer",
+  "name": "Minimal footer",
+  "category": "navigation",
+  "description": "One-line muted footer: single link group and copyright.",
+  "tags": [
+    "navigation",
+    "footer",
+    "minimal"
+  ],
+  "blocks": [
+    {
+      "type": "footer",
+      "version": 1,
+      "props": {
+        "background": "muted",
+        "newsletter": false,
+        "copyright": "\u00a9 {year} Your Company. All rights reserved.",
+        "groups": [
+          {
+            "title": "Company",
+            "links": [
+              {
+                "label": "About",
+                "href": "/about"
+              },
+              {
+                "label": "Contact",
+                "href": "/contact"
+              }
+            ]
+          }
+        ]
+      },
+      "id": "navminimalfoot-b001"
+    }
+  ]
+}

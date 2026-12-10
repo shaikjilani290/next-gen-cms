@@ -1,0 +1,92 @@
+{
+  "id": "marketing-cta-banner",
+  "name": "CTA banner",
+  "category": "marketing",
+  "description": "Gradient conversion band: headline, supporting line and a hovering primary CTA.",
+  "tags": [
+    "marketing",
+    "cta",
+    "banner"
+  ],
+  "blocks": [
+    {
+      "type": "section",
+      "version": 1,
+      "props": {
+        "container": "boxed",
+        "gap": "md",
+        "paddingY": "xl",
+        "background": "gradient",
+        "divider": false,
+        "columns": "auto",
+        "reverseOnMobile": false
+      },
+      "children": [
+        {
+          "type": "heading",
+          "version": 1,
+          "props": {
+            "text": "Let's make something unforgettable",
+            "level": 2,
+            "align": "center",
+            "size": "xl",
+            "tone": "default",
+            "weight": "bold",
+            "balance": false,
+            "gradient": false,
+            "underlineAccent": false
+          },
+          "id": "marketingctaba-b002"
+        },
+        {
+          "type": "paragraph",
+          "version": 1,
+          "props": {
+            "text": "Tell us where you want to go \u2014 we'll design the route.",
+            "size": "lg",
+            "align": "center",
+            "tone": "default",
+            "lead": false,
+            "allowMarkdown": false
+          },
+          "id": "marketingctaba-b003"
+        },
+        {
+          "type": "spacer",
+          "version": 1,
+          "props": {
+            "height": "1rem",
+            "showOnMobile": true
+          },
+          "id": "marketingctaba-b004"
+        },
+        {
+          "type": "cta-button",
+          "version": 1,
+          "props": {
+            "label": "Start a project",
+            "href": "/contact",
+            "variant": "primary",
+            "size": "lg",
+            "iconPosition": "right",
+            "fullWidth": false,
+            "newTab": false,
+            "align": "center"
+          },
+          "animation": {
+            "preset": "zoom-in",
+            "trigger": "on-hover",
+            "duration": 0.3
+          },
+          "id": "marketingctaba-b005"
+        }
+      ],
+      "animation": {
+        "preset": "slide-up",
+        "trigger": "on-scroll",
+        "distance": 40
+      },
+      "id": "marketingctaba-b001"
+    }
+  ]
+}

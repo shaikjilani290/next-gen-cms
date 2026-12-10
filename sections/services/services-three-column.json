@@ -1,0 +1,89 @@
+{
+  "id": "services-three-column",
+  "name": "Three-column services",
+  "category": "services",
+  "description": "Centered intro plus a three-card service grid that staggers in on scroll.",
+  "tags": [
+    "services",
+    "grid",
+    "cards"
+  ],
+  "blocks": [
+    {
+      "type": "section",
+      "version": 1,
+      "props": {
+        "container": "boxed",
+        "gap": "md",
+        "paddingY": "xl",
+        "background": "none",
+        "divider": false,
+        "columns": "auto",
+        "reverseOnMobile": false
+      },
+      "children": [
+        {
+          "type": "heading",
+          "version": 1,
+          "props": {
+            "text": "What we do",
+            "level": 2,
+            "align": "center",
+            "size": "xl",
+            "tone": "default",
+            "weight": "bold",
+            "balance": false,
+            "gradient": false,
+            "underlineAccent": false
+          },
+          "id": "servicesthreec-b002"
+        },
+        {
+          "type": "paragraph",
+          "version": 1,
+          "props": {
+            "text": "Three disciplines, one senior team \u2014 from positioning to the final frame.",
+            "size": "md",
+            "align": "center",
+            "tone": "muted",
+            "lead": false,
+            "allowMarkdown": false
+          },
+          "id": "servicesthreec-b003"
+        },
+        {
+          "type": "feature-grid",
+          "version": 1,
+          "props": {
+            "columns": 3,
+            "style": "cards",
+            "features": [
+              {
+                "icon": "compass",
+                "title": "Brand strategy",
+                "description": "Positioning, naming and messaging that cut through noise."
+              },
+              {
+                "icon": "brush",
+                "title": "Visual identity",
+                "description": "Design systems, art direction and typography with edge."
+              },
+              {
+                "icon": "play",
+                "title": "Motion & interaction",
+                "description": "Scroll-driven stories, micro-interactions and launch films."
+              }
+            ]
+          },
+          "animation": {
+            "preset": "stagger",
+            "trigger": "on-scroll",
+            "stagger": 0.15
+          },
+          "id": "servicesthreec-b004"
+        }
+      ],
+      "id": "servicesthreec-b001"
+    }
+  ]
+}

@@ -1,0 +1,225 @@
+{
+  "id": "portfolio-gallery-strip",
+  "name": "Gallery strip",
+  "category": "portfolio",
+  "description": "Three gradient placeholder cards standing in for imagery \u2014 swap in real project shots from the media library.",
+  "tags": [
+    "portfolio",
+    "gallery",
+    "strip"
+  ],
+  "blocks": [
+    {
+      "type": "section",
+      "version": 1,
+      "props": {
+        "container": "boxed",
+        "gap": "md",
+        "paddingY": "xl",
+        "background": "none",
+        "divider": false,
+        "columns": "auto",
+        "reverseOnMobile": false
+      },
+      "children": [
+        {
+          "type": "heading",
+          "version": 1,
+          "props": {
+            "text": "Recent projects",
+            "level": 2,
+            "align": "center",
+            "size": "xl",
+            "tone": "default",
+            "weight": "bold",
+            "balance": false,
+            "gradient": false,
+            "underlineAccent": false
+          },
+          "id": "portfoliogalle-b002"
+        },
+        {
+          "type": "columns",
+          "version": 1,
+          "props": {
+            "count": 3,
+            "ratio": "equal",
+            "gap": "lg",
+            "align": "top"
+          },
+          "children": [
+            {
+              "type": "card",
+              "version": 1,
+              "props": {
+                "padding": "lg",
+                "radius": "lg",
+                "shadow": "sm",
+                "border": true,
+                "background": "gradient",
+                "align": "center"
+              },
+              "children": [
+                {
+                  "type": "badge",
+                  "version": 1,
+                  "props": {
+                    "text": "Identity",
+                    "tone": "primary",
+                    "dot": false
+                  },
+                  "id": "portfoliogalle-b005"
+                },
+                {
+                  "type": "heading",
+                  "version": 1,
+                  "props": {
+                    "text": "Aurora Roasters",
+                    "level": 3,
+                    "align": "left",
+                    "size": "md",
+                    "tone": "default",
+                    "weight": "semibold",
+                    "balance": false,
+                    "gradient": false,
+                    "underlineAccent": false
+                  },
+                  "id": "portfoliogalle-b006"
+                },
+                {
+                  "type": "paragraph",
+                  "version": 1,
+                  "props": {
+                    "text": "Packaging + site",
+                    "size": "sm",
+                    "align": "left",
+                    "tone": "muted",
+                    "lead": false,
+                    "allowMarkdown": false
+                  },
+                  "id": "portfoliogalle-b007"
+                }
+              ],
+              "id": "portfoliogalle-b004"
+            },
+            {
+              "type": "card",
+              "version": 1,
+              "props": {
+                "padding": "lg",
+                "radius": "lg",
+                "shadow": "sm",
+                "border": true,
+                "background": "gradient",
+                "align": "center"
+              },
+              "children": [
+                {
+                  "type": "badge",
+                  "version": 1,
+                  "props": {
+                    "text": "Product",
+                    "tone": "accent",
+                    "dot": false
+                  },
+                  "id": "portfoliogalle-b009"
+                },
+                {
+                  "type": "heading",
+                  "version": 1,
+                  "props": {
+                    "text": "Northwind App",
+                    "level": 3,
+                    "align": "left",
+                    "size": "md",
+                    "tone": "default",
+                    "weight": "semibold",
+                    "balance": false,
+                    "gradient": false,
+                    "underlineAccent": false
+                  },
+                  "id": "portfoliogalle-b010"
+                },
+                {
+                  "type": "paragraph",
+                  "version": 1,
+                  "props": {
+                    "text": "Booking flow",
+                    "size": "sm",
+                    "align": "left",
+                    "tone": "muted",
+                    "lead": false,
+                    "allowMarkdown": false
+                  },
+                  "id": "portfoliogalle-b011"
+                }
+              ],
+              "id": "portfoliogalle-b008"
+            },
+            {
+              "type": "card",
+              "version": 1,
+              "props": {
+                "padding": "lg",
+                "radius": "lg",
+                "shadow": "sm",
+                "border": true,
+                "background": "gradient",
+                "align": "center"
+              },
+              "children": [
+                {
+                  "type": "badge",
+                  "version": 1,
+                  "props": {
+                    "text": "Campaign",
+                    "tone": "warning",
+                    "dot": false
+                  },
+                  "id": "portfoliogalle-b013"
+                },
+                {
+                  "type": "heading",
+                  "version": 1,
+                  "props": {
+                    "text": "Helio Festival",
+                    "level": 3,
+                    "align": "left",
+                    "size": "md",
+                    "tone": "default",
+                    "weight": "semibold",
+                    "balance": false,
+                    "gradient": false,
+                    "underlineAccent": false
+                  },
+                  "id": "portfoliogalle-b014"
+                },
+                {
+                  "type": "paragraph",
+                  "version": 1,
+                  "props": {
+                    "text": "Motion system",
+                    "size": "sm",
+                    "align": "left",
+                    "tone": "muted",
+                    "lead": false,
+                    "allowMarkdown": false
+                  },
+                  "id": "portfoliogalle-b015"
+                }
+              ],
+              "id": "portfoliogalle-b012"
+            }
+          ],
+          "animation": {
+            "preset": "stagger",
+            "trigger": "on-scroll",
+            "stagger": 0.12
+          },
+          "id": "portfoliogalle-b003"
+        }
+      ],
+      "id": "portfoliogalle-b001"
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "id": "contact-form-split",
+  "name": "Contact form split",
+  "category": "contact",
+  "description": "Form on the left, direct contact details on the right \u2014 the classic contact layout.",
+  "tags": [
+    "contact",
+    "form",
+    "split"
+  ],
+  "blocks": [
+    {
+      "type": "section",
+      "version": 1,
+      "props": {
+        "container": "narrow",
+        "gap": "md",
+        "paddingY": "xl",
+        "background": "none",
+        "divider": false,
+        "columns": "auto",
+        "reverseOnMobile": false
+      },
+      "children": [
+        {
+          "type": "heading",
+          "version": 1,
+          "props": {
+            "text": "Start a project",
+            "level": 1,
+            "align": "left",
+            "size": "xl",
+            "tone": "default",
+            "weight": "bold",
+            "balance": false,
+            "gradient": false,
+            "underlineAccent": false
+          },
+          "id": "contactformspl-b002"
+        },
+        {
+          "type": "paragraph",
+          "version": 1,
+          "props": {
+            "text": "Tell us about your goals and timeline.",
+            "size": "md",
+            "align": "left",
+            "tone": "muted",
+            "lead": false,
+            "allowMarkdown": false
+          },
+          "id": "contactformspl-b003"
+        },
+        {
+          "type": "columns",
+          "version": 1,
+          "props": {
+            "count": 2,
+            "ratio": "wide-left",
+            "gap": "xl",
+            "align": "top"
+          },
+          "children": [
+            {
+              "type": "form",
+              "version": 1,
+              "props": {
+                "formId": "",
+                "layout": "stacked",
+                "showLabels": true,
+                "submitLabel": "Send message",
+                "successMessage": "Thanks \u2014 we will be in touch soon."
+              },
+              "id": "contactformspl-b005"
+            },
+            {
+              "type": "contact-card",
+              "version": 1,
+              "props": {
+                "heading": "Prefer email?",
+                "lines": [
+                  {
+                    "icon": "mail",
+                    "label": "Direct",
+                    "value": "hello@example.com",
+                    "href": "mailto:hello@example.com"
+                  },
+                  {
+                    "icon": "message-square",
+                    "label": "Response time",
+                    "value": "Within 1 business day"
+                  }
+                ]
+              },
+              "id": "contactformspl-b006"
+            }
+          ],
+          "animation": {
+            "preset": "stagger",
+            "trigger": "on-scroll",
+            "stagger": 0.12
+          },
+          "id": "contactformspl-b004"
+        }
+      ],
+      "id": "contactformspl-b001"
+    }
+  ]
+}

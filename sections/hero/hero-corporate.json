@@ -1,0 +1,41 @@
+{
+  "id": "hero-corporate",
+  "name": "Corporate hero",
+  "category": "hero",
+  "description": "Restrained neutral hero for corporate sites: headline, supporting copy and a single call to action.",
+  "tags": [
+    "hero",
+    "corporate",
+    "business"
+  ],
+  "blocks": [
+    {
+      "type": "hero",
+      "version": 1,
+      "props": {
+        "eyebrow": "",
+        "heading": {
+          "text": "Confidence, engineered"
+        },
+        "subheading": [
+          {
+            "text": "Infrastructure and consulting for enterprises that cannot afford downtime \u2014 audited, observable and supported around the clock."
+          }
+        ],
+        "background": "none",
+        "height": "md",
+        "align": "left",
+        "buttons": [
+          {
+            "label": "Talk to sales",
+            "href": "/contact",
+            "style": "primary"
+          }
+        ],
+        "socialProof": "ISO 27001 \u00b7 SOC 2 Type II",
+        "overlay": 0.2
+      },
+      "id": "herocorporate-b001"
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "id": "marketing-newsletter",
+  "name": "Newsletter signup",
+  "category": "marketing",
+  "description": "Inverted primary band with a stacked newsletter form and consent line.",
+  "tags": [
+    "marketing",
+    "newsletter",
+    "email"
+  ],
+  "blocks": [
+    {
+      "type": "section",
+      "version": 1,
+      "props": {
+        "container": "boxed",
+        "gap": "md",
+        "paddingY": "xl",
+        "background": "primary",
+        "divider": false,
+        "columns": "auto",
+        "reverseOnMobile": false
+      },
+      "children": [
+        {
+          "type": "heading",
+          "version": 1,
+          "props": {
+            "text": "Stay in the loop",
+            "level": 2,
+            "align": "center",
+            "size": "xl",
+            "tone": "inverted",
+            "weight": "bold",
+            "balance": false,
+            "gradient": false,
+            "underlineAccent": false
+          },
+          "id": "marketingnewsl-b002"
+        },
+        {
+          "type": "paragraph",
+          "version": 1,
+          "props": {
+            "text": "Product updates and design notes. No spam \u2014 unsubscribe anytime.",
+            "size": "md",
+            "align": "center",
+            "tone": "inverted",
+            "lead": false,
+            "allowMarkdown": false
+          },
+          "id": "marketingnewsl-b003"
+        },
+        {
+          "type": "spacer",
+          "version": 1,
+          "props": {
+            "height": "1rem",
+            "showOnMobile": true
+          },
+          "id": "marketingnewsl-b004"
+        },
+        {
+          "type": "newsletter",
+          "version": 1,
+          "props": {
+            "heading": "Stay in the loop",
+            "description": "Product updates and design notes. No spam.",
+            "buttonLabel": "Subscribe",
+            "placeholder": "you@company.com",
+            "consentLabel": "I agree to receive product updates.",
+            "layout": "stacked"
+          },
+          "id": "marketingnewsl-b005"
+        }
+      ],
+      "id": "marketingnewsl-b001"
+    }
+  ]
+}

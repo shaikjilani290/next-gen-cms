@@ -1,0 +1,76 @@
+{
+  "id": "marketing-faq",
+  "name": "FAQ section",
+  "category": "marketing",
+  "description": "Accordion FAQ for objection handling \u2014 narrow column, five questions.",
+  "tags": [
+    "marketing",
+    "faq",
+    "accordion"
+  ],
+  "blocks": [
+    {
+      "type": "section",
+      "version": 1,
+      "props": {
+        "container": "narrow",
+        "gap": "md",
+        "paddingY": "xl",
+        "background": "none",
+        "divider": false,
+        "columns": "auto",
+        "reverseOnMobile": false
+      },
+      "children": [
+        {
+          "type": "heading",
+          "version": 1,
+          "props": {
+            "text": "Frequently asked questions",
+            "level": 2,
+            "align": "center",
+            "size": "xl",
+            "tone": "default",
+            "weight": "bold",
+            "balance": false,
+            "gradient": false,
+            "underlineAccent": false
+          },
+          "id": "marketingfaq-b002"
+        },
+        {
+          "type": "faq",
+          "version": 1,
+          "props": {
+            "openFirst": true,
+            "layout": "single",
+            "items": [
+              {
+                "question": "How quickly can you start?",
+                "answer": "Most engagements kick off within two weeks of the kickoff call."
+              },
+              {
+                "question": "Do you work with in-house teams?",
+                "answer": "Yes \u2014 we embed alongside your team or run fully managed sprints."
+              },
+              {
+                "question": "What does a typical project cost?",
+                "answer": "Retainers and fixed-scope projects both available; proposals are scoped after discovery."
+              },
+              {
+                "question": "Do you do ongoing maintenance?",
+                "answer": "We offer care plans for design systems, motion and campaign assets."
+              },
+              {
+                "question": "Can you collaborate with our developers?",
+                "answer": "Always \u2014 handoff includes tokens, specs and motion documentation."
+              }
+            ]
+          },
+          "id": "marketingfaq-b003"
+        }
+      ],
+      "id": "marketingfaq-b001"
+    }
+  ]
+}
