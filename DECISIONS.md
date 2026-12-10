@@ -234,3 +234,58 @@ renderer output). Adding a preset = one table entry in the runtime + one enum va
 shared-types/validation + inspector option — never user code. Remaining Phase 4 gaps (pinned /
 horizontal-scroll sections, animation timeline UI, pause/reset controls, the animated showcase
 theme) are tracked in KNOWN_ISSUES/CONTINUATION_PROMPT.
+
+## ADR-020 — Reusable components: follow-latest-published linking with safe fallbacks
+
+**Context.** Pages needed reusable block trees ("components") with two insertion modes
+(independent copy vs linked reference), publication semantics that never leak draft data
+publicly, cycle safety, usage tracking, and an editing experience that reuses the existing
+builder rather than a second editor.
+
+**Decision.**
+
+- **Storage**: `reusable_components` extended (migration 1700000002000) with the ADR-018
+  pattern — `draft` content in `blocks`, `publishedBlocks` snapshot, `draftVersion` /
+  `publishedVersion` counters, `status` (draft|published|archived), category/tags — plus a
+  bounded `reusable_component_revisions` table (newest 100 per component; snapshots on
+  create/update/publish/restore).
+- **Linking**: a new canonical block `component-ref` (38th registry block; palette metadata,
+  strict schema `{componentId}`). Linked instances resolve at RENDER time, never store time.
+- **Version semantics — follow-latest-published**: a linked instance always renders the
+  component's current PUBLISHED content. Component draft edits are invisible publicly;
+  publishing the component updates every linked instance on the next request. Version pinning
+  was deliberately NOT implemented in v1 (revisions + restore cover rollback; pinning can be
+  added via `componentVersion` prop later without migration).
+- **Preview semantics — draft WYSIWYG**: tokened page previews (`renderPreview`) hydrate refs
+  from component DRAFTS when present (published fallback), so authors see in-progress component
+  work in context. Public output NEVER resolves drafts.
+- **Safe fallbacks**: unresolved refs (missing, archived, cyclic, depth > 6) are DROPPED from
+  public output and KEPT in the builder canvas/preview, where the registry renderer emits an
+  actionable warning box. Page/component publish validates refs exist and are not archived
+  (400 COMPONENT_REF_UNKNOWN / COMPONENT_REF_ARCHIVED); saves validate ref existence + reject
+  cycles via graph DFS.
+- **Hydration**: `ComponentsService.hydrate()` expands refs recursively with a visited-set and
+  depth cap, assigning deterministic per-instance ids (`c<seq>-<sanitized>`) so two instances
+  of one component never collide in the DOM; resolved `publishedVersion`s feed the page ETag
+  (component publish invalidates cached pages — verified 304/invalidation in components-check).
+  The builder canvas mirrors this client-side (`lib/editor/hydrate.ts`) using
+  `GET /components/published-map`, with id→ref maps so clicks, hover, outlines, drop targets
+  and the drag handle all operate on the underlying reference block.
+- **Detach**: replaces a ref in place with a re-id'd copy of published (or draft) content —
+  instant independence; usage tracking then stops counting it.
+- **Usage & deletion**: usage is computed by scanning page drafts, active publications,
+  header/footer documents (draft+published) and nested component refs. DELETE is refused with
+  409 COMPONENT_IN_USE + the usage list while referenced; ARCHIVE is the safe retire path.
+- **Permissions**: components reuse the page permission family — read `page:read`, create/
+  update/archive/delete `page:write`, publish `page:publish` (editor role gets drafts, not
+  publishing — verified 403 in components-check). No new permission slugs, no RBAC migration.
+- **UI**: one editing system — the existing builder gained a `component` scope
+  (`/builder/component/[componentId]`); the left panel gained a Components tab (Linked/Copy
+  insert modes, previews); the inspector gained a Linked-component panel (Detach / Edit) and a
+  "Save as comp." action for any selected block; a library page manages status, usage,
+  publish/archive/delete.
+
+**Consequences.** Public sites can never render unpublished component data; component edits
+propagate to linked instances only on publish (documented + tested); independent copies are
+fully decoupled (tested: component v3 publish left the detached instance at v1). Nested
+component-in-component refs are supported with cycle/depth guards.

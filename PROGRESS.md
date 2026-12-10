@@ -427,3 +427,55 @@ P1-B2: reusable components + section library (`reusable_components` table exists
 - All four browser passes re-run green: verify-ui 17, verify-global-docs 24, verify-animations
   25, verify-aurora 14 → **80 checks**.
 - Baseline confirmed identical to the session-3 handoff. Beginning P1-B2 (reusable components).
+
+### P1-B2 — Reusable component system (ADR-020) — COMPLETE & VERIFIED
+
+**Backend** (commit 0de82ba):
+- Migration `1700000002000-ReusableComponents`: `reusable_components` gains category/tags/
+  status/publishedBlocks/draftVersion/publishedVersion/publishedAt/updatedByUserId; new
+  `reusable_component_revisions` table (bounded 100/component).
+- Entities `ReusableComponent` (extended) + `ReusableComponentRevision`.
+- **38th canonical block `component-ref`** (block-registry `dynamic.ts` + renderer warning-box
+  fallback; palette parity check green).
+- `apps/api/src/components/`: service (strict validation via validatePageContent, ref-existence,
+  graph-DFS cycle rejection, optimistic locking, publish with dependency validation, archive
+  lifecycle, usage scan over page drafts/active publications/header+footer docs/nested refs,
+  delete guard 409 COMPONENT_IN_USE, revisions + restore, published-map, cycle-safe recursive
+  hydration with deterministic per-instance ids) + controller (12 routes) + module (wired into
+  app/pages/themes/public-site/documents modules).
+- `PublicRenderService`: renderPage hydrates body + slots (published mode, unresolved refs
+  dropped); renderPreview hydrates in draft mode (WYSIWYG); page ETag now includes max resolved
+  component publishedVersion → component publishes invalidate caches (304 verified).
+- `PagesService.publish` + `DocumentsService.publish` (header/footer): ref validation
+  (unknown/archived → 400 COMPONENT_REF_UNKNOWN / COMPONENT_REF_ARCHIVED).
+- DTO pitfall hit + fixed AGAIN during development (array-typed `unknown[]` DTO props corrupt
+  under enableImplicitConversion) — fixed with `unknown` + `@IsArray()` per ADR-018, now with an
+  in-code comment on the components DTOs.
+- `scripts/components-check.mjs` (`pnpm components:check`): **54/54** — full acceptance workflow.
+
+**Frontend** (commit 32e8e87):
+- `lib/types.ts`: Component* types + BuilderScope component kind; `lib/editor/hydrate.ts`:
+  client hydration mirror with idToRef/refToFirst maps; store: componentMap + insertRef /
+  insertCopy / detachRef.
+- Builder: component scope (load/save/publish/preview/conflict/revisions branches +
+  published-map refresh), canvas renders hydrated blocks with ref-aware click/hover/outline/
+  drop/drag-handle resolution + component-name labels, toolbar component badges + exit route,
+  inspector Linked-component panel (Detach/Edit/warning) + Save-as-component modal, left panel
+  Components tab (search, Linked/Copy modes, insert at selection, preview modal, edit nav).
+- `component-preview-modal.tsx` (shared iframe preview: canonical renderer + tokens + media
+  + device toggle); routes `/builder/component/[componentId]` + `/components` library page
+  (grid/list, filters, create→builder, publish, archive, delete with usage-aware toast);
+  shell nav + ⌘K entries.
+- `verify-components.mjs` browser pass: **21/21** — screenshots `docs/screenshots/session-4/01..10`.
+- Web typecheck + `next build` green (13 routes).
+
+**Regression after components**: 10 suites green — renderer 60, api 18, media 15, themes 11,
+public 17, e2e 30, documents 55, animation 36, agency-theme 39, components 54 → **335 automated
+checks**; browser totals **101** (80 prior + 21 new).
+
+**Docs**: ADR-020 + REUSABLE_COMPONENTS.md (module doc) + TASKS/KNOWN_ISSUES/TEST_REPORT/
+ARCHITECTURE updates.
+
+### Next task
+P1-B2 remainder: professional section library (platform-catalog pre-designed sections +
+builder Sections tab), then forms (P1-C1). See CONTINUATION_PROMPT.md.

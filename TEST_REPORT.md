@@ -210,24 +210,92 @@ Builds: `pnpm build` green; `apps/web` `next build` lists `/sites/[siteId]/build
    checks in animation-check: "invalid preset rejected 400" + "content intact after rejected save
    (4 blocks)" + "rejected save did not bump version".
 
-## 7. How to re-run everything (session 3 state)
+## 8. Session 4 additions (2026-12-10) — reusable component system (P1-B2 / ADR-020)
+
+### New automated suite
+
+| Suite | Command | Checks | Result |
+|---|---|---|---|
+| Reusable components | `node scripts/components-check.mjs` (`pnpm components:check`) | 54 | **COMPONENTS OK** |
+
+Coverage: palette exposes `component-ref` (38 blocks); component create/list/publish/
+published-map/revisions; unknown block type + schema-invalid props → 400 INVALID_CONTENT;
+unknown component ref → 400 COMPONENT_REF_UNKNOWN; cycle A→B→A → 400 COMPONENT_CYCLE; page
+with draft-only ref publishes but public output never leaks draft content (isolation) and drops
+unresolved refs; component publish → public follows latest (documented semantics); draft edit →
+public unchanged → tokened preview shows draft (WYSIWYG, noindex) → publish updates public;
+stale write → 409 VERSION_CONFLICT; revision history (create/update/publish kinds, content
+omitted in list) + restore into draft + republish; usage lists referencing pages (draft +
+published scopes); delete blocked 409 COMPONENT_IN_USE while used; detach (expand published
+content with fresh ids) → page independent of later component v3 publish; usage stops counting
+the detached page; double reference renders unique DOM ids (no duplicates) + content twice;
+component publish changes the page ETag; conditional GET → 304; archive lifecycle (resolves →
+archived → falls back safely → unarchive → republish works); page publish rejects archived refs
+(400 COMPONENT_REF_ARCHIVED); cross-tenant component read/list → 404; editor publish → 403
+(page:publish enforced); unused component delete → 200.
+
+### Browser pass (session 4)
+
+Script: `~/.yourcms-dev/e2e/verify-components.mjs`; screenshots
+`docs/screenshots/session-4/01..10`.
+
+| Step | Result |
+|---|---|
+| Library page renders; sidebar Components nav entry | PASS ×2 |
+| Create via modal → lands in component builder with seed heading | PASS |
+| Edit heading via inspector → dirty badge → Save → "Saved" | PASS ×3 (incl. probes) |
+| Publish component → "Published" badge | PASS |
+| Homepage builder: select hero → "Save as comp." → toast | PASS |
+| Components tab lists both components | PASS |
+| Linked insert hydrates published content in canvas (marker visible) | PASS |
+| Instance click → Linked component panel (name + Detach + Edit) | PASS ×2 |
+| Page publish → public site shows component content (no warning box) | PASS ×2 |
+| Detach → content stays visible, panel clears | PASS ×2 |
+| Copy insert → second independent instance (2 occurrences) | PASS |
+| Draft detach+copy saved → public unchanged (isolation, 1 occurrence) | PASS |
+| Zero page errors | PASS |
+
+**COMPONENTS UI OK (21/21).**
+
+Regression at checkpoint: 10 suites green — renderer 60, api 18, media 15, themes 11, public 17,
+e2e 30, documents 55, animation 36, agency-theme 39, components 54 → **335 automated checks**;
+browser totals **101** (verify-ui 17 + verify-global-docs 24 + verify-animations 25 +
+verify-aurora 14 + verify-components 21). `pnpm build` green; web build lists
+`/sites/[siteId]/builder/component/[componentId]` + `/sites/[siteId]/components`.
+
+### Defects found & fixed during the increment
+1. **ValidationPipe array-DTO corruption (recurrence of the ADR-018 pitfall)**: first component
+   smoke test returned 400 INVALID_CONTENT ("Expected object, received array") — `blocks?:
+   unknown[]` DTO props emit Array design-type metadata and get corrupted by
+   `enableImplicitConversion`. Fixed with `unknown` + `@IsArray()` + service-layer validation,
+   with an in-code comment so the next DTO author sees the trap.
+2. Server `hydrate()` short-circuit only scanned TOP-LEVEL refs — nested refs (inside sections/
+   columns) would have skipped hydration. Fixed with a deep `containsRef` scan before the
+   component query.
+3. (Test-harness) verify-components "component draft saved" flaked once on a timing race; added
+   explicit dirty-badge + button-state probes — deterministic since.
+
+## 7. How to re-run everything (session 4 state)
 
 ```bash
 export PATH="$HOME/bin:$PATH"
 # services (if not running — they do not survive a machine reboot)
-~/.yourcms-dev/mysql-8.0.31-macos12-x86_64/bin/mysqld --defaults-file=~/.yourcms-dev/my.cnf &
-~/.yourcms-dev/redis-7.2.7/src/redis-server --port 6379 --bind 127.0.0.1 --save '' --appendonly no &
-# build + boot
+./scripts/dev-services.sh            # or: --build for a full rebuild first
+# build + boot (if services already up)
 pnpm build
 (cd apps/api && node dist/main.js &)          # API :4100
 (cd apps/web && npx next start -p 3100 &)     # dashboard :3100
-# suites (281 checks)
+# suites (335 checks)
 node scripts/renderer-check.mjs && node scripts/api-check.mjs && node scripts/media-check.mjs && \
 node scripts/theme-check.mjs && node scripts/public-check.mjs && node scripts/e2e-flow.mjs && \
-node scripts/documents-check.mjs && node scripts/animation-check.mjs && node scripts/agency-theme-check.mjs
-# browser passes (need Chrome + puppeteer-core under ~/.yourcms-dev/e2e; 80 checks)
+node scripts/documents-check.mjs && node scripts/animation-check.mjs && \
+node scripts/agency-theme-check.mjs && node scripts/components-check.mjs
+# browser passes (need Chrome + puppeteer-core under ~/.yourcms-dev/e2e; 101 checks)
 node ~/.yourcms-dev/e2e/verify-ui.mjs
 node ~/.yourcms-dev/e2e/verify-global-docs.mjs
 node ~/.yourcms-dev/e2e/verify-animations.mjs
 node ~/.yourcms-dev/e2e/verify-aurora.mjs
+node ~/.yourcms-dev/e2e/verify-components.mjs
+# shutdown (ownership-verified)
+./scripts/stop-services.sh
 ```

@@ -30,14 +30,15 @@ flowchart LR
 
 ```
 apps/
-  api/            NestJS 11 + TypeORM (MySQL). Modules: auth, blocks, common, database,
-                  documents, entities, health, mail, media, pages, platform, public-site,
-                  sites, storage, tenants, themes
+  api/            NestJS 11 + TypeORM (MySQL). Modules: auth, blocks, common, components,
+                  database, documents, entities, health, mail, media, pages, platform,
+                  public-site, sites, storage, tenants, themes
   web/            Next.js 15 App Router + React 19 + Tailwind v4 + Zustand (dashboard + builder)
 packages/         (pnpm workspace; turborepo build order enforced by scripts/build.mjs)
   shared-types/     canonical JSON content model (ContentBlock, PageContent, AnimationConfig, …)
   validation/       zod pipelines: page content, block props, styles, animations, links, limits
-  block-registry/   the ONE canonical block registry (37 blocks: schemas, defaults, palette metadata)
+  block-registry/   the ONE canonical block registry (38 blocks: schemas, defaults, palette
+                    metadata — incl. `component-ref`, the linked reusable-component instance)
   renderer/         JSON → semantic HTML (no React). Block renderers inline their own <style>.
   design-tokens/    token sets, palettes, tokensToCss()
   theme-engine/     theme manifest schema, loader, install planner, starter-content generator
@@ -105,8 +106,9 @@ Grouped by domain (exact names from `information_schema`):
 - **Shared documents (ADR-018)**: site_documents (draft/published pairs + version counters),
   site_document_revisions (bounded history), global_styles (legacy token mirror)
 - **Themes**: themes, theme_versions, theme_templates, theme_page_definitions, site_themes
-- **Blocks/navigation/components**: reusable_components (table only — API pending), menus,
-  menu_items (tables only — API pending)
+- **Blocks/navigation/components**: reusable_components + reusable_component_revisions (full
+  ADR-020 versioning: draft/published pairs, version counters, status, bounded revisions,
+  usage tracking), menus, menu_items (tables only — API pending)
 - **Media**: media_files, media_folders
 - **Structured content (tables only — API pending, KI-5)**: collections, collection_fields,
   collection_entries, forms, form_fields, form_submissions
@@ -120,7 +122,7 @@ global `TimestampSubscriber`; the only migration so far is `InitialSchema` + `Si
 
 ## 5. Content & block system (the frozen core)
 
-- **One canonical registry** (`packages/block-registry`, 37 blocks). The dashboard never bundles
+- **One canonical registry** (`packages/block-registry`, 38 blocks). The dashboard never bundles
   it: the builder consumes `GET /api/v1/blocks/palette` (plain JSON: metadata, prop-control
   fields, defaults) — ADR-017.
 - **Page content** = `{schemaVersion, pageId, settings, blocks[]}` (shared-types). Blocks carry
@@ -136,8 +138,9 @@ global `TimestampSubscriber`; the only migration so far is `InitialSchema` + `Si
 
 ## 6. Visual builder (apps/web)
 
-- **Scopes** (`BuilderScope`): page documents (`/sites/:id/builder/[pageId]`) and shared
-  documents (`/builder/header`, `/builder/footer`) — one editing system, no parallel editors.
+- **Scopes** (`BuilderScope`): page documents (`/sites/:id/builder/[pageId]`), shared documents
+  (`/builder/header`, `/builder/footer`) and reusable components (`/builder/component/[cid]`) —
+  one editing system, no parallel editors.
 - **Canvas**: same-origin `<iframe>` whose document = BASE_CSS + site tokens + `renderBlocks()`
   output; editor affordances (hover/selection outlines, breadcrumb label, drag handle, drop
   indicators, empty-container hints) live in a separate overlay layer, never in page JSON.
