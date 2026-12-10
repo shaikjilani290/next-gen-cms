@@ -216,7 +216,89 @@ Rebuilt the missing `storage` module from its consumers:
   missing in the Windows->macOS migration. Added `!apps/api/src/storage/` negation; runtime
   `apps/api/storage/` remains ignored. Verified with `git check-ignore`.
 
+---
+
+## Session 3 — 2026-12-10 (global document publication isolation; header/footer builders; global styles editor; sitemap)
+
+### Phase 0 — baseline re-verified + checkpoint
+- All services re-checked; the six session-2 suites re-run green (151 automated checks).
+- Git checkpoint committed (81 files) before any session-3 changes.
+
+### Phase 1 (P1-A) — versioned shared documents with draft/publish isolation (ADR-018)
+**Backend:**
+- New tables via migration `1700000001000-SiteDocuments.ts`:
+  - `site_documents` (siteId, kind=header|footer|styles, draft, published, draftVersion,
+    publishedVersion, publishedAt) — unique per (site, kind).
+  - `site_document_revisions` (bounded 100 per site+kind; changeKind autosave|publish|restore|theme).
+  - Backfill: every existing `site_themes.headerOverride/footerOverride` and `global_styles.tokens`
+    row became BOTH draft and published — pre-existing live sites render exactly as before.
+- `apps/api/src/documents/`: `SiteDocumentsService` (ensure/saveDraft/publish/listRevisions/
+  getRevision/restoreRevision/publishedBlocks/publishedTokens/publishedVersions/applyThemeDefaults),
+  `SiteDocumentsController` (`GET|PUT /sites/:siteId/documents/:kind`, `POST .../publish`,
+  revisions endpoints), `DocumentsModule` (wired into app + themes + public-site modules).
+  Drafts are validated before save: header/footer blocks run through the canonical
+  `validatePageContent` pipeline (400 INVALID_CONTENT/INVALID_DOCUMENT); styles run through
+  `designTokenSetSchema` (400 INVALID_TOKENS). Optimistic locking via `expectedVersion` (409).
+- `ThemesService`: `updateSlots`/`resetSlots` now write DRAFTS only; new `publishSlots`;
+  `readStyles` returns draft + published + versions + `hasUnpublishedChanges`; `updateStyles`
+  merges onto the draft; new `publishStyles`; theme install/activation applies defaults to BOTH
+  sides (`applyThemeDefaults`/`ensure`) so fresh installs are publicly coherent; `GET /theme`
+  keeps legacy `headerOverride/footerOverride` fields but they now mirror the drafts, plus
+  `headerPublished/footerPublished/hasUnpublishedChanges`.
+- `PublicRenderService`: `headerFooter()` and `tokensCss()` resolve ONLY published documents
+  (legacy columns kept as defensive fallback); ETag is now STABLE — sha1 of
+  page.id + publicationVersion + published doc versions — so conditional requests get real 304s
+  and any publish invalidates caches (draft autosaves no longer churn the ETag).
+- **Sitemap fixed (KI-1)**: `sitemapTxt()` + `GET /sitemap.xml` (host-resolved) and
+  `GET /s/:slug/sitemap.xml` (dev path) — published, indexable routes only; drafts, noindex pages
+  and preview routes excluded; XML-escaped; site-scoped.
+
+**Bugs found & fixed while verifying:**
+- `class-transformer` + the global `ValidationPipe({transform, enableImplicitConversion})`
+  CORRUPTS array-typed DTO properties: `design:type` Array metadata makes object elements become
+  `[]` (`[navbar]` → `[[]]`). Matrix-tested; only `UpdateSlotsDto.header/footer` was affected.
+  Fix: type them `unknown` (emits Object metadata — passes through untouched) + `@IsArray()`
+  runtime check; content is fully validated in the service anyway. Documented in code.
+- Test-harness artifact: node's fetch (undici) injects `cache-control: no-cache`, which per the
+  `fresh` module legitimately makes responses not-fresh (200). curl/raw http see the true 304.
+  `documents-check.mjs` uses raw `http.request` for the conditional test.
+
+**Frontend (apps/web):**
+- Builder generalized to scopes: `BuilderScope = {kind:"page",pageId} | {kind:"document",
+  documentKind:"header"|"footer"}`. New routes `/sites/:id/builder/header` and `/builder/footer`
+  (static segments win over `[pageId]`); shared `BuilderRoute` wrapper; `BuilderApp` branches
+  load/save/publish/preview/revisions/conflict per scope; document preview opens the published
+  site (drafts are isolated by design); toolbar hides the page switcher for documents and shows
+  Published/Draft badges; inspector shows a Document info panel (versions + state) when nothing
+  is selected in document scope.
+- `RevisionsDrawer` generalized to any `basePath` (pages or documents) and normalizes
+  `changeKind` vs `kind` for badges.
+- **Global styles editor** (`/sites/:id/styles`): config-driven token editor for all seven token
+  groups (colors, gradients, typography, spacing, effects, layout presets, motion) with per-token
+  reset-to-theme-default, Save draft / Publish / Reset all / Import / Export JSON, draft+published
+  version indicators, revision history drawer, and a live iframe preview rendering real sample
+  blocks through `@yourcms/renderer` + `tokensToCss` (desktop/mobile widths).
+- Shell nav + ⌘K palette gained Header / Footer / Global styles entries; themes page gained
+  "Edit header/footer" links, an "Unpublished: header + footer" badge and a Publish button.
+
+**Verification (all executed):**
+- New `scripts/documents-check.mjs` (`pnpm documents:check`): **55/55** — header draft isolation,
+  publish, stale-write 409, revision restore isolation + republish, footer isolation, styles
+  isolation + publish, sitemap inclusion/exclusion/scoping, cross-tenant 404s, validation 400s,
+  stable ETag + 304 + publish invalidation, `/theme/slots` + `/theme/styles` legacy parity.
+- Browser: `verify-global-docs.mjs` **24/24** (header builder add→autosave→isolation→publish→
+  revisions; styles edit→isolation→publish; nav; themes controls) with screenshots in
+  `docs/screenshots/session-3/`. Session-2 `verify-ui.mjs` re-run **17/17** (no regressions).
+- All six prior suites re-run green: renderer 60, api 18, media 15, themes 11, public 17,
+  e2e 30 → **206 automated checks + 41 browser checks**.
+- `pnpm build` (packages → API → web) green; web build lists the 3 new routes.
+
+### Environment note
+- The machine had been rebooted between sessions: MySQL/Redis/API background processes were gone.
+  Restarted all three (commands documented in MORNING_REVIEW.md); data survived (no reset).
+
 ### Next task
-Phase 12 scope: header/footer slot builders + global styles editor UI (APIs exist:
-`PUT /sites/:siteId/theme/slots`, `GET/PUT /sites/:siteId/theme/styles`), sitemap.xml endpoint,
-then collections/forms/plugins UIs. See CONTINUATION_PROMPT.md.
+P1-B: GSAP animation runtime (`packages/animation-engine` is still a stub; the builder already
+configures `animation` JSON and the renderer emits `data-anim*` attributes — the trusted runtime
+script + vendor bundle + reduced-motion handling + builder preview are missing). Then forms
+(P1-C). See CONTINUATION_PROMPT.md.

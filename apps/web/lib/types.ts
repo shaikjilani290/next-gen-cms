@@ -122,10 +122,18 @@ export interface ThemeDetail extends ThemeSummary {
 
 export interface InstalledTheme {
   binding?: {
-    themeSlug: string;
-    themeVersion?: string;
+    themeId?: string;
+    themeSlug?: string;
+    themeVersion?: number | string;
     activatedAt?: string;
     layoutId?: string | null;
+    headerOverride?: { blocks?: any[] } | null;
+    footerOverride?: { blocks?: any[] } | null;
+    headerPublished?: { blocks?: any[] } | null;
+    footerPublished?: { blocks?: any[] } | null;
+    headerDraftVersion?: number;
+    footerDraftVersion?: number;
+    hasUnpublishedChanges?: { header?: boolean; footer?: boolean };
   } | null;
   theme: { id: string; slug: string; name: string; version: string } | null;
   styles?: {
@@ -134,6 +142,37 @@ export interface InstalledTheme {
     typography?: Record<string, unknown> | null;
   } | null;
 }
+
+/** Versioned shared document (header / footer / styles) — ADR-018. */
+export type DocumentKind = "header" | "footer" | "styles";
+
+export interface DocumentSummary {
+  kind: DocumentKind;
+  draft: { blocks?: any[] } & Record<string, unknown> | null;
+  published: { blocks?: any[] } & Record<string, unknown> | null;
+  draftVersion: number;
+  publishedVersion: number;
+  hasUnpublishedChanges: boolean;
+  publishedAt: string | null;
+  updatedAt: string;
+}
+
+export interface DocumentRevision {
+  id: string;
+  revisionNumber: number;
+  /** change type for document revisions (pages use `kind`). */
+  changeKind?: string;
+  kind?: string;
+  label?: string | null;
+  createdAt: string;
+  createdByUserId?: string | null;
+  content?: { blocks?: any[] } & Record<string, unknown> | null;
+}
+
+/** What the visual builder is editing: a page document or a shared site document. */
+export type BuilderScope =
+  | { kind: "page"; pageId: string }
+  | { kind: "document"; documentKind: "header" | "footer" };
 
 export interface MediaFileItem {
   id: string;

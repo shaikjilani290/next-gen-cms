@@ -79,8 +79,16 @@ export function mountPublicRoutes(app: INestApplication) {
   });
   const robots = handle((request, response) => publicController().robots(request, response));
   const home = handle((request, response) => publicController().home(request, response));
+  const sitemap = handle((request, response) => publicController().sitemap(request, response));
+  const sitemapBySlug = handle((request, response) =>
+    publicController().sitemapBySlug(request.params.slug as string, request, response),
+  );
 
   expressApp.get("/media/*key", serveMedia);
+  // Specific routes first: /s/:slug/sitemap.xml must not fall into the
+  // wildcard page route below.
+  expressApp.get("/sitemap.xml", sitemap);
+  expressApp.get("/s/:slug/sitemap.xml", sitemapBySlug);
   expressApp.get("/s/:slug", bySlug);
   expressApp.get("/s/:slug/*path", bySlugPath);
   expressApp.get("/preview/:token", preview);

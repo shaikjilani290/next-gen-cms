@@ -7,6 +7,7 @@ import { baseTokens, mergeTokens, type DesignTokenSet } from "@yourcms/design-to
 import { planThemeInstall, type InstallPlan } from "@yourcms/theme-engine";
 import { CONTENT_SCHEMA_VERSION, type ContentBlock, type PageContent } from "@yourcms/shared-types";
 import { GlobalStyles, Page, PageSeo, Site, SiteTheme, Theme, ThemeTemplate, ThemeVersion } from "../entities";
+import { mergeStyleTokens, SiteDocumentsService } from "../documents/documents.service";
 import { AuditService } from "../platform/audit.service";
 import { ThemeCatalog } from "./theme-catalog";
 
@@ -44,6 +45,7 @@ export class ThemesService {
     @InjectRepository(PageSeo) private readonly seo: Repository<PageSeo>,
     private readonly catalog: ThemeCatalog,
     private readonly audit: AuditService,
+    private readonly documents: SiteDocumentsService,
   ) {}
 
   gallery(): ThemeSummary[] {
@@ -142,7 +144,27 @@ export class ThemesService {
     const binding = await this.siteThemes.findOne({ where: { siteId } });
     const styles = await this.globalStyles.findOne({ where: { siteId } });
     const theme = binding && binding.themeId ? await this.themes.findOne({ where: { id: binding.themeId } }) : null;
-    return { binding, styles, theme };
+    // The legacy headerOverride/footerOverride fields keep working for existing
+    // consumers, but they now mirror the versioned document DRAFTS; the public
+    // site reads the PUBLISHED documents instead (ADR-018).
+    const headerDoc = await this.documents.get(siteId, "header");
+    const footerDoc = await this.documents.get(siteId, "footer");
+    const enrichedBinding = binding
+      ? {
+          ...binding,
+          headerOverride: headerDoc?.draft ?? binding.headerOverride,
+          footerOverride: footerDoc?.draft ?? binding.footerOverride,
+          headerPublished: headerDoc?.published ?? null,
+          footerPublished: footerDoc?.published ?? null,
+          headerDraftVersion: headerDoc?.draftVersion ?? 0,
+          footerDraftVersion: footerDoc?.draftVersion ?? 0,
+          hasUnpublishedChanges: {
+            header: headerDoc ? this.documents.hasUnpublishedChanges(headerDoc) : false,
+            footer: footerDoc ? this.documents.hasUnpublishedChanges(footerDoc) : false,
+          },
+        }
+      : null;
+    return { binding: enrichedBinding, styles, theme };
   }
 
   async install(site: Site, slug: string, actorUserId: string, options: { activate: boolean; planSlugs: string[] }) {
@@ -229,9 +251,26 @@ export class ThemesService {
     }
     const plan = this.plan(theme.slug, { planSlugs: ["free"] });
     const firstLayout = plan.layouts[0];
-    if (!slot || slot === "header") binding.headerOverride = firstLayout ? { blocks: firstLayout.headerBlocks } : null;
-    if (!slot || slot === "footer") binding.footerOverride = firstLayout ? { blocks: firstLayout.footerBlocks } : null;
-    await this.siteThemes.save(binding);
+    // Reset writes the DRAFT only: the published header/footer keep serving
+    // until the owner explicitly publishes the reset.
+    if (!slot || slot === "header") {
+      await this.documents.saveDraft(
+        site.id,
+        "header",
+        firstLayout ? ({ blocks: firstLayout.headerBlocks } as Record<string, unknown>) : { blocks: [] },
+        actorUserId,
+        { label: "theme reset", organizationId: site.organizationId },
+      );
+    }
+    if (!slot || slot === "footer") {
+      await this.documents.saveDraft(
+        site.id,
+        "footer",
+        firstLayout ? ({ blocks: firstLayout.footerBlocks } as Record<string, unknown>) : { blocks: [] },
+        actorUserId,
+        { label: "theme reset", organizationId: site.organizationId },
+      );
+    }
     await this.audit.record({
       action: "theme.slots_reset",
       actorUserId,
@@ -241,34 +280,89 @@ export class ThemesService {
       resourceId: binding.id,
       metadata: { slot: slot ?? "both" },
     });
-    return binding;
+    return this.documents.summary(site.id, slot === "footer" ? "footer" : "header");
   }
 
-  async updateSlots(site: Site, patch: { header?: ContentBlock[]; footer?: ContentBlock[] }) {
+  async updateSlots(
+    site: Site,
+    patch: { header?: ContentBlock[]; footer?: ContentBlock[] },
+    actorUserId: string,
+    versions: { header?: number; footer?: number } = {},
+  ) {
     const { binding } = await this.current(site.id);
     if (!binding) throw new NotFoundException({ code: "THEME_NOT_BOUND", message: "This website has no active theme" });
-    if (patch.header) binding.headerOverride = { blocks: patch.header } as Record<string, unknown>;
-    if (patch.footer) binding.footerOverride = { blocks: patch.footer } as Record<string, unknown>;
-    return this.siteThemes.save(binding);
+    if (patch.header) {
+      await this.documents.saveDraft(site.id, "header", { blocks: patch.header } as Record<string, unknown>, actorUserId, {
+        expectedVersion: versions.header,
+        label: "slots update",
+        organizationId: site.organizationId,
+      });
+    }
+    if (patch.footer) {
+      await this.documents.saveDraft(site.id, "footer", { blocks: patch.footer } as Record<string, unknown>, actorUserId, {
+        expectedVersion: versions.footer,
+        label: "slots update",
+        organizationId: site.organizationId,
+      });
+    }
+    return {
+      header: await this.documents.summary(site.id, "header"),
+      footer: await this.documents.summary(site.id, "footer"),
+    };
+  }
+
+  async publishSlots(site: Site, actorUserId: string, slot?: "header" | "footer") {
+    const kinds: ("header" | "footer")[] = slot ? [slot] : ["header", "footer"];
+    for (const kind of kinds) {
+      await this.documents.publish(site.id, kind, actorUserId, { organizationId: site.organizationId });
+    }
+    return {
+      header: await this.documents.summary(site.id, "header"),
+      footer: await this.documents.summary(site.id, "footer"),
+    };
   }
 
   async readStyles(siteId: string) {
     const styles = await this.globalStyles.findOne({ where: { siteId } });
-    return styles ?? { tokens: { light: baseTokens, dark: baseTokens }, globalCss: null, typography: null };
+    const doc = await this.documents.get(siteId, "styles");
+    const draftTokens = doc?.draft ?? styles?.tokens ?? { light: baseTokens, dark: baseTokens };
+    return {
+      tokens: draftTokens,
+      publishedTokens: doc?.published ?? null,
+      draftVersion: doc?.draftVersion ?? 0,
+      publishedVersion: doc?.publishedVersion ?? 0,
+      hasUnpublishedChanges: doc ? this.documents.hasUnpublishedChanges(doc) : false,
+      globalCss: styles?.globalCss ?? null,
+      typography: styles?.typography ?? null,
+    };
   }
 
-  async updateStyles(siteId: string, tokens: Partial<DesignTokenSet>) {
+  async updateStyles(siteId: string, tokens: Partial<DesignTokenSet>, actorUserId: string, organizationId: string | null = null, expectedVersion?: number) {
+    const doc = await this.documents.get(siteId, "styles");
+    const currentDraft = (doc?.draft as { light?: DesignTokenSet } | null)?.light ?? null;
+    const merged = mergeStyleTokens({ light: currentDraft }, tokens);
+    const payload = merged as unknown as Record<string, unknown>;
+    await this.documents.saveDraft(siteId, "styles", payload, actorUserId, {
+      expectedVersion,
+      label: "tokens update",
+      organizationId,
+    });
+    // Keep the legacy row in sync as the draft mirror for defensive readers.
     const row = await this.globalStyles.findOne({ where: { siteId } });
-    const current = (row?.tokens as { light?: DesignTokenSet } | undefined)?.light ?? baseTokens;
-    const merged = mergeTokens(current, tokens);
-    const payload = { light: merged, dark: merged } as unknown as Record<string, unknown>;
-    if (!row) {
-      return this.globalStyles.save(
+    if (row) {
+      row.tokens = payload;
+      await this.globalStyles.save(row);
+    } else {
+      await this.globalStyles.save(
         this.globalStyles.create({ id: randomUUID(), siteId, tokens: payload, globalCss: null, typography: null }),
       );
     }
-    row.tokens = payload;
-    return this.globalStyles.save(row);
+    return this.readStyles(siteId);
+  }
+
+  async publishStyles(site: Site, actorUserId: string) {
+    await this.documents.publish(site.id, "styles", actorUserId, { organizationId: site.organizationId });
+    return this.readStyles(site.id);
   }
 
   private async upsertTheme(slug: string, _actorUserId: string): Promise<Theme> {
@@ -344,12 +438,17 @@ export class ThemesService {
     const row = await this.globalStyles.findOne({ where: { siteId } });
     const payload = { light: tokens, dark: darkTokens } as unknown as Record<string, unknown>;
     if (!row) {
-      return this.globalStyles.save(
+      await this.globalStyles.save(
         this.globalStyles.create({ id: randomUUID(), siteId, tokens: payload, globalCss: null, typography: null }),
       );
+    } else {
+      row.tokens = payload;
+      await this.globalStyles.save(row);
     }
-    row.tokens = payload;
-    return this.globalStyles.save(row);
+    // Keep the versioned styles document in step with theme activation: a fresh
+    // install publishes the theme tokens, and a re-install/activate re-applies
+    // them (parity with the legacy overwrite behaviour).
+    await this.documents.applyThemeDefaults(siteId, "styles", payload);
   }
 
   private async bindSite(
@@ -368,6 +467,11 @@ export class ThemesService {
     if (!binding.footerOverride) binding.footerOverride = firstLayout ? { blocks: firstLayout.footerBlocks } : null;
     if (!binding.headerRef) binding.headerRef = firstLayout ? firstLayout.id : null;
     if (!binding.footerRef) binding.footerRef = firstLayout ? firstLayout.id : null;
+    // Ensure the versioned documents exist. On first bind the theme defaults
+    // become both draft and published (a fresh install is publicly coherent);
+    // ensure() never touches documents the user has already edited.
+    await this.documents.ensure(siteId, "header", firstLayout ? { draft: { blocks: firstLayout.headerBlocks }, published: { blocks: firstLayout.headerBlocks } } : undefined);
+    await this.documents.ensure(siteId, "footer", firstLayout ? { draft: { blocks: firstLayout.footerBlocks }, published: { blocks: firstLayout.footerBlocks } } : undefined);
     if (activate) {
       binding.activatedAt = new Date();
       binding.activatedByUserId = actorUserId;

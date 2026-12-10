@@ -1,13 +1,13 @@
 # MORNING_REVIEW.md — YourCMS status for the project owner
 
-_Date: 2026-12-10 (end of session 2). Everything below was executed and verified on this machine; nothing is aspirational._
+_Date: 2026-12-10 (end of session 3). Everything below was executed and verified on this machine; nothing is aspirational._
 
-## 1. Application startup (macOS 12.7 Intel — the old Windows notes are obsolete)
+## 1. Application startup (macOS 12.7 Intel — services do NOT survive a reboot)
 
-### Required services (project-local, outside the repo, under `~/.yourcms-dev`)
+### Required services (project-local, under `~/.yourcms-dev`)
 
 ```bash
-# MySQL 8.0.31 on 127.0.0.1:3308 (skip if already running: nc -z 127.0.0.1 3308)
+# MySQL 8.0.31 on 127.0.0.1:3308 (skip if already up: nc -z 127.0.0.1 3308)
 ~/.yourcms-dev/mysql-8.0.31-macos12-x86_64/bin/mysqld --defaults-file=~/.yourcms-dev/my.cnf &
 
 # Redis 7.2.7 on 127.0.0.1:6379 (OPTIONAL today — the API does not use it at runtime yet)
@@ -17,26 +17,22 @@ _Date: 2026-12-10 (end of session 2). Everything below was executed and verified
 ### One-time setup (already done on this machine)
 
 ```bash
-export PATH="$HOME/bin:$PATH"          # pnpm 10.34.5 shim installed via corepack
-pnpm install                            # workspace dependencies
-cd apps/api && node scripts/migrations.mjs run   # applies InitialSchema (55 tables)
+export PATH="$HOME/bin:$PATH"          # pnpm 10.34.5 shim via corepack
+pnpm install
+cd apps/api && node scripts/migrations.mjs run   # InitialSchema + SiteDocuments (57 tables)
 node dist/database/seed.js              # dev users + studio org/site (prints credentials)
-cd ../.. && pnpm build                  # packages -> API -> web (all verified green)
+cd ../.. && pnpm build                  # packages -> API -> web (green)
 ```
 
-`apps/api/.env` (gitignored) holds the dev DB password, generated JWT secrets and the `SEED_*`
-credentials. **Never commit it.**
+`apps/api/.env` (gitignored) holds dev DB credentials, generated JWT secrets, `SEED_*` logins and
+`PUBLIC_SITE_URL=http://localhost:4100`. **Never commit it.**
 
 ### Run the apps
 
 ```bash
-# API on http://127.0.0.1:4100  (Swagger UI: http://127.0.0.1:4100/api/docs)
-cd apps/api && node dist/main.js
-
-# Dashboard on http://localhost:3100  (rebuild with `npx next build` after web changes)
-cd apps/web && npx next start -p 3100        # or: pnpm web:dev  (dev server)
-
-# Public websites: http://127.0.0.1:4100/s/<site-slug>   (served by the API — no separate 3101 app; see ADR-015)
+cd apps/api && node dist/main.js          # API + public sites on :4100 (Swagger: /api/docs)
+cd apps/web && npx next start -p 3100     # dashboard on :3100 (rebuild: npx next build)
+# Public websites: http://127.0.0.1:4100/s/<site-slug>  (served by the API — ADR-015, no 3101 app)
 ```
 
 ### Dev logins (seeded)
@@ -49,107 +45,110 @@ cd apps/web && npx next start -p 3100        # or: pnpm web:dev  (dev server)
 
 ## 2. Implementation status
 
-**COMPLETE & verified this session**
+**COMPLETE & verified (cumulative)**
 
-- Environment re-provisioned on macOS (MySQL 8.0.31 :3308, Redis 7.2.7 :6379, pnpm via corepack).
-- **Baseline regressions fixed** (the repo had lost `apps/api/src/storage/` in the migration and the public routes were unreachable):
-  storage module rebuilt (local + S3 drivers, traversal-safe), public routes mounted at the API
-  root (`/s/:slug`, `/preview/:token`, `/robots.txt`, `/media/*`, host fallback), publish now
-  persists `site.published/status`, theme starter content passes schema validation, preview links
-  return absolute URLs, new `GET /api/v1/blocks/palette`, and **the public renderer now serves the
-  immutable publication snapshot** (draft edits no longer leak to published sites).
-- **Full Next.js dashboard (`apps/web`)**: login/register/forgot/reset, app shell (collapsible
-  sidebar, org switcher, site switcher, ⌘K command palette, dark mode, profile menu), overview,
-  websites list, 5-step website creation wizard, pages management, theme library with install
-  preview, media library (grid/list, upload, folders, quota, editing), site settings (general,
-  domains, archive), account (profile, password, sessions, organizations).
-- **Professional visual page builder**: iframe canvas rendered by the *same* `@yourcms/renderer`
-  used publicly; block library (37 blocks, search + categories); drag & drop add/move/reorder with
-  drop indicators and cycle protection; layers tree; schema-driven property inspector (every prop
-  control type incl. repeaters + media picker); per-block style editor with desktop/tablet/mobile
-  overrides and hide-on toggles; animation configuration UI; undo/redo; 2s autosave with optimistic
-  locking; 409 conflict modal (reload vs keep-mine, never silent overwrite); preview links;
-  publish with version re-sync; revision history with preview + restore; keyboard shortcuts;
-  unsaved-changes guard.
+- Full backend baseline: auth/JWT+refresh rotation, RBAC, multi-tenancy, sites, pages
+  (drafts/revisions/optimistic locking/immutable publications/scheduling/preview tokens),
+  media library, themes (catalog/install/slots/tokens), 37-block JSON renderer, public site
+  serving at the API root.
+- Dashboard: auth screens, app shell, overview, websites, 5-step create wizard, pages, theme
+  library, media library, site settings, account.
+- Visual builder (iframe canvas through the canonical renderer): block library, layers, schema
+  driven inspector, responsive overrides, animation config, undo/redo, autosave, conflict modal,
+  preview, publish, revision history + restore, shortcuts, unsaved-changes guard.
+- **Session 3 — global document publication isolation (ADR-018)**: versioned `site_documents`
+  (draft vs published + independent version counters) and bounded `site_document_revisions` for
+  header, footer and design tokens, backfilled so live sites were untouched by the migration.
+  Dashboard edits are drafts; publishing is explicit; restores only touch drafts. Public ETags
+  are now stable (real 304s; every publish invalidates caches). `sitemap.xml` implemented
+  (published+indexable routes only).
+- **Session 3 — Header & Footer builders**: the page builder generalised to document scopes
+  (`/sites/:id/builder/header`, `/builder/footer`) — same canvas/inspector/undo/autosave/revisions,
+  no second editing system. Themes page gained Edit/Publish slot controls.
+- **Session 3 — Global styles editor** (`/sites/:id/styles`): all seven token groups (colors,
+  gradients, typography, spacing, effects, layout presets, motion), per-token reset to theme
+  defaults, save draft / publish / reset all / import / export JSON, live iframe preview through
+  the real renderer, revision history.
 
-**PARTIAL** — see `TASKS.md` for the full matrix. Highlights: only 1 of ≥6 target themes bundled
-(atlas); header/footer slot APIs exist but no builder UI; tokens API exists but no global-styles
-editor UI; `sitemap.xml` advertised by robots.txt but not implemented (404); menus/reusable
-components have tables but no API; Redis/BullMQ installed but unwired.
+**PARTIAL** — see `TASKS.md`. Highlights: 1 of ≥6 themes bundled; layouts/menus/reusable
+components/SEO-audit/publishing/team/billing screens missing; collections & forms have DB tables
+but no API/UI; Redis unwired (no server-side cache, in-memory rate limits).
 
-**NOT STARTED** — collections & forms (API+UI), animation runtime (GSAP package is a stub), HTML
-ZIP importer (stub), plugin engine (stub), billing/quotas UI, super-admin UI, product landing
-page, Docker/deployment configs (no Docker on this machine).
+**NOT STARTED** — GSAP animation runtime (config UI + `data-anim` output exist; nothing plays
+them yet), HTML ZIP importer, plugin engine, product landing page, Docker/deployment configs.
 
-**BLOCKED** — none (Docker-dependent tasks are "not started", not blocked; they can run anywhere).
+**BLOCKED** — none.
 
 ## 3. Demonstration walkthrough (verified working)
 
-1. Open **http://localhost:3100/login** → sign in as `owner@yourcms.local`.
-2. **Websites → + New website** → wizard step 1: name/slug/category → step 2: pick a theme (live
-   catalog with page lists) → step 3: brand colors/fonts/contact → step 4: review → **Create
-   website**. The site, theme pages and brand settings are created for real, then the builder opens.
-3. **Builder**: drag blocks from the left library onto the canvas (or double-click one), click a
-   block to select it, edit content/style/animation in the right inspector, switch desktop/tablet/
-   mobile, undo/redo, watch autosave flip the badge to "Saved".
-4. **History** → restore any revision; **Preview** → opens the tokened draft (`noindex`);
-   **Publish** → the page goes live.
-5. Visit **http://127.0.0.1:4100/s/<site-slug>** — the published site. Edit the draft again:
-   the public page keeps showing the published snapshot (verified by `scripts/e2e-flow.mjs`).
-6. **Media** → upload images (drag & drop), edit alt text, move folders; the media picker is wired
-   into image props in the builder.
-7. **Theme** → see the active theme, preview another theme's page plan, install it (edited pages
-   are kept), reset header/footer slots.
+1. Sign in at **http://localhost:3100/login** as `owner@yourcms.local`.
+2. **Websites → + New website** → wizard (info → theme → brand → create) → builder opens.
+3. **Page builder**: drag/double-click blocks, edit via inspector, devices/zoom, undo/redo,
+   autosave badge, History → restore, Preview (tokened, noindex), Publish.
+4. **Sidebar → Header**: edit the global navbar (logo/links/CTA) — same builder. Watch the
+   toolbar badge flip to "Draft"; the live site is unchanged. **Publish** → the new header appears
+   on every published page. History/restore works per document.
+5. **Sidebar → Footer**: same flow for the global footer.
+6. **Sidebar → Global styles**: change e.g. the Primary color → live preview updates instantly →
+   **Save draft** (public site unchanged, "Unpublished changes" badge) → **Publish** (public site
+   updates). Reset individual tokens or all to theme defaults; Import/Export JSON; History.
+7. **Theme page**: shows active theme, Edit header/footer shortcuts, unpublished-slot badge +
+   Publish, install previews, slot resets.
+8. **Public site**: `http://127.0.0.1:4100/s/<slug>` — semantic HTML, stable ETag (curl
+   conditional requests get 304), `/sitemap.xml` lists published pages only, `/robots.txt` points
+   at the sitemap.
 
-_Not demonstrated on purpose: HTML ZIP import and plugin activation — not implemented yet._
+_Not demonstrated on purpose: animations (runtime not built), forms/collections (no API yet),
+HTML import, plugins._
 
 ## 4. Verification evidence (all executed 2026-12-10)
 
 | Suite | Command | Result |
 |---|---|---|
-| Renderer (37-block parity, XSS, themes) | `node scripts/renderer-check.mjs` | **60/60 RENDERER OK** |
-| Pages API lifecycle | `node scripts/api-check.mjs` | **18/18 SMOKE OK** |
-| Media API (upload/quota/traversal/delete) | `node scripts/media-check.mjs` | **15/15 MEDIA OK** |
-| Themes (catalog/install/preview/slots/tokens) | `node scripts/theme-check.mjs` | **11/11 THEMES OK** |
-| Public site (render/preview/robots/404s) | `node scripts/public-check.mjs` | **17/17 PUBLIC OK** |
-| End-to-end journey (create→publish→isolation) | `node scripts/e2e-flow.mjs` | **30/30 E2E OK** |
-| Browser UI (puppeteer + system Chrome) | `~/.yourcms-dev/e2e/verify-ui.mjs` | **17/17 UI OK** |
-| Builds | `pnpm build` (10 packages + API + web) | **✔ build complete** |
-| Typecheck | `apps/web: npx tsc --noEmit`; `apps/api: tsc -p tsconfig.build.json` | clean |
+| Renderer | `node scripts/renderer-check.mjs` | 60/60 RENDERER OK |
+| Pages API | `node scripts/api-check.mjs` | 18/18 SMOKE OK |
+| Media API | `node scripts/media-check.mjs` | 15/15 MEDIA OK |
+| Themes | `node scripts/theme-check.mjs` | 11/11 THEMES OK |
+| Public site | `node scripts/public-check.mjs` | 17/17 PUBLIC OK |
+| E2E journey | `node scripts/e2e-flow.mjs` | 30/30 E2E OK |
+| **Documents & sitemap (new)** | `node scripts/documents-check.mjs` | **55/55 DOCUMENTS OK** |
+| Browser: dashboard+builder | `~/.yourcms-dev/e2e/verify-ui.mjs` | 17/17 UI OK |
+| Browser: global docs (new) | `~/.yourcms-dev/e2e/verify-global-docs.mjs` | **24/24 GLOBAL DOCS UI OK** |
+| Builds | `pnpm build` (10 packages + API + web) | ✔ green; web lists builder/header, builder/footer, styles routes |
 
-Screenshots: `docs/screenshots/01-login.png` … `14-wizard.png` (real browser captures, including
-the builder with canvas, selection, added block, saved state, dark mode and the public site).
-API docs: http://127.0.0.1:4100/api/docs (Swagger, while the API runs).
+**Totals: 206 automated checks + 41 browser checks, all green.**
+
+Screenshots: `docs/screenshots/` (session 2, 14 files) and `docs/screenshots/session-3/` (7 new:
+header builder, draft saved, published, revisions, styles editor, styles published, themes).
+API docs: http://127.0.0.1:4100/api/docs while the API runs.
+
+### Bugs found & fixed this session (evidence in TEST_REPORT.md §6)
+1. ValidationPipe/class-transformer corrupted array-typed DTO props (`[block]` → `[[]]`) —
+   `PUT /theme/slots` would have silently corrupted headers; fixed + pitfall documented (ADR-018).
+2. Public ETag was random per request — replaced with a stable published-state hash.
+3. (Test-harness) undici injects `cache-control: no-cache`, masking 304s — suite now uses raw http.
 
 ### Known limitations & risks (details in KNOWN_ISSUES.md)
+- Header/footer documents have no draft preview yet (Preview opens the published site) — DE-10.
+- Collections/forms/animation runtime/importer/plugins absent (KI-5..KI-8).
+- Redis unused: no server-side render cache yet, in-memory rate limiting (KI-12).
+- MySQL 8.0.31 here vs 8.4 baseline elsewhere (DE-4).
+- Browser E2E scripts live outside the repo until a Playwright workspace exists (DE-3).
 
-- Public pages currently render header/footer slots **live** (slot edits apply immediately, not on
-  publish) — decide and document the intended semantics (P0-A.1).
-- `sitemap.xml` 404s although robots.txt advertises it.
-- Redis is unused at runtime: no response caching, no job queues yet; rate limiting is in-memory
-  (per-process).
-- MySQL here is 8.0.31 (no Intel macOS build of 8.4 exists); migrations/entities are 8.0-compatible.
-- Editor canvas fidelity depends on block renderers' inlined `<style>` tags — verified identical to
-  public output by construction (ADR-016), but no automated canvas-vs-public diff test exists yet.
-- No Playwright suite yet; browser evidence comes from the external puppeteer script.
-
-### Suggested next development prompt
-
-Use `CONTINUATION_PROMPT.md` verbatim — it encodes the exact current state, the verified-complete
-list (so nothing is rebuilt), and the prioritized task order (P0-A header/footer builders + global
-styles + sitemap + menus, then P1 collections/forms/animation-runtime/importer/plugins/themes).
+### Next development prompt
+Use `CONTINUATION_PROMPT.md` verbatim — session 4 priority is the **GSAP animation runtime**
+(P1-B), then reusable components, forms, collections, more themes, SEO audit.
 
 ## 5. Weighted progress estimate
 
 Weighted by the master prompt's acceptance criteria (not files/lines):
 
-- P0 core vertical slice (register→create→theme→build→publish→public→isolation): **~95%**
-  (remaining: header/footer builder UI, global styles UI, sitemap, menus decision).
-- P1 differentiation (animations, importer, plugins, collections, forms, themes, SEO): **~10%**
-  (animation config UI + tokens plumbing exist; runtime/importer/plugins/collections/forms not built).
-- P2 SaaS (billing, quotas, super admin, domains flow, landing page): **~5%** (tables + platform
-  module exist; no enforcement endpoints verified, no UI).
-- Production readiness (tests, security sweep, performance, deployment): **~15%**.
+- P0 core vertical slice: **100%** (was ~95% — header/footer builders + global styles + sitemap closed the gaps).
+- P1-A global website design: **~85%** (header/footer/styles/isolation done; layouts, menus, reusable components outstanding).
+- P1-B differentiation: **~15%** (animation config UI + token plumbing exist; runtime/preview/showcase missing).
+- P1-C extensibility (importer/plugins/forms/collections): **~5%** (DB tables only).
+- P1-D quality (themes/SEO/audit/perf/accessibility/security): **~20%** (sitemap + ETag caching done; 5 themes, audit UI, Redis cache, sweeps pending).
+- P2 SaaS: **~5%** (unchanged).
 
-**Overall: roughly 40% of the full master-prompt scope, with the entire P0 creation-to-publication
-workflow demonstrably working end-to-end on this machine.**
+**Overall: roughly 50% of the full master-prompt scope, with the entire creation→publication
+workflow — now including global documents — demonstrably working and isolated end-to-end.**

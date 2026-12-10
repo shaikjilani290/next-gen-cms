@@ -84,6 +84,28 @@ export class PublicSiteController {
     return response.status(200).type("text/plain; charset=utf-8").send(body);
   }
 
+  @Get("sitemap.xml")
+  @ApiOperation({ summary: "XML sitemap for the host-resolved site (published, indexable routes only)" })
+  async sitemap(@Req() request: PublicRequest, @Res({ passthrough: true }) response: Response) {
+    const resolved = await this.resolver.resolveByHost(requestHost(request));
+    if (!resolved) return response.status(404).type("text/plain").send("No site is configured for this host");
+    const body = await this.renderer.sitemapTxt(resolved.site, requestHost(request));
+    return response.status(200).type("application/xml; charset=utf-8").send(body);
+  }
+
+  @Get("s/:slug/sitemap.xml")
+  @ApiOperation({ summary: "XML sitemap for a slug-resolved site (local development)" })
+  async sitemapBySlug(
+    @Param("slug") slug: string,
+    @Req() request: PublicRequest,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const resolved = await this.resolver.resolveBySlug(slug);
+    if (!resolved) return response.status(404).type("text/plain").send("Not found");
+    const body = await this.renderer.sitemapTxt(resolved.site, requestHost(request));
+    return response.status(200).type("application/xml; charset=utf-8").send(body);
+  }
+
   @Get("preview/:token")
   @Header("X-Robots-Tag", "noindex, nofollow")
   @ApiOperation({ summary: "Draft preview by signed link (never cached)" })

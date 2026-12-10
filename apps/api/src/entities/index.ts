@@ -24,6 +24,8 @@ export * from "./theme-template.entity";
 export * from "./theme-page-definition.entity";
 export * from "./site-theme.entity";
 export * from "./global-styles.entity";
+export * from "./site-document.entity";
+export * from "./site-document-revision.entity";
 export * from "./reusable-component.entity";
 export * from "./media-folder.entity";
 export * from "./media-file.entity";
@@ -62,6 +64,8 @@ import { ThemeTemplate } from "./theme-template.entity";
 import { ThemePageDefinition } from "./theme-page-definition.entity";
 import { SiteTheme } from "./site-theme.entity";
 import { GlobalStyles } from "./global-styles.entity";
+import { SiteDocument } from "./site-document.entity";
+import { SiteDocumentRevision } from "./site-document-revision.entity";
 import { ReusableComponent } from "./reusable-component.entity";
 import { MediaFolder } from "./media-folder.entity";
 import { MediaFile } from "./media-file.entity";
@@ -89,6 +93,7 @@ export const ENTITIES = [
   Page, PageRevision, PagePublication, PageRedirect, PageSeo,
   Menu, MenuItem,
   Theme, ThemeVersion, ThemeTemplate, ThemePageDefinition, SiteTheme, GlobalStyles, ReusableComponent,
+  SiteDocument, SiteDocumentRevision,
   MediaFolder, MediaFile,
   Plugin, PluginVersion, SitePlugin, PluginSetting,
   Form, FormField, FormSubmission,

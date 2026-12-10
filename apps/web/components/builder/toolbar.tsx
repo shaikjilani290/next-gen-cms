@@ -2,11 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { api } from "@/lib/api";
 import { useEditorStore, type Breakpoint } from "@/lib/editor/store";
 import { triggerSave } from "@/lib/editor/save-bridge";
-import type { PageSummary } from "@/lib/types";
-import { Badge, Button, Spinner, useToast } from "@/components/ui";
+import type { BuilderScope, PageSummary } from "@/lib/types";
+import { Badge, Button, Spinner } from "@/components/ui";
 
 const DEVICE_LABELS: Record<Breakpoint, string> = { desktop: "Desktop", tablet: "Tablet", mobile: "Mobile" };
 
@@ -37,13 +36,17 @@ function DeviceIcon({ breakpoint }: { breakpoint: Breakpoint }) {
 
 interface ToolbarProps {
   siteName: string;
+  scope: BuilderScope;
   pages: PageSummary[];
   onOpenRevisions: () => void;
+  /** Saves (if dirty) and publishes the current scope's document. */
+  onPublish: () => Promise<void>;
+  /** Opens a draft preview (pages) or the published site (documents). */
+  onPreview: () => Promise<void>;
 }
 
-export function BuilderToolbar({ siteName, pages, onOpenRevisions }: ToolbarProps) {
+export function BuilderToolbar({ siteName, scope, pages, onOpenRevisions, onPublish, onPreview }: ToolbarProps) {
   const router = useRouter();
-  const { push } = useToast();
 
   const siteId = useEditorStore((s) => s.siteId);
   const pageId = useEditorStore((s) => s.pageId);
@@ -65,6 +68,9 @@ export function BuilderToolbar({ siteName, pages, onOpenRevisions }: ToolbarProp
   const [previewing, setPreviewing] = useState(false);
   const [pageMenuOpen, setPageMenuOpen] = useState(false);
   const [, setTick] = useState(0);
+
+  const isDocument = scope.kind === "document";
+  const documentLabel = isDocument ? (scope.documentKind === "header" ? "Header" : "Footer") : pageTitle;
 
   // "Saved x ago" ticker.
   useEffect(() => {
@@ -89,65 +95,43 @@ export function BuilderToolbar({ siteName, pages, onOpenRevisions }: ToolbarProp
     }
   }
 
-  async function saveDraft(): Promise<boolean> {
-    return triggerSave();
-  }
-
-  async function publish() {
+  async function handlePublish() {
     setPublishing(true);
     try {
-      // Always persist the latest draft before publishing.
-      const saved = await triggerSave({ blocking: true });
-      if (!saved && useEditorStore.getState().dirty) {
-        push("error", "Could not save the draft — publish cancelled");
-        return;
-      }
-      const state = useEditorStore.getState();
-      if (state.saveState === "conflict" || state.saveState === "error") {
-        push("error", "Resolve the save issue before publishing");
-        return;
-      }
-      const result = await api.post(`/sites/${siteId}/pages/${pageId}/publish`, {});
-      void result;
-      // Publishing saves the page entity, and the version column increments on
-      // every save — re-sync the editor's expectedVersion to avoid a false
-      // conflict on the next autosave.
-      const fresh = await api.get(`/sites/${siteId}/pages/${pageId}`);
-      useEditorStore.setState({ pageStatus: "published", dirty: false });
-      useEditorStore.getState().markSaved(fresh.version, fresh.title);
-      push("success", "Page published");
-    } catch (err: any) {
-      push("error", err?.message ?? "Publish failed");
+      await onPublish();
     } finally {
       setPublishing(false);
     }
   }
 
-  async function openPreview() {
+  async function handlePreview() {
     setPreviewing(true);
     try {
-      // Persist first so the preview shows the current draft.
-      await triggerSave({ blocking: true });
-      const link = await api.post(`/sites/${siteId}/pages/${pageId}/preview-link`, { expiresInMinutes: 120 });
-      if (link?.url) window.open(link.url, "_blank", "noopener");
-      else push("error", "Preview link unavailable");
-    } catch (err: any) {
-      push("error", err?.message ?? "Preview failed");
+      await onPreview();
     } finally {
       setPreviewing(false);
     }
   }
 
+  function exit() {
+    if (useEditorStore.getState().dirty && !window.confirm("You have unsaved changes. Leave the editor anyway?")) return;
+    router.push(`/sites/${siteId}/pages`);
+  }
+
   const status = saveStatus();
+  const publishedBadge = isDocument
+    ? pageStatus === "published"
+      ? { tone: "green" as const, text: "Published" }
+      : { tone: "amber" as const, text: "Draft" }
+    : pageStatus === "published"
+      ? { tone: "green" as const, text: "Live" }
+      : { tone: "neutral" as const, text: "Draft" };
 
   return (
     <div className="surface relative z-40 flex h-13 shrink-0 items-center gap-2 border-b px-3" style={{ height: 52 }}>
-      {/* left: exit + page */}
+      {/* left: exit + title */}
       <button
-        onClick={() => {
-          if (useEditorStore.getState().dirty && !window.confirm("You have unsaved changes. Leave the editor anyway?")) return;
-          router.push(`/sites/${siteId}/pages`);
-        }}
+        onClick={exit}
         className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-[rgb(var(--text-muted))] hover:bg-[rgb(var(--surface-3))] hover:text-[rgb(var(--text))]"
         title="Back to pages"
       >
@@ -159,43 +143,50 @@ export function BuilderToolbar({ siteName, pages, onOpenRevisions }: ToolbarProp
 
       <div className="mx-1 h-6 w-px bg-[rgb(var(--border))]" />
 
-      <div className="relative">
-        <button
-          onClick={() => setPageMenuOpen((value) => !value)}
-          className="flex max-w-64 items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm hover:bg-[rgb(var(--surface-3))]"
-          aria-haspopup="listbox"
-          aria-expanded={pageMenuOpen}
-        >
-          <span className="truncate font-medium">{pageTitle}</span>
-          <Badge tone={pageStatus === "published" ? "green" : "neutral"}>{pageStatus === "published" ? "Live" : "Draft"}</Badge>
-          <svg className="size-3.5 shrink-0 text-[rgb(var(--text-muted))]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </button>
-        {pageMenuOpen && (
-          <>
-            <div className="fixed inset-0 z-10" onClick={() => setPageMenuOpen(false)} />
-            <div className="surface absolute left-0 z-20 mt-1 max-h-80 w-64 overflow-y-auto scrollbar-thin rounded-xl border p-1.5 shadow-xl" role="listbox">
-              <p className="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[rgb(var(--text-muted))]">{siteName} · pages</p>
-              {pages.map((page) => (
-                <button
-                  key={page.id}
-                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-[rgb(var(--surface-3))] ${page.id === pageId ? "bg-[rgb(var(--surface-3))] font-medium" : ""}`}
-                  onClick={() => {
-                    setPageMenuOpen(false);
-                    if (page.id === pageId) return;
-                    if (useEditorStore.getState().dirty && !window.confirm("You have unsaved changes. Switch page anyway?")) return;
-                    router.push(`/sites/${siteId}/builder/${page.id}`);
-                  }}
-                >
-                  <span className="truncate">{page.title}</span>
-                  <span className="shrink-0 font-mono text-[10px] text-[rgb(var(--text-muted))]">{page.slug}</span>
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
+      {isDocument ? (
+        <div className="flex items-center gap-2 px-2.5 py-1.5">
+          <span className="text-sm font-medium">{documentLabel}</span>
+          <Badge tone={publishedBadge.tone}>{publishedBadge.text}</Badge>
+        </div>
+      ) : (
+        <div className="relative">
+          <button
+            onClick={() => setPageMenuOpen((value) => !value)}
+            className="flex max-w-64 items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm hover:bg-[rgb(var(--surface-3))]"
+            aria-haspopup="listbox"
+            aria-expanded={pageMenuOpen}
+          >
+            <span className="truncate font-medium">{documentLabel}</span>
+            <Badge tone={publishedBadge.tone}>{publishedBadge.text}</Badge>
+            <svg className="size-3.5 shrink-0 text-[rgb(var(--text-muted))]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+          {pageMenuOpen && (
+            <>
+              <div className="fixed inset-0 z-10" onClick={() => setPageMenuOpen(false)} />
+              <div className="surface absolute left-0 z-20 mt-1 max-h-80 w-64 overflow-y-auto scrollbar-thin rounded-xl border p-1.5 shadow-xl" role="listbox">
+                <p className="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[rgb(var(--text-muted))]">{siteName} · pages</p>
+                {pages.map((page) => (
+                  <button
+                    key={page.id}
+                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-[rgb(var(--surface-3))] ${page.id === pageId ? "bg-[rgb(var(--surface-3))] font-medium" : ""}`}
+                    onClick={() => {
+                      setPageMenuOpen(false);
+                      if (page.id === pageId) return;
+                      if (useEditorStore.getState().dirty && !window.confirm("You have unsaved changes. Switch page anyway?")) return;
+                      router.push(`/sites/${siteId}/builder/${page.id}`);
+                    }}
+                  >
+                    <span className="truncate">{page.title}</span>
+                    <span className="shrink-0 font-mono text-[10px] text-[rgb(var(--text-muted))]">{page.slug}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      )}
 
       {/* center: undo/redo + devices + zoom */}
       <div className="mx-auto flex items-center gap-1.5">
@@ -257,16 +248,21 @@ export function BuilderToolbar({ siteName, pages, onOpenRevisions }: ToolbarProp
           <Badge tone={status.tone}>{status.label}</Badge>
         </span>
 
-        <Button className="!px-2.5 !py-1.5 text-xs" onClick={saveDraft} disabled={!dirty && saveState !== "error"} title="Save draft (⌘S)">
+        <Button
+          className="!px-2.5 !py-1.5 text-xs"
+          onClick={() => triggerSave()}
+          disabled={!dirty && saveState !== "error"}
+          title="Save draft (⌘S)"
+        >
           Save
         </Button>
         <Button className="!px-2.5 !py-1.5 text-xs" onClick={onOpenRevisions} title="Revision history">
           History
         </Button>
-        <Button className="!px-2.5 !py-1.5 text-xs" loading={previewing} onClick={openPreview} title="Open preview in a new tab">
-          Preview
+        <Button className="!px-2.5 !py-1.5 text-xs" loading={previewing} onClick={handlePreview} title={isDocument ? "Open the published site" : "Open preview in a new tab"}>
+          {isDocument ? "View site" : "Preview"}
         </Button>
-        <Button variant="primary" className="!px-3 !py-1.5 text-xs" loading={publishing} onClick={publish} title="Publish this page">
+        <Button variant="primary" className="!px-3 !py-1.5 text-xs" loading={publishing} onClick={handlePublish} title={isDocument ? `Publish the ${documentLabel.toLowerCase()}` : "Publish this page"}>
           Publish
         </Button>
       </div>

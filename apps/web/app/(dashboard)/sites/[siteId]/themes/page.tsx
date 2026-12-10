@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
@@ -33,6 +34,7 @@ export default function ThemesPage() {
 
   const [resetSlot, setResetSlot] = useState<"header" | "footer" | null>(null);
   const [resetting, setResetting] = useState(false);
+  const [publishingSlots, setPublishingSlots] = useState(false);
 
   const load = useCallback(() => {
     setError(null);
@@ -89,7 +91,7 @@ export default function ThemesPage() {
     setResetting(true);
     try {
       await api.post(`/sites/${siteId}/theme/reset-slots`, { slot: resetSlot });
-      push("success", `${resetSlot === "header" ? "Header" : "Footer"} restored from the theme`);
+      push("success", `${resetSlot === "header" ? "Header" : "Footer"} restored from the theme into the draft — publish to apply`);
       setResetSlot(null);
       load();
     } catch (err: any) {
@@ -99,7 +101,22 @@ export default function ThemesPage() {
     }
   }
 
+  async function publishSlots() {
+    setPublishingSlots(true);
+    try {
+      await api.post(`/sites/${siteId}/theme/slots/publish`, {});
+      push("success", "Header/footer changes published to the live site");
+      load();
+    } catch (err: any) {
+      push("error", err?.message ?? "Publish failed");
+    } finally {
+      setPublishingSlots(false);
+    }
+  }
+
   const currentSlug = installed?.theme?.slug ?? installed?.binding?.themeSlug ?? null;
+  const slotChanges = installed?.binding?.hasUnpublishedChanges;
+  const unpublishedSlots = [slotChanges?.header ? "header" : null, slotChanges?.footer ? "footer" : null].filter(Boolean);
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-8">
@@ -130,7 +147,21 @@ export default function ThemesPage() {
                 <p className="mt-0.5 text-xs text-[rgb(var(--text-muted))]">Activated {formatDate(installed.binding.activatedAt)}</p>
               )}
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {unpublishedSlots.length > 0 && (
+                <>
+                  <Badge tone="amber">Unpublished: {unpublishedSlots.join(" + ")}</Badge>
+                  <Button variant="primary" loading={publishingSlots} onClick={publishSlots}>
+                    Publish
+                  </Button>
+                </>
+              )}
+              <Link href={`/sites/${siteId}/builder/header`}>
+                <Button>Edit header</Button>
+              </Link>
+              <Link href={`/sites/${siteId}/builder/footer`}>
+                <Button>Edit footer</Button>
+              </Link>
               <Button onClick={() => setResetSlot("header")}>Reset header</Button>
               <Button onClick={() => setResetSlot("footer")}>Reset footer</Button>
             </div>

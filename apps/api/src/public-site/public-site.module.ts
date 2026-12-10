@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { GlobalStyles, MediaFile, Page, PagePublication, PageRedirect, PageSeo, PreviewToken, Site, SiteDomain, SiteTheme, Theme } from "../entities";
+import { DocumentsModule } from "../documents/documents.module";
 import { StorageModule } from "../storage/storage.module";
 import { ThemesModule } from "../themes/themes.module";
 import { PublicRenderService } from "./public-render.service";
@@ -17,6 +18,7 @@ import { SiteResolverService } from "./site-resolver.service";
     TypeOrmModule.forFeature([Site, SiteDomain, Page, PagePublication, PageSeo, PageRedirect, MediaFile, SiteTheme, GlobalStyles, Theme, PreviewToken]),
     ThemesModule,
     StorageModule,
+    DocumentsModule,
   ],
   providers: [SiteResolverService, PublicRenderService],
   exports: [SiteResolverService, PublicRenderService],

@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { IsNull, Repository } from "typeorm";
 import { getBranding, serverEnv } from "@yourcms/config";
 import { blockRegistry } from "@yourcms/block-registry";
@@ -9,6 +9,7 @@ import { renderDocument, renderPageBody, type MediaResolver } from "@yourcms/ren
 import { planThemeInstall } from "@yourcms/theme-engine";
 import type { ContentBlock, PageContent, SeoSettings } from "@yourcms/shared-types";
 import { GlobalStyles, MediaFile, Page, PagePublication, PageRedirect, PageSeo, PreviewToken, Site, SiteDomain, SiteTheme, Theme } from "../entities";
+import { SiteDocumentsService } from "../documents/documents.service";
 import { StorageService } from "../storage/storage.service";
 import { ThemeCatalog } from "../themes/theme-catalog";
 
@@ -41,6 +42,7 @@ export class PublicRenderService {
     @InjectRepository(SiteDomain) private readonly domains: Repository<SiteDomain>,
     private readonly catalog: ThemeCatalog,
     private readonly storage: StorageService,
+    private readonly documents: SiteDocumentsService,
   ) {}
 
   private async buildMediaMap(siteId: string, blocks: ContentBlock[]): Promise<Map<string, { url: string; alt: string | null; width: number | null; height: number | null }>> {
@@ -70,19 +72,37 @@ export class PublicRenderService {
   }
 
   private async headerFooter(site: Site, themeRow: Theme | null): Promise<{ header: ContentBlock[]; footer: ContentBlock[] }> {
+    // Published documents are the source of truth for public rendering (ADR-018):
+    // unpublished header/footer drafts never reach the public site.
+    const publishedHeader = await this.documents.publishedBlocks(site.id, "header");
+    const publishedFooter = await this.documents.publishedBlocks(site.id, "footer");
     const binding = await this.siteThemes.findOne({ where: { siteId: site.id } });
-    const header = (binding?.headerOverride as { blocks?: ContentBlock[] } | null)?.blocks;
-    const footer = (binding?.footerOverride as { blocks?: ContentBlock[] } | null)?.blocks;
-    if (header || footer) return { header: header ?? [], footer: footer ?? [] };
-    if (!themeRow) return { header: [], footer: [] };
+    const legacyHeader = (binding?.headerOverride as { blocks?: ContentBlock[] } | null)?.blocks ?? null;
+    const legacyFooter = (binding?.footerOverride as { blocks?: ContentBlock[] } | null)?.blocks ?? null;
+    let header = publishedHeader ?? legacyHeader;
+    let footer = publishedFooter ?? legacyFooter;
+    if (header !== null && footer !== null) return { header, footer };
+    if (!themeRow) return { header: header ?? [], footer: footer ?? [] };
     const loaded = this.catalog.find(themeRow.slug);
-    if (!loaded) return { header: [], footer: [] };
+    if (!loaded) return { header: header ?? [], footer: footer ?? [] };
     const plan = planThemeInstall(loaded.manifest, { registry: blockRegistry, existingPageSlugs: [], planSlugs: ["free"] });
     const layout = plan.layouts[0];
-    return { header: layout?.headerBlocks ?? [], footer: layout?.footerBlocks ?? [] };
+    return {
+      header: header ?? layout?.headerBlocks ?? [],
+      footer: footer ?? layout?.footerBlocks ?? [],
+    };
   }
 
   private async tokensCss(siteId: string): Promise<string> {
+    // Published tokens are the source of truth for public rendering (ADR-018).
+    const published = await this.documents.publishedTokens(siteId);
+    if (published) {
+      try {
+        return tokensToCss(published);
+      } catch {
+        // fall through to the legacy row
+      }
+    }
     const row = await this.styles.findOne({ where: { siteId } });
     const tokens = (row?.tokens as { light?: never } | null)?.light;
     if (!tokens) return "";
@@ -146,7 +166,12 @@ export class PublicRenderService {
       },
       tokensCss: await this.tokensCss(site.id),
     });
-    const etag = '"' + randomUUID().slice(0, 8) + "-" + publication.publicationVersion + '"';
+    // Stable ETag derived from the published snapshot + published document
+    // versions, so conditional requests (304) work and any publish invalidates
+    // caches immediately. Draft autosaves do NOT change it.
+    const docVersions = await this.documents.publishedVersions(site.id);
+    const etagSource = `${page.id}|${publication.publicationVersion}|${docVersions.header ?? 0}|${docVersions.footer ?? 0}|${docVersions.styles ?? 0}`;
+    const etag = '"' + createHash("sha1").update(etagSource).digest("hex").slice(0, 20) + '"';
     return { status: 200, contentType: "text/html; charset=utf-8", body, etag };
   }
 
@@ -210,5 +235,29 @@ export class PublicRenderService {
       "Sitemap: " + origin + "/sitemap.xml",
       "",
     ].join("\n");
+  }
+
+  /**
+   * XML sitemap listing ONLY published, indexable routes of this site:
+   * draft/unpublished pages, noindex pages and preview links are excluded,
+   * and other tenants' routes can never leak in (query is site-scoped).
+   */
+  async sitemapTxt(site: Site, host: string): Promise<string> {
+    const origin = (await this.originFor(site, host)).replace(/\/+$/, "");
+    const pages = await this.pages.find({ where: { siteId: site.id, status: "published", deletedAt: IsNull() } });
+    const seoRows = await this.seo.find({ where: { siteId: site.id } });
+    const robotsByPage = new Map(seoRows.map((row) => [row.pageId, row.robots]));
+    const escapeXml = (value: string) =>
+      value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+    const urls: string[] = [];
+    for (const page of pages) {
+      if (!page.slug || page.slug.startsWith("intentional:")) continue;
+      const robots = robotsByPage.get(page.id) ?? "index,follow";
+      if (/noindex/i.test(robots)) continue;
+      const loc = origin + (page.slug === "/" ? "/" : page.slug);
+      const lastmod = (page.publishedAt ?? page.updatedAt).toISOString();
+      urls.push(`  <url><loc>${escapeXml(loc)}</loc><lastmod>${lastmod}</lastmod><changefreq>weekly</changefreq></url>`);
+    }
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
   }
 }

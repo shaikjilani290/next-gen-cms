@@ -49,15 +49,15 @@ Statuses: `COMPLETE` implemented and verified · `PARTIAL` implemented but incom
 | 4.1 | Theme package validation/install/activate/versioning; export/duplicate | PARTIAL (catalog+install+preview+reset-slots ✓ theme-check 11/11; export/duplicate not implemented) |
 | 4.2 | Transactional activation + automatic missing-page creation (never overwrites edited pages) | COMPLETE ✓ |
 | 4.3 | 6 original default themes | NOT STARTED (only `atlas` bundled; starter-content now generates valid pages for any theme) |
-| 4.4 | Header/Footer builders | NOT STARTED (API `PUT /theme/slots` + `reset-slots` exist; no UI yet) |
+| 4.4 | Header/Footer builders | COMPLETE ✓ (session 3: scope-generalized builder at `/builder/header` + `/builder/footer`, draft/publish isolation, revisions; browser-verified 24/24) |
 
 ## Phase 5 — Design System
 | # | Task | Status |
 |---|---|---|
-| 5.1 | Design tokens → CSS variables (`tokensToCss`); global styles editor UI | PARTIAL (tokens render in canvas + public site; `GET/PUT /theme/styles` exist; no token editor UI yet) |
+| 5.1 | Design tokens → CSS variables (`tokensToCss`); global styles editor UI | COMPLETE ✓ (session 3: `/sites/:id/styles` editor with all 7 token groups, per-token reset, import/export, live iframe preview, draft/publish isolation, revision history) |
 | 5.2 | Responsive style generation (tablet/mobile overrides + hideOn in inspector; renderer media queries) | PARTIAL (per-block overrides ✓; custom canvas widths not implemented) |
 | 5.3 | Reusable components (saved sections) | NOT STARTED (`reusable_components` table exists; no API/UI) |
-| 5.4 | Dashboard UI (all listed screens) | PARTIAL (overview/sites/wizard/pages/themes/media/settings/account ✓ browser ✓; header/footer/global-styles/layouts/menus/seo/publishing/team/billing screens missing) |
+| 5.4 | Dashboard UI (all listed screens) | PARTIAL (session 3 added header/footer builders + global styles; still missing layouts/menus/seo/publishing/team/billing screens) |
 
 ## Phase 6 — Animation Engine
 | # | Task | Status |
@@ -88,10 +88,10 @@ Statuses: `COMPLETE` implemented and verified · `PARTIAL` implemented but incom
 ## Phase 10 — Production Readiness
 | # | Task | Status |
 |---|---|---|
-| 10.1 | SEO (metadata ✓ renderer; sitemap.xml ✗ 404 though robots.txt points at it; redirect manager API ✗; audit UI ✗) | PARTIAL |
-| 10.2 | Security hardening (tenant isolation ✓, traversal ✓, XSS-safe renderer ✓, preview tokens ✓; full negative-test sweep + CSP review pending) | PARTIAL |
-| 10.3 | Performance (Redis cache/BullMQ wired? — ioredis/bullmq are dependencies but unused; no cache layer yet) | NOT STARTED |
-| 10.4 | Tests (check scripts ✓; jest unit specs partially present; Playwright suite ✗) | PARTIAL |
+| 10.1 | SEO (metadata ✓ renderer; sitemap.xml ✓ session 3 — published/indexable only, dev + host routes; redirect manager API ✗; audit UI ✗) | PARTIAL |
+| 10.2 | Security hardening (tenant isolation ✓, traversal ✓, XSS-safe renderer ✓, preview tokens ✓, cross-tenant document 404s ✓ session 3; full negative-test sweep + CSP review pending) | PARTIAL |
+| 10.3 | Performance (stable ETag + real 304 conditional requests ✓ session 3; Redis cache/BullMQ still unwired; no large-document profiling yet) | PARTIAL |
+| 10.4 | Tests (7 check suites ✓ 206 automated + 41 browser; jest unit specs partially present; Playwright suite ✗) | PARTIAL |
 
 ## Phase 11 — SaaS
 | # | Task | Status |
@@ -103,6 +103,6 @@ Statuses: `COMPLETE` implemented and verified · `PARTIAL` implemented but incom
 ## Phase 12 — Finalization
 | # | Task | Status |
 |---|---|---|
-| 12.1 | E2E full journey | PARTIAL (`scripts/e2e-flow.mjs` 30/30 API-level ✓; puppeteer browser pass 17/17 ✓; not Playwright, no mobile-viewport public test yet) |
+| 12.1 | E2E full journey | PARTIAL (`scripts/e2e-flow.mjs` 30/30 ✓; `documents-check.mjs` 55/55 ✓; puppeteer browser passes 17/17 + 24/24 ✓; not Playwright, no mobile-viewport public test yet) |
 | 12.2 | Docker/Compose/Nginx/CI/backup scripts | NOT STARTED on this machine (no Docker installed) |
-| 12.3 | docs/ + reports | COMPLETE this session (PROGRESS/TASKS/DECISIONS updated; MORNING_REVIEW/KNOWN_ISSUES/TEST_REPORT/CONTINUATION_PROMPT written) |
+| 12.3 | docs/ + reports | COMPLETE (PROGRESS/TASKS/DECISIONS updated session 3; MORNING_REVIEW/KNOWN_ISSUES/TEST_REPORT/CONTINUATION_PROMPT maintained) |

@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, Post, Put, Query, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
-import { IsArray, IsBoolean, IsIn, IsObject, IsOptional } from "class-validator";
+import { IsArray, IsBoolean, IsIn, IsInt, IsObject, IsOptional } from "class-validator";
 import type { ContentBlock } from "@yourcms/shared-types";
 import { JwtAuthGuard } from "../auth/auth.guard";
 import { PermissionsGuard, RequirePermissions } from "../auth/permissions.guard";
@@ -17,13 +17,33 @@ class InstallThemeDto {
 }
 
 class UpdateSlotsDto {
+  // Typed `unknown` on purpose, NOT ContentBlock[]: the global ValidationPipe
+  // runs class-transformer with enableImplicitConversion, and Array
+  // design-type metadata corrupts plain object elements ([block] -> [[]]).
+  // Runtime shape is checked by @IsArray() here; the full content contract is
+  // enforced by SiteDocumentsService.validateDraft (INVALID_CONTENT 400).
   @IsOptional()
   @IsArray()
-  header?: ContentBlock[];
+  header?: unknown;
 
   @IsOptional()
   @IsArray()
-  footer?: ContentBlock[];
+  footer?: unknown;
+
+  /** Optimistic locking against the stored draft versions (409 on mismatch). */
+  @IsOptional()
+  @IsInt()
+  expectedHeaderVersion?: number;
+
+  @IsOptional()
+  @IsInt()
+  expectedFooterVersion?: number;
+}
+
+class PublishSlotsDto {
+  @IsOptional()
+  @IsIn(["header", "footer"])
+  slot?: "header" | "footer";
 }
 
 class ResetSlotsDto {
@@ -35,6 +55,16 @@ class ResetSlotsDto {
 class UpdateStylesDto {
   @IsObject()
   tokens!: Record<string, unknown>;
+
+  @IsOptional()
+  @IsInt()
+  expectedVersion?: number;
+}
+
+class PublishStylesDto {
+  @IsOptional()
+  @IsInt()
+  expectedVersion?: number;
 }
 
 @ApiTags("themes")
@@ -100,22 +130,41 @@ export class SiteThemeController {
 
   @Put("slots")
   @RequirePermissions("site:manage")
-  @ApiOperation({ summary: "Save header/footer trees" })
-  async updateSlots(@CurrentSite() context: SiteContext, @Body() dto: UpdateSlotsDto) {
-    return this.themes.updateSlots(context.site, { header: dto.header, footer: dto.footer });
+  @ApiOperation({ summary: "Save the header/footer draft trees (publish to go live)" })
+  async updateSlots(@CurrentSite() context: SiteContext, @CurrentUser() user: AuthenticatedUser, @Body() dto: UpdateSlotsDto) {
+    return this.themes.updateSlots(
+      context.site,
+      { header: dto.header as ContentBlock[] | undefined, footer: dto.footer as ContentBlock[] | undefined },
+      user.userId,
+      { header: dto.expectedHeaderVersion, footer: dto.expectedFooterVersion },
+    );
+  }
+
+  @Post("slots/publish")
+  @RequirePermissions("site:manage")
+  @ApiOperation({ summary: "Publish the header/footer drafts to the public site" })
+  async publishSlots(@CurrentSite() context: SiteContext, @CurrentUser() user: AuthenticatedUser, @Body() dto: PublishSlotsDto) {
+    return this.themes.publishSlots(context.site, user.userId, dto.slot);
   }
 
   @Get("styles")
   @RequirePermissions("site:read")
-  @ApiOperation({ summary: "Design tokens for this website" })
+  @ApiOperation({ summary: "Design tokens for this website (draft + published state)" })
   async styles(@CurrentSite() context: SiteContext) {
     return this.themes.readStyles(context.site.id);
   }
 
   @Put("styles")
   @RequirePermissions("site:manage")
-  @ApiOperation({ summary: "Update design tokens" })
-  async updateStyles(@CurrentSite() context: SiteContext, @Body() dto: UpdateStylesDto) {
-    return this.themes.updateStyles(context.site.id, dto.tokens as never);
+  @ApiOperation({ summary: "Update the design-token draft (publish to go live)" })
+  async updateStyles(@CurrentSite() context: SiteContext, @CurrentUser() user: AuthenticatedUser, @Body() dto: UpdateStylesDto) {
+    return this.themes.updateStyles(context.site.id, dto.tokens as never, user.userId, context.site.organizationId, dto.expectedVersion);
+  }
+
+  @Post("styles/publish")
+  @RequirePermissions("site:manage")
+  @ApiOperation({ summary: "Publish the design-token draft to the public site" })
+  async publishStyles(@CurrentSite() context: SiteContext, @CurrentUser() user: AuthenticatedUser) {
+    return this.themes.publishStyles(context.site, user.userId);
   }
 }

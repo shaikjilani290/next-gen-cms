@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import type { PageRevision } from "@/lib/types";
+import type { DocumentRevision } from "@/lib/types";
 import { Badge, Button, EmptyState, Modal, Skeleton, formatDateTime, useToast } from "@/components/ui";
 
 const KIND_TONES: Record<string, "neutral" | "green" | "amber" | "blue"> = {
@@ -16,36 +16,43 @@ const KIND_TONES: Record<string, "neutral" | "green" | "amber" | "blue"> = {
 interface RevisionsDrawerProps {
   open: boolean;
   onClose: () => void;
-  siteId: string;
-  pageId: string;
+  /**
+   * API path prefix of the revisioned resource:
+   * `/sites/:siteId/pages/:pageId` or `/sites/:siteId/documents/:kind`.
+   */
+  basePath: string;
   onRestored: () => void | Promise<void>;
 }
 
-export function RevisionsDrawer({ open, onClose, siteId, pageId, onRestored }: RevisionsDrawerProps) {
+export function RevisionsDrawer({ open, onClose, basePath, onRestored }: RevisionsDrawerProps) {
   const { push } = useToast();
-  const [revisions, setRevisions] = useState<PageRevision[] | null>(null);
-  const [preview, setPreview] = useState<{ revision: PageRevision; blocks: number } | null>(null);
+  const [revisions, setRevisions] = useState<DocumentRevision[] | null>(null);
+  const [preview, setPreview] = useState<{ revision: DocumentRevision; blocks: number } | null>(null);
   const [restoring, setRestoring] = useState<string | null>(null);
 
   const load = useCallback(() => {
     setRevisions(null);
     api
-      .get(`/sites/${siteId}/pages/${pageId}/revisions`)
+      .get(`${basePath}/revisions`)
       .then((json) => setRevisions(json.items ?? []))
       .catch((err) => {
         push("error", err?.message ?? "Could not load revisions");
         setRevisions([]);
       });
-  }, [siteId, pageId, push]);
+  }, [basePath, push]);
 
   useEffect(() => {
     if (open) load();
   }, [open, load]);
 
-  async function restore(revision: PageRevision) {
+  // Page revisions carry the change type in `kind`; document revisions carry it
+  // in `changeKind` (their `kind` is the document kind: header/footer/styles).
+  const changeType = (row: DocumentRevision): string => row.changeKind ?? row.kind ?? "autosave";
+
+  async function restore(revision: DocumentRevision) {
     setRestoring(revision.id);
     try {
-      await api.post(`/sites/${siteId}/pages/${pageId}/revisions/${revision.id}/restore`, {});
+      await api.post(`${basePath}/revisions/${revision.id}/restore`, {});
       push("success", `Revision #${revision.revisionNumber} restored into the draft`);
       setPreview(null);
       onClose();
@@ -57,9 +64,9 @@ export function RevisionsDrawer({ open, onClose, siteId, pageId, onRestored }: R
     }
   }
 
-  async function openPreview(revision: PageRevision) {
+  async function openPreview(revision: DocumentRevision) {
     try {
-      const full = await api.get(`/sites/${siteId}/pages/${pageId}/revisions/${revision.id}`);
+      const full = await api.get(`${basePath}/revisions/${revision.id}`);
       const blocks = (full?.content?.blocks ?? []) as unknown[];
       setPreview({ revision: full, blocks: blocks.length });
     } catch (err: any) {
@@ -72,15 +79,11 @@ export function RevisionsDrawer({ open, onClose, siteId, pageId, onRestored }: R
   return (
     <>
       <div className="fixed inset-0 z-50 bg-black/30" onClick={onClose} aria-hidden />
-      <aside
-        className="surface fixed right-0 top-0 z-50 flex h-dvh w-96 max-w-full flex-col border-l shadow-2xl"
-        role="dialog"
-        aria-label="Revision history"
-      >
+      <aside className="surface fixed right-0 top-0 z-50 flex h-dvh w-96 max-w-full flex-col border-l shadow-2xl" role="dialog" aria-label="Revision history">
         <div className="flex items-center justify-between border-b border-[rgb(var(--border))] px-4 py-3">
           <div>
             <h2 className="text-sm font-semibold">Revision history</h2>
-            <p className="text-xs text-[rgb(var(--text-muted))]">Newest 100 snapshots of this page</p>
+            <p className="text-xs text-[rgb(var(--text-muted))]">Newest 100 snapshots</p>
           </div>
           <button onClick={onClose} className="rounded p-1.5 text-[rgb(var(--text-muted))] hover:bg-[rgb(var(--surface-3))]" aria-label="Close">
             <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -101,29 +104,31 @@ export function RevisionsDrawer({ open, onClose, siteId, pageId, onRestored }: R
             <EmptyState title="No revisions yet" message="Snapshots appear here as you save, publish and restore." />
           )}
           <ol className="space-y-2">
-            {(revisions ?? []).map((revision) => (
-              <li key={revision.id} className="rounded-lg border border-[rgb(var(--border))] p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-medium">#{revision.revisionNumber}</span>
-                  <Badge tone={KIND_TONES[revision.kind] ?? "neutral"}>{revision.kind}</Badge>
-                </div>
-                {revision.label && <p className="mt-1 truncate text-xs text-[rgb(var(--text-muted))]" title={revision.label}>{revision.label}</p>}
-                <p className="mt-1 text-[11px] text-[rgb(var(--text-muted))]">{formatDateTime(revision.createdAt)}</p>
-                <div className="mt-2.5 flex gap-1.5">
-                  <Button className="!px-2.5 !py-1 text-[11px]" onClick={() => openPreview(revision)}>
-                    Preview
-                  </Button>
-                  <Button
-                    className="!px-2.5 !py-1 text-[11px]"
-                    variant="primary"
-                    loading={restoring === revision.id}
-                    onClick={() => restore(revision)}
-                  >
-                    Restore
-                  </Button>
-                </div>
-              </li>
-            ))}
+            {(revisions ?? []).map((revision) => {
+              const type = changeType(revision);
+              return (
+                <li key={revision.id} className="rounded-lg border border-[rgb(var(--border))] p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-medium">#{revision.revisionNumber}</span>
+                    <Badge tone={KIND_TONES[type] ?? "neutral"}>{type}</Badge>
+                  </div>
+                  {revision.label && (
+                    <p className="mt-1 truncate text-xs text-[rgb(var(--text-muted))]" title={revision.label}>
+                      {revision.label}
+                    </p>
+                  )}
+                  <p className="mt-1 text-[11px] text-[rgb(var(--text-muted))]">{formatDateTime(revision.createdAt)}</p>
+                  <div className="mt-2.5 flex gap-1.5">
+                    <Button className="!px-2.5 !py-1 text-[11px]" onClick={() => openPreview(revision)}>
+                      Preview
+                    </Button>
+                    <Button className="!px-2.5 !py-1 text-[11px]" variant="primary" loading={restoring === revision.id} onClick={() => restore(revision)}>
+                      Restore
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
           </ol>
         </div>
       </aside>
@@ -146,7 +151,7 @@ export function RevisionsDrawer({ open, onClose, siteId, pageId, onRestored }: R
         {preview && (
           <div className="space-y-2 text-sm">
             <p>
-              <span className="text-[rgb(var(--text-muted))]">Kind:</span> {preview.revision.kind}
+              <span className="text-[rgb(var(--text-muted))]">Change:</span> {changeType(preview.revision)}
             </p>
             <p>
               <span className="text-[rgb(var(--text-muted))]">Created:</span> {formatDateTime(preview.revision.createdAt)}
@@ -160,8 +165,7 @@ export function RevisionsDrawer({ open, onClose, siteId, pageId, onRestored }: R
               <span className="text-[rgb(var(--text-muted))]">Top-level blocks:</span> {preview.blocks}
             </p>
             <p className="rounded-lg border border-[rgb(var(--border))] bg-[rgb(var(--surface-2))] px-3 py-2 text-xs text-[rgb(var(--text-muted))]">
-              Restoring copies this snapshot into your working draft. The draft is versioned again, and the published page is not
-              affected until you publish.
+              Restoring copies this snapshot into your working draft. The published site is not affected until you publish.
             </p>
           </div>
         )}

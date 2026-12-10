@@ -23,6 +23,9 @@ const ICONS = {
   home: "M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5",
   sites: "M3 21h18M5 21V7l7-4 7 4v14M9 9h1m4 0h1M9 13h1m4 0h1M9 17h1m4 0h1",
   pages: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM14 2v6h6",
+  header: "M3 5h18v4H3zM5 13h14M5 17h9",
+  footer: "M3 15h18v4H3zM5 11h14M5 7h9",
+  styles: "M12 3s6 6.2 6 10.4A6 6 0 0 1 6 13.4C6 9.2 12 3 12 3z",
   themes: "M12 2a10 10 0 1 0 0 20c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6h1.9A5.1 5.1 0 0 0 22 10.4C22 5.7 17.5 2 12 2z",
   media: "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5zm5 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-4 10 5-5 3 3 4-5 3 4",
   settings: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 7 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H1a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 2.6 7a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1A1.7 1.7 0 0 0 8 1.6v-.2a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h.1a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1h.2a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
@@ -146,6 +149,9 @@ function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void 
     ];
     for (const site of sites) {
       base.push({ label: `Pages — ${site.name}`, href: `/sites/${site.id}/pages`, icon: ICONS.pages });
+      base.push({ label: `Header builder — ${site.name}`, href: `/sites/${site.id}/builder/header`, icon: ICONS.header });
+      base.push({ label: `Footer builder — ${site.name}`, href: `/sites/${site.id}/builder/footer`, icon: ICONS.footer });
+      base.push({ label: `Global styles — ${site.name}`, href: `/sites/${site.id}/styles`, icon: ICONS.styles });
       base.push({ label: `Themes — ${site.name}`, href: `/sites/${site.id}/themes`, icon: ICONS.themes });
       base.push({ label: `Media — ${site.name}`, href: `/sites/${site.id}/media`, icon: ICONS.media });
       base.push({ label: `Settings — ${site.name}`, href: `/sites/${site.id}`, icon: ICONS.settings });
@@ -242,6 +248,9 @@ export function DashboardShell({ children, siteId }: { children: React.ReactNode
   const siteNav = inSite && siteId
     ? [
         { href: `/sites/${siteId}/pages`, label: "Pages", icon: ICONS.pages },
+        { href: `/sites/${siteId}/builder/header`, label: "Header", icon: ICONS.header },
+        { href: `/sites/${siteId}/builder/footer`, label: "Footer", icon: ICONS.footer },
+        { href: `/sites/${siteId}/styles`, label: "Global styles", icon: ICONS.styles },
         { href: `/sites/${siteId}/themes`, label: "Theme", icon: ICONS.themes },
         { href: `/sites/${siteId}/media`, label: "Media", icon: ICONS.media },
         { href: `/sites/${siteId}`, label: "Settings", icon: ICONS.settings },

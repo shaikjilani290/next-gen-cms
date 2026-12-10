@@ -2,32 +2,37 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ContentBlock, PageSettings } from "@yourcms/shared-types";
-import { api } from "@/lib/api";
+import { api, API_URL } from "@/lib/api";
 import { useEditorStore, type MediaEntry } from "@/lib/editor/store";
-import { registerSave } from "@/lib/editor/save-bridge";
+import { registerSave, triggerSave } from "@/lib/editor/save-bridge";
 import { BuilderCanvas } from "./canvas";
 import { LeftPanel } from "./left-panel";
 import { Inspector } from "./inspector";
 import { BuilderToolbar } from "./toolbar";
 import { RevisionsDrawer } from "./revisions";
 import { Button, Modal, Spinner, useToast } from "@/components/ui";
-import type { PageSummary, PaletteBlock } from "@/lib/types";
+import type { BuilderScope, DocumentSummary, PageSummary, PaletteBlock } from "@/lib/types";
 
 const AUTOSAVE_DELAY_MS = 2000;
 
 interface BuilderProps {
   siteId: string;
-  pageId: string;
+  scope: BuilderScope;
 }
 
-export function BuilderApp({ siteId, pageId }: BuilderProps) {
+export function BuilderApp({ siteId, scope }: BuilderProps) {
   const { push } = useToast();
   const store = useEditorStore();
 
+  const isDocument = scope.kind === "document";
+  const documentKind = isDocument ? scope.documentKind : null;
+  const pageId = scope.kind === "page" ? scope.pageId : "";
+
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadingError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [pages, setPages] = useState<PageSummary[]>([]);
   const [siteName, setSiteName] = useState("");
+  const [siteSlug, setSiteSlug] = useState("");
   const [tokens, setTokens] = useState<Record<string, unknown> | null>(null);
   const [revisionsOpen, setRevisionsOpen] = useState(false);
   const [savingNow, setSavingNow] = useState(false);
@@ -37,35 +42,68 @@ export function BuilderApp({ siteId, pageId }: BuilderProps) {
 
   /* --------------------------------------------------------------- loading */
 
+  const loadDocumentIntoStore = useCallback(
+    (summary: DocumentSummary, slug: string) => {
+      store.load({
+        siteId,
+        pageId: `document-${summary.kind}`,
+        pageTitle: summary.kind === "header" ? "Header" : "Footer",
+        pageSlug: slug,
+        version: summary.draftVersion ?? 0,
+        pageStatus: summary.hasUnpublishedChanges ? "draft" : "published",
+        isHomepage: false,
+        blocks: (summary.draft?.blocks ?? []) as ContentBlock[],
+        settings: { title: summary.kind, layout: "standard" },
+      });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [siteId],
+  );
+
+  const loadPageIntoStore = useCallback(
+    (page: any) => {
+      const content = (page.content ?? {}) as { settings?: PageSettings; blocks?: ContentBlock[] };
+      store.load({
+        siteId,
+        pageId: page.id,
+        pageTitle: page.title,
+        pageSlug: page.slug,
+        version: page.version,
+        pageStatus: page.status,
+        isHomepage: Boolean(page.isHomepage),
+        blocks: (content.blocks ?? []) as ContentBlock[],
+        settings: { title: page.title, layout: "standard", ...(content.settings ?? {}) },
+      });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [siteId],
+  );
+
+  const fetchDocument = useCallback(async (): Promise<DocumentSummary> => {
+    return api.get(`/sites/${siteId}/documents/${documentKind}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [siteId, documentKind]);
+
   const loadAll = useCallback(async () => {
     setLoading(true);
-    setLoadingError(null);
+    setLoadError(null);
     try {
-      const [page, paletteJson, site, styles, themeBinding] = await Promise.all([
-        api.get(`/sites/${siteId}/pages/${pageId}`),
+      const [docOrPage, paletteJson, site, styles] = await Promise.all([
+        isDocument ? fetchDocument() : api.get(`/sites/${siteId}/pages/${pageId}`),
         api.get("/blocks/palette"),
         api.get(`/sites/${siteId}`),
         api.get(`/sites/${siteId}/theme/styles`).catch(() => null),
-        api.get(`/sites/${siteId}/theme`).catch(() => null),
       ]);
 
-      setSiteName((site.site ?? site).name ?? "");
+      const siteData = (site.site ?? site) as { name?: string; slug?: string };
+      setSiteName(siteData.name ?? "");
+      setSiteSlug(siteData.slug ?? "");
+
       const palette = (paletteJson.items ?? []) as PaletteBlock[];
       store.setPalette(palette);
 
       const lightTokens = (styles?.tokens?.light ?? styles?.tokens) as Record<string, unknown> | undefined;
       setTokens(lightTokens && typeof lightTokens === "object" ? lightTokens : null);
-
-      const themeSlug = themeBinding?.theme?.slug ?? themeBinding?.binding?.themeSlug;
-      if (themeSlug) {
-        api
-          .get(`/themes/${themeSlug}`)
-          .then((detail) => {
-            const layouts = (detail.layouts ?? []).map((layout: { id: string }) => layout.id);
-            store.setLayouts(layouts);
-          })
-          .catch(() => undefined);
-      }
 
       // Media map for canvas rendering (paginated).
       api
@@ -88,30 +126,34 @@ export function BuilderApp({ siteId, pageId }: BuilderProps) {
         })
         .catch(() => undefined);
 
-      api
-        .get(`/sites/${siteId}/pages?pageSize=100`)
-        .then((json) => setPages(json.items ?? []))
-        .catch(() => undefined);
-
-      const content = (page.content ?? {}) as { settings?: PageSettings; blocks?: ContentBlock[] };
-      store.load({
-        siteId,
-        pageId: page.id,
-        pageTitle: page.title,
-        pageSlug: page.slug,
-        version: page.version,
-        pageStatus: page.status,
-        isHomepage: Boolean(page.isHomepage),
-        blocks: (content.blocks ?? []) as ContentBlock[],
-        settings: { title: page.title, layout: "standard", ...(content.settings ?? {}) },
-      });
+      if (isDocument) {
+        loadDocumentIntoStore(docOrPage as DocumentSummary, siteData.slug ?? "");
+      } else {
+        loadPageIntoStore(docOrPage);
+        // Page-scope extras: page switcher + theme layouts.
+        api
+          .get(`/sites/${siteId}/pages?pageSize=100`)
+          .then((json) => setPages(json.items ?? []))
+          .catch(() => undefined);
+        api
+          .get(`/sites/${siteId}/theme`)
+          .then((themeBinding) => {
+            const themeSlug = themeBinding?.theme?.slug ?? themeBinding?.binding?.themeSlug;
+            if (!themeSlug) return;
+            return api.get(`/themes/${themeSlug}`).then((detail) => {
+              const layouts = (detail.layouts ?? []).map((layout: { id: string }) => layout.id);
+              store.setLayouts(layouts);
+            });
+          })
+          .catch(() => undefined);
+      }
     } catch (err: any) {
-      setLoadingError(err?.message ?? "Failed to load the page");
+      setLoadError(err?.message ?? "Failed to load the document");
     } finally {
       setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [siteId, pageId]);
+  }, [siteId, pageId, documentKind, isDocument, fetchDocument, loadDocumentIntoStore, loadPageIntoStore]);
 
   useEffect(() => {
     loadAll();
@@ -131,7 +173,7 @@ export function BuilderApp({ siteId, pageId }: BuilderProps) {
           } catch {
             /* handled by the in-flight save */
           }
-          return save();
+          return save(options);
         }
         return true;
       }
@@ -140,17 +182,27 @@ export function BuilderApp({ siteId, pageId }: BuilderProps) {
         state.beginSave();
         try {
           const current = useEditorStore.getState();
-          const response = await api.patch(`/sites/${siteId}/pages/${pageId}`, {
-            content: {
-              schemaVersion: 1,
-              pageId,
-              settings: current.settings,
-              blocks: current.blocks,
-            },
-            expectedVersion: current.version,
-            label: options?.blocking ? "manual save" : "autosave",
-          });
-          useEditorStore.getState().markSaved(response.version ?? current.version + 1, response.title);
+          if (isDocument && documentKind) {
+            const summary = (await api.put(`/sites/${siteId}/documents/${documentKind}`, {
+              draft: { blocks: current.blocks },
+              expectedVersion: current.version,
+              label: options?.blocking ? "manual save" : "autosave",
+            })) as DocumentSummary;
+            useEditorStore.getState().markSaved(summary.draftVersion ?? current.version + 1);
+            useEditorStore.setState({ pageStatus: summary.hasUnpublishedChanges ? "draft" : "published" });
+          } else {
+            const response = await api.patch(`/sites/${siteId}/pages/${pageId}`, {
+              content: {
+                schemaVersion: 1,
+                pageId,
+                settings: current.settings,
+                blocks: current.blocks,
+              },
+              expectedVersion: current.version,
+              label: options?.blocking ? "manual save" : "autosave",
+            });
+            useEditorStore.getState().markSaved(response.version ?? current.version + 1, response.title);
+          }
           return true;
         } catch (err: any) {
           if (err?.status === 409 && err?.code === "VERSION_CONFLICT") {
@@ -173,7 +225,7 @@ export function BuilderApp({ siteId, pageId }: BuilderProps) {
       if (!result && options?.blocking) push("error", "Changes could not be saved");
       return result;
     },
-    [siteId, pageId, push],
+    [siteId, pageId, documentKind, isDocument, push],
   );
 
   useEffect(() => registerSave(save), [save]);
@@ -201,6 +253,57 @@ export function BuilderApp({ siteId, pageId }: BuilderProps) {
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, []);
+
+  /* ---------------------------------------------------- publish & preview */
+
+  const publish = useCallback(async () => {
+    // Always persist the latest draft before publishing.
+    const saved = await triggerSave({ blocking: true });
+    if (!saved && useEditorStore.getState().dirty) {
+      push("error", "Could not save the draft — publish cancelled");
+      return;
+    }
+    const state = useEditorStore.getState();
+    if (state.saveState === "conflict" || state.saveState === "error") {
+      push("error", "Resolve the save issue before publishing");
+      return;
+    }
+    try {
+      if (isDocument && documentKind) {
+        const summary = (await api.post(`/sites/${siteId}/documents/${documentKind}/publish`, {})) as DocumentSummary;
+        useEditorStore.setState({ pageStatus: "published", dirty: false });
+        useEditorStore.getState().markSaved(summary.draftVersion ?? state.version);
+        push("success", `${documentKind === "header" ? "Header" : "Footer"} published to the live site`);
+      } else {
+        await api.post(`/sites/${siteId}/pages/${pageId}/publish`, {});
+        // Publishing saves the page entity and the @VersionColumn increments on
+        // every save — re-sync expectedVersion to avoid a false conflict on the
+        // next autosave.
+        const fresh = await api.get(`/sites/${siteId}/pages/${pageId}`);
+        useEditorStore.setState({ pageStatus: "published", dirty: false });
+        useEditorStore.getState().markSaved(fresh.version, fresh.title);
+        push("success", "Page published");
+      }
+    } catch (err: any) {
+      push("error", err?.message ?? "Publish failed");
+    }
+  }, [siteId, pageId, documentKind, isDocument, push]);
+
+  const preview = useCallback(async () => {
+    try {
+      if (isDocument) {
+        // Document drafts are isolated: the preview always shows the published site.
+        window.open(`${API_URL}/s/${siteSlug}`, "_blank", "noopener");
+        return;
+      }
+      await triggerSave({ blocking: true });
+      const link = await api.post(`/sites/${siteId}/pages/${pageId}/preview-link`, { expiresInMinutes: 120 });
+      if (link?.url) window.open(link.url, "_blank", "noopener");
+      else push("error", "Preview link unavailable");
+    } catch (err: any) {
+      push("error", err?.message ?? "Preview failed");
+    }
+  }, [siteId, pageId, siteSlug, isDocument, push]);
 
   /* ------------------------------------------------------------- shortcuts */
 
@@ -245,8 +348,6 @@ export function BuilderApp({ siteId, pageId }: BuilderProps) {
         return;
       }
       if ((event.key === "Delete" || event.key === "Backspace") && state.selectedId) {
-        const selected = state.blocks;
-        void selected;
         event.preventDefault();
         state.removeSelected();
         return;
@@ -263,23 +364,15 @@ export function BuilderApp({ siteId, pageId }: BuilderProps) {
 
   async function reloadServerVersion() {
     try {
-      const page = await api.get(`/sites/${siteId}/pages/${pageId}`);
-      const content = (page.content ?? {}) as { settings?: PageSettings; blocks?: ContentBlock[] };
-      store.load({
-        siteId,
-        pageId: page.id,
-        pageTitle: page.title,
-        pageSlug: page.slug,
-        version: page.version,
-        pageStatus: page.status,
-        isHomepage: Boolean(page.isHomepage),
-        blocks: (content.blocks ?? []) as ContentBlock[],
-        settings: { title: page.title, layout: "standard", ...(content.settings ?? {}) },
-      });
+      if (isDocument && documentKind) {
+        loadDocumentIntoStore(await fetchDocument(), siteSlug);
+      } else {
+        loadPageIntoStore(await api.get(`/sites/${siteId}/pages/${pageId}`));
+      }
       store.resetConflict();
       push("info", "Loaded the latest server version. Your local changes were discarded.");
     } catch (err: any) {
-      push("error", err?.message ?? "Could not reload the page");
+      push("error", err?.message ?? "Could not reload the document");
     }
   }
 
@@ -287,15 +380,26 @@ export function BuilderApp({ siteId, pageId }: BuilderProps) {
     setSavingNow(true);
     try {
       // Fetch the current server version, then explicitly overwrite with local content.
-      const page = await api.get(`/sites/${siteId}/pages/${pageId}`);
       const current = useEditorStore.getState();
-      await api.patch(`/sites/${siteId}/pages/${pageId}`, {
-        content: { schemaVersion: 1, pageId, settings: current.settings, blocks: current.blocks },
-        expectedVersion: page.version,
-        label: "conflict resolution: kept local changes",
-      });
-      store.resetConflict();
-      useEditorStore.getState().markSaved(page.version + 1);
+      if (isDocument && documentKind) {
+        const fresh = (await api.get(`/sites/${siteId}/documents/${documentKind}`)) as DocumentSummary;
+        await api.put(`/sites/${siteId}/documents/${documentKind}`, {
+          draft: { blocks: current.blocks },
+          expectedVersion: fresh.draftVersion,
+          label: "conflict resolution: kept local changes",
+        });
+        store.resetConflict();
+        useEditorStore.getState().markSaved((fresh.draftVersion ?? 0) + 1);
+      } else {
+        const fresh = await api.get(`/sites/${siteId}/pages/${pageId}`);
+        await api.patch(`/sites/${siteId}/pages/${pageId}`, {
+          content: { schemaVersion: 1, pageId, settings: current.settings, blocks: current.blocks },
+          expectedVersion: fresh.version,
+          label: "conflict resolution: kept local changes",
+        });
+        store.resetConflict();
+        useEditorStore.getState().markSaved(fresh.version + 1);
+      }
       push("success", "Your version was saved over the server version");
     } catch (err: any) {
       push("error", err?.message ?? "Could not save your version");
@@ -330,18 +434,29 @@ export function BuilderApp({ siteId, pageId }: BuilderProps) {
     );
   }
 
+  const revisionsBase = isDocument
+    ? `/sites/${siteId}/documents/${documentKind}`
+    : `/sites/${siteId}/pages/${pageId}`;
+
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-[rgb(var(--surface-2))]">
-      <BuilderToolbar siteName={siteName} pages={pages} onOpenRevisions={() => setRevisionsOpen(true)} />
+      <BuilderToolbar
+        siteName={siteName}
+        scope={scope}
+        pages={pages}
+        onOpenRevisions={() => setRevisionsOpen(true)}
+        onPublish={publish}
+        onPreview={preview}
+      />
       <div className="flex min-h-0 flex-1">
         <LeftPanel />
         <div className="min-w-0 flex-1">
           <BuilderCanvas tokens={tokens} />
         </div>
-        <Inspector />
+        <Inspector scope={scope} />
       </div>
 
-      <RevisionsDrawer open={revisionsOpen} onClose={() => setRevisionsOpen(false)} siteId={siteId} pageId={pageId} onRestored={loadAll} />
+      <RevisionsDrawer open={revisionsOpen} onClose={() => setRevisionsOpen(false)} basePath={revisionsBase} onRestored={loadAll} />
 
       <Modal
         open={store.saveState === "conflict"}
@@ -357,9 +472,9 @@ export function BuilderApp({ siteId, pageId }: BuilderProps) {
         }
       >
         <p className="text-sm leading-relaxed text-[rgb(var(--text-muted))]">
-          This page was saved by someone else (or another session) while you were editing — the server is at version{" "}
-          <strong className="text-[rgb(var(--text))]">{store.conflict?.actual ?? "?"}</strong> but your edits were based on version{" "}
-          <strong className="text-[rgb(var(--text))]">{store.conflict?.expected ?? "?"}</strong>.
+          This {isDocument ? documentKind : "page"} was saved by someone else (or another session) while you were editing — the server
+          is at version <strong className="text-[rgb(var(--text))]">{store.conflict?.actual ?? "?"}</strong> but your edits were based
+          on version <strong className="text-[rgb(var(--text))]">{store.conflict?.expected ?? "?"}</strong>.
         </p>
         <p className="mt-3 text-sm leading-relaxed text-[rgb(var(--text-muted))]">
           Your local changes are preserved in the editor. <strong className="text-[rgb(var(--text))]">Reload</strong> discards them and

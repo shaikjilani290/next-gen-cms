@@ -1,57 +1,129 @@
 # CONTINUATION PROMPT — YourCMS (paste this at the start of the next session)
 
-> Status as of 2026-12-10 (end of session 2). Do NOT re-do anything listed as COMPLETE.
+> Status as of 2026-12-10 (end of session 3). Do NOT re-do anything listed as COMPLETE.
 
 ## Read first (in this order)
-1. `PROGRESS.md` — especially the "Session 2" section (environment migration, baseline fixes, dashboard, builder, verification results).
+1. `PROGRESS.md` — especially the "Session 3" section (document isolation ADR-018, header/footer
+   builders, global styles editor, sitemap, stable ETag, the ValidationPipe array-DTO pitfall).
 2. `TASKS.md` — authoritative per-feature statuses.
-3. `DECISIONS.md` — ADR-015 (public routes served by the API at root level; port 3101 is NOT used), ADR-016 (builder canvas = same-origin iframe rendering via `@yourcms/renderer`; native HTML5 DnD, no dnd-kit), ADR-017 (dashboard stack; palette comes from `GET /api/v1/blocks/palette`; version re-sync after publish).
-4. `KNOWN_ISSUES.md` and `TEST_REPORT.md`.
+3. `DECISIONS.md` — ADR-015 (public routes at API root; no 3101 app), ADR-016 (iframe canvas via
+   the canonical renderer; native HTML5 DnD), ADR-017 (dashboard stack; palette via API; version
+   re-sync after publish), ADR-018 (versioned shared documents: draft/published pairs, revisions,
+   publish endpoints, DTO array pitfall).
+4. `KNOWN_ISSUES.md` (open gaps KI-3..KI-13, debt DE-1..DE-10) and `TEST_REPORT.md`.
 
-## Environment (macOS 12.7 Intel — the Windows setup notes no longer apply)
-- Repo: `/Users/shaikjilani/Downloads/nextgencms/next-gen-cms`. pnpm 10.34.5 via corepack shim in `~/bin` (`export PATH="$HOME/bin:$PATH"` in every new shell).
-- MySQL 8.0.31 project-local: `~/.yourcms-dev/mysql-8.0.31-macos12-x86_64/bin/mysqld --defaults-file=~/.yourcms-dev/my.cnf` (port 3308, data `~/.yourcms-dev/mysql-data`). Start it if `nc -z 127.0.0.1 3308` fails.
-- Redis 7.2.7: `~/.yourcms-dev/redis-7.2.7/src/redis-server --port 6379 --bind 127.0.0.1 --save '' --appendonly no` (optional — the API does not use Redis at runtime yet).
-- `apps/api/.env` exists (gitignored) with dev DB/JWT/seed credentials. Seed users: admin@yourcms.local / owner@yourcms.local / editor@yourcms.local (passwords in `.env` `SEED_*`).
-- API: `cd apps/api && node dist/main.js` → port 4100 (health: `/api/v1/health`). Dashboard: `cd apps/web && npx next start -p 3100` (rebuild first with `npx next build` after changes). Public sites: `http://127.0.0.1:4100/s/<slug>`.
-- Build: `pnpm build` (packages → api → web). Migrations: `cd apps/api && node scripts/migrations.mjs run`. Seed: `cd apps/api && node dist/database/seed.js`.
+## Environment (macOS 12.7 Intel — services DO NOT survive a machine reboot)
+- Repo: `/Users/shaikjilani/Downloads/nextgencms/next-gen-cms`. pnpm 10.34.5 via corepack shim:
+  `export PATH="$HOME/bin:$PATH"` in every new shell.
+- Start services (skip any that answer on their port):
+  ```bash
+  ~/.yourcms-dev/mysql-8.0.31-macos12-x86_64/bin/mysqld --defaults-file=~/.yourcms-dev/my.cnf &   # :3308
+  ~/.yourcms-dev/redis-7.2.7/src/redis-server --port 6379 --bind 127.0.0.1 --save '' --appendonly no &  # :6379 (optional; API doesn't use it yet)
+  cd apps/api && node dist/main.js &        # API :4100 (rebuild first if API code changed)
+  cd apps/web && npx next start -p 3100 &   # dashboard :3100 (rebuild first if web code changed)
+  ```
+- `apps/api/.env` (gitignored): dev DB creds, JWT secrets, `SEED_*` (admin/owner/editor@yourcms.local),
+  `PUBLIC_SITE_URL=http://localhost:4100` (the API serves public sites — ADR-015).
+- Migrations: `cd apps/api && node scripts/migrations.mjs run`. Seed: `node dist/database/seed.js`.
+- Builds: `pnpm build` (packages → API → web). Web typecheck: `cd apps/web && npx tsc --noEmit`.
+- Verification: `node scripts/{renderer,api,media,theme,public,e2e,documents}-check.mjs` (206
+  checks) + browser passes `node ~/.yourcms-dev/e2e/{verify-ui,verify-global-docs}.mjs` (41 checks,
+  screenshots land in `docs/screenshots/`).
 
 ## Already COMPLETE and VERIFIED (do not rebuild)
-- Backend baseline: auth/JWT+refresh rotation, RBAC (5 roles/25 perms), multi-tenancy, organizations, sites (+domains, settings), pages (CRUD, drafts, autosave revisions, optimistic locking 409, immutable publications, scheduled publish, preview tokens, slug-redirect records), media library (upload/quota/folders/alt/raw stream), themes (catalog, install-with-preview-plan, activation creating only missing pages, slots, tokens), JSON renderer (37 blocks, semantic HTML, injection-proof), public site serving at API root (`/s/:slug`, `/preview/:token`, `/robots.txt`, `/media/*`, host fallback), `GET /api/v1/blocks/palette`.
-- Dashboard (`apps/web`): login/register/forgot/reset, shell (sidebar, org switcher, site switcher, ⌘K palette, dark mode), overview, websites, 5-step create wizard (site → theme w/ preview → brand → generate → auto-open builder), pages table (publish/unpublish/set-home/delete), theme library (install preview, slot reset), media library (grid/list, upload, folders, quota, edit/delete), site settings (general/domains/archive), account (profile/password/sessions/orgs).
-- Visual builder: iframe canvas via the real renderer + tokens; block library (search/categories, drag + double-click add); layers tree (select/hover/move); schema-driven inspector (all prop-control types, style sections w/ desktop/tablet/mobile overrides, hideOn, animation config, lock); page settings when nothing selected; undo/redo; 2s autosave w/ expectedVersion; 409 conflict modal (reload vs keep-mine); preview link; publish (+version re-sync); revision history drawer w/ restore; keyboard shortcuts; beforeunload guard.
-- Verification suites (all green on this machine): `node scripts/renderer-check.mjs` (60), `api-check.mjs` (18), `media-check.mjs` (15), `theme-check.mjs` (11), `public-check.mjs` (17), `e2e-flow.mjs` (30 — full create→theme→edit→preview→publish→public→re-edit→restore→isolation journey). Browser pass: puppeteer-core script at `~/.yourcms-dev/e2e/verify-ui.mjs` (17/17, screenshots in `docs/screenshots/`).
+- Backend baseline (sessions 1–2): auth/JWT+refresh, RBAC, multi-tenancy, orgs, sites+domains+
+  settings, pages (CRUD/drafts/revisions/optimistic locking/immutable publications/scheduled
+  publish/preview tokens/slug redirects), media library, themes (catalog/install-preview/
+  activation/slots/tokens), renderer (37 blocks, semantic HTML, injection-proof), public serving
+  at API root (`/s/:slug`, `/preview/:token`, `/robots.txt`, `/media/*`, host fallback),
+  `GET /api/v1/blocks/palette`.
+- **Session 3 (ADR-018)**: `site_documents` + `site_document_revisions` tables (migration
+  1700000001000, backfilled); `documents` module (service/controller: draft save with 409
+  locking, publish, revisions, restore); themes slots/styles endpoints now draft-only with
+  `POST /theme/slots/publish` + `POST /theme/styles/publish`; public renderer resolves ONLY
+  published header/footer/styles; stable sha1 ETag (304 works, publish invalidates);
+  `sitemap.xml` (host + `/s/:slug/sitemap.xml`, published+indexable only).
+- **Dashboard (`apps/web`)**: auth screens, shell (sidebar/org+site switchers/⌘K/dark mode),
+  overview, sites, 5-step create wizard, pages, theme library (+ slot publish controls), media
+  library, site settings, account.
+- **Visual builder**: page scope (`/builder/[pageId]`) AND document scopes
+  (`/builder/header`, `/builder/footer`) via `BuilderScope`; iframe canvas through the real
+  renderer; palette/layers/inspector (schema-driven, responsive overrides, animation config UI,
+  lock); undo/redo; 2s autosave; 409 conflict modal; preview; publish (with version re-sync);
+  revision history + restore; shortcuts; beforeunload guard.
+- **Global styles editor** (`/sites/:id/styles`): all 7 token groups, per-token reset, save
+  draft/publish/reset-all/import/export, live iframe preview, revision history.
 
-## NEXT TASKS — in priority order
+## NEXT TASKS — priority order
 
-### P0-A. Finish the builder surface (APIs mostly exist; UI missing)
-1. **Header & footer slot builders**: reuse the builder infrastructure with scope=slot. APIs: `GET/PUT /api/v1/sites/:siteId/theme/slots` (updateSlots takes `{header?, footer?}` ContentBlock[]), `POST .../theme/reset-slots`. Public renderer already prefers slot overrides over theme layout defaults. Add a "Header"/"Footer" entry (e.g. `/sites/:siteId/builder/header`) that loads the current slot tree, edits with the same canvas/palette/inspector, and saves via updateSlots. Verify a published page picks up the new header only after the next publish (slots are NOT publication-snapshotted today — decide and document whether slot changes should apply immediately or on publish; current behaviour: immediately, since renderPage reads slots live).
-2. **Global styles editor UI**: `GET/PUT /api/v1/sites/:siteId/theme/styles` (body = `{tokens: Partial<DesignTokenSet>}`). Build a token editor (brand colors, fonts, spacing, radius, shadows) on a `/sites/:siteId/styles` screen; canvas + public site already consume `tokensToCss(tokens.light)`.
-3. **sitemap.xml**: `robotsTxt` already advertises `{origin}/sitemap.xml` but the route 404s. Implement it in `public-routes.ts`/`PublicRenderService` (list published pages of the resolved site; XML content type). Extend `scripts/public-check.mjs` with a sitemap PASS check.
-4. **Navigation menus screen**: `menu.entity` + tables exist but there is NO API module. Decide: implement a minimal menus API (`/sites/:siteId/menus` CRUD) + UI, or wire the navbar block to page lists. Document the choice in DECISIONS.md.
+### P1-B. Animation runtime (KI-6) — the big differentiator, config UI already exists
+1. `packages/animation-engine` is a stub. Implement the trusted preset→GSAP mapping
+   (`AnimationConfig {preset, trigger, duration, delay, easing, direction, distance, scrollStart,
+   stagger, repeat, yoyo, once}` from shared-types; renderer already emits `data-anim` /
+   `data-anim-trigger` attributes in `blockShell`).
+2. Add `gsap` (+ ScrollTrigger) as a dependency; verify the license (GSAP is free under the
+   standard "no-charge" license since 2025 — record the check in DECISIONS.md).
+3. Serve a platform-owned runtime bundle from the API (e.g. `GET /animation-runtime.js` +
+   vendor gsap files from node_modules dist, whitelisted static serving) — inject `<script defer>`
+   ONLY into pages whose publication contains animated blocks. No user JS ever (product rule).
+4. Runtime requirements: prefers-reduced-motion → skip/instant; content visible without JS
+   (initial states set by JS only); no duplicate ScrollTriggers; cleanup; safe re-init after
+   editor canvas updates; hover triggers for interactive presets.
+5. Builder canvas: load the runtime in the iframe srcdoc so animations preview live while editing
+   (must not interfere with selection/drag — verify pointer events).
+6. Animation editor upgrades (master prompt Phase 4): preset gallery, play/pause/replay/reset
+   preview controls, breakpoint enable/disable. Consider a `tests/` or script check asserting
+   runtime files serve + reduced-motion attribute handling.
+7. Build an animated showcase: extend/patch atlas (or a new theme) with animated hero/stagger/
+   parallax blocks, verify in a real browser (screenshots + reduced-motion emulation via
+   puppeteer `page.emulateMediaFeatures`).
 
-### P1. Product differentiation
-5. **Collections** (entities/tables exist, no API/UI): schema CRUD, entries, publish gating, `collection-list`/`collection-entry` blocks currently render empty shells server-side — the public renderer must fill them from published entries; add the visual binding selector in the inspector.
-6. **Forms** (entities exist): form definitions, published versions, public submit endpoint (rate limit + honeypot + server validation), submissions dashboard + CSV export. `form` block renders a placeholder today — connect it to a real form id.
-7. **Animation runtime**: `packages/animation-engine` is a stub. Implement the trusted GSAP/ScrollTrigger runtime served to published pages (loads only when a block has `animation`), respecting prefers-reduced-motion; keep user content declarative (no JS in JSON).
-8. **HTML ZIP importer**: `packages/html-importer` is a stub; `import_jobs` table exists. Build the secure pipeline (zip-slip/bomb/traversal guards, PostCSS subset) + API + UI per master prompt Phase 17.
-9. **Plugins**: `packages/plugin-sdk` stub; plugin/site_plugin tables exist. Controlled SDK + 8 bundled plugins + marketplace UI per master prompt Phase 18.
-10. **More themes**: only `atlas` is bundled. Add ≥5 distinct themes (corporate, agency, portfolio, restaurant, SaaS, education…) — each `themes/<slug>/theme.json` validated by the existing manifest schema; test via `scripts/theme-check.mjs` pattern.
-11. **Reusable components / saved sections**: table exists; API + UI missing.
+### P1-B2. Reusable components + section library (KI-3)
+- `reusable_components` table exists. API: CRUD + usage info; builder: "save selection as
+  component", insert from library; insertion modes: independent copy (simple) and linked
+  reference (needs a `component-ref` block + renderer resolution against PUBLISHED component
+  versions — decide and document semantics; draft edits must not change public sites).
+- Starter section library (heroes/features/pricing/testimonials/FAQ/CTA…) as seeded component
+  rows using canonical blocks.
 
-### P2. SaaS commercialization
-12. **Billing/quotas**: 4 plans + subscriptions seeded; `platform` module exists. Add entitlement enforcement endpoints (site/page/storage quotas, premium themes), usage dashboard, local-mock billing adapter (never fake real payments), webhook idempotency.
-13. **Super admin UI**: platform stats + management modules per master prompt Phase 24, restricted to platform admins, audit-logged.
-14. **Domains**: verification flow (TXT token), DNS instructions UI, SSL status representation, conflict prevention.
-15. **Product landing page** (marketing site) per master prompt Phase 26.
+### P1-C. Forms (KI-5a) — entities exist (`forms`, `form_fields`, `form_submissions`)
+- API: form CRUD + draft/publish (reuse the documents pattern), public submit endpoint (server
+  validation, honeypot, rate limit), submissions list/detail/status, CSV export (guard against
+  spreadsheet formula injection), notifications via the local mail adapter.
+- Connect the `form` block (currently a placeholder) to a published form id; builder UI to pick
+  the form; starter-content `/contact` should reference the site's first form once created.
+- Browser E2E: publish page → submit form publicly → submission appears in dashboard.
 
-### Cross-cutting (do alongside, not deferred)
-- Security negative tests per master prompt Phase 27 (cross-tenant media, expired preview tokens, host header manipulation, quota bypass, XSS in content, unsafe uploads) — extend `scripts/e2e-flow.mjs` or add `scripts/security-check.mjs`.
-- Playwright suite to replace the external puppeteer script (move `verify-ui.mjs` logic into `tests/e2e/` once `tests/*` workspace exists; `pnpm test:e2e` currently aliases `scripts/e2e-flow.mjs`).
-- Wire Redis (ioredis/bullmq are installed but unused): response caching for public routes, job queues for publish/import, rate-limit store.
-- Performance pass per master prompt Phase 28 (measure editor with a 200+ block page; code-split; indexes).
+### P1-C2. Collections (KI-5b) — entities exist (`collections`, `collection_fields`, `collection_entries`)
+- API: collection schema CRUD, entries CRUD + draft/publish, public dynamic routes
+  (list + detail by slug), SEO from published entries; renderer fills `collection-list` /
+  `collection-entry` blocks from published entries only; inspector binding selector
+  (controlled field references, no expressions).
 
-## Working rules (unchanged from master prompt)
-- Preserve the frozen architecture: JSON content, one canonical block registry (server-side; palette via API), renderer emits semantic HTML without React, multi-tenancy mandatory, no WordPress clone, no user JS.
-- Never reset the DB, never commit `.env`/secrets, never fabricate test results, update PROGRESS.md/TASKS.md after every increment, keep all six check suites green, and leave the app runnable.
-- After any `apps/web` change: `cd apps/web && npx tsc --noEmit && npx next build`, restart `next start -p 3100`. After any API change: `cd apps/api && npx tsc -p tsconfig.build.json`, restart `node dist/main.js`, then re-run the relevant `scripts/*-check.mjs` + `scripts/e2e-flow.mjs`.
+### P1-D. Themes, SEO, quality
+- ≥5 more distinct themes (corporate, agency, SaaS, restaurant, education, portfolio) — each a
+  validated `theme.json` with its own tokens/layouts/page structures; test install+publish per
+  theme; desktop+mobile screenshots.
+- SEO audit dashboard (KI-13): endpoint + UI reporting real issues (missing/duplicate titles,
+  alt text, heading hierarchy, broken internal links, oversized images); no fabricated scores.
+- Navigation menus (KI-3): decide menus API vs navbar `links` prop; implement + UI if chosen.
+- Performance (KI-12/DE-6): wire Redis for public render caching keyed by the stable ETag;
+  `scripts/dev-services` one-command startup for macOS; profile editor with a 200+ block page.
+- Security sweep (Phase 27 list) + `pnpm audit`; add negative tests to documents-check/e2e-flow.
+- Playwright migration of the two puppeteer scripts into `tests/e2e` when that workspace exists.
+
+### P2 (only after P1): billing/quotas enforcement + UI, super admin UI, domain verification
+flow, product landing page.
+
+## Working rules (unchanged)
+- Preserve the frozen architecture: JSON content, one canonical block registry (server-side;
+  palette via API), renderer emits semantic HTML without React, multi-tenancy mandatory, no user
+  JS, iframe canvas stays (ADR-016).
+- Never reset the DB, never commit `.env`/secrets, never fabricate results; update
+  PROGRESS/TASKS/DECISIONS/KNOWN_ISSUES/TEST_REPORT after every increment; keep all seven check
+  suites + both browser passes green; leave the app runnable; commit checkpoints in git.
+- After API changes: `cd apps/api && npx tsc -p tsconfig.build.json`, restart `node dist/main.js`,
+  re-run relevant suites. After web changes: `npx tsc --noEmit && npx next build`, restart
+  `next start -p 3100`.
+- DTO reminder (ADR-018): never type a DTO property as `SomeType[]` under the global
+  ValidationPipe — use `unknown` + `@IsArray()` and validate content in the service.

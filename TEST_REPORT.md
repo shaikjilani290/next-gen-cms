@@ -85,20 +85,96 @@ Bugs found and fixed by this browser pass (all re-verified green afterwards):
 - Jest unit specs for `apps/web` (tree ops, store) and remaining API services.
 - Performance measurements (large documents, editor responsiveness, public cache behaviour).
 
-## 6. How to re-run everything
+## 6. Session 3 additions (2026-12-10) — global document isolation, header/footer builders, global styles, sitemap
+
+### New automated suite
+
+| Suite | Command | Checks | Result |
+|---|---|---|---|
+| Documents & sitemap | `node scripts/documents-check.mjs` (`pnpm documents:check`) | 55 | **DOCUMENTS OK** |
+
+Coverage: header draft save → public unchanged (isolation) → publish → public changed; stale
+`expectedVersion` → 409 VERSION_CONFLICT; revision history (theme-default + autosave + publish
+snapshots, list omits content); restore → draft reverts while published output stays; republish →
+public reverts; footer isolation; styles token isolation (draft color not served, published color
+served after publish); sitemap.xml serves XML with published routes only (draft page excluded,
+preview excluded, site-scoped); robots.txt behaviour unchanged; cross-tenant document read/write
+→ 404; invalid block / missing blocks / invalid tokens → 400 with proper codes; stable ETag across
+fetches; conditional GET → 304 (via raw http — undici injects `cache-control: no-cache`); publish
+invalidates the ETag; legacy `/theme/slots` + `/theme/slots/publish` + `/theme/reset-slots` +
+`/theme/styles` parity (theme-check compatibility preserved).
+
+### Regression re-runs (session-3 code base)
+
+| Suite | Result |
+|---|---|
+| renderer-check | RENDERER OK (60) |
+| api-check | SMOKE OK (18) |
+| media-check | MEDIA OK (15) |
+| theme-check | THEMES OK (11) |
+| public-check | PUBLIC OK (17) |
+| e2e-flow | E2E OK (30/30) |
+| documents-check | DOCUMENTS OK (55/55) |
+| **Totals** | **206 automated checks green** |
+
+### Browser verification (session 3)
+
+Script: `~/.yourcms-dev/e2e/verify-global-docs.mjs`; screenshots in `docs/screenshots/session-3/`.
+
+| Step | Result |
+|---|---|
+| Sidebar exposes Header / Footer / Global styles | PASS ×3 |
+| Header builder opens; canvas renders theme header via real renderer | PASS |
+| Document info panel (versions + state) when nothing selected | PASS |
+| Palette double-click adds Badge to header draft (1→2 blocks) | PASS |
+| Autosave fires; toolbar shows "Saved" | PASS |
+| **Public page byte-identical after draft save (isolation)** | PASS |
+| Toolbar Publish → public page now contains the badge | PASS |
+| Revision drawer lists theme + autosave + publish snapshots | PASS |
+| Global styles page renders all sections + live preview | PASS |
+| Primary color edited through React-controlled input | PASS |
+| "Unsaved" indicator → Save draft → "Unpublished changes" badge | PASS |
+| **Public tokens unchanged by draft (isolation); old primary still served** | PASS |
+| Publish → public page serves the new primary | PASS |
+| Themes page: Edit header/footer links; no stale unpublished badge | PASS |
+
+**GLOBAL DOCS UI OK (24/24).** Session-2 suite `verify-ui.mjs` re-run after the builder
+generalization: **17/17 UI OK** (no regressions).
+
+Builds: `pnpm build` green; `apps/web` `next build` lists `/sites/[siteId]/builder/header`,
+`/sites/[siteId]/builder/footer`, `/sites/[siteId]/styles`; API `tsc -p tsconfig.build.json` clean.
+
+### Bugs found & fixed during session 3 (with evidence)
+
+1. **ValidationPipe corruption of array DTO props** — `PUT /theme/slots` returned 400
+   INVALID_CONTENT ("Expected object, received array") for perfectly valid blocks. Matrix-tested
+   class-transformer: `design:type` Array + `enableImplicitConversion` maps object elements to
+   `[]`; Object/no metadata passes through. Fix: `UpdateSlotsDto.header/footer` typed `unknown`
+   with `@IsArray()` + service-layer validation (ADR-018 documents the pitfall).
+2. **Unstable public ETag** — was `randomUUID()` per request, making 304/caching impossible.
+   Replaced with a stable sha1 over published-state identifiers; documents-check asserts
+   stability, 304, and invalidation on publish.
+3. **304 test artifact** — node fetch (undici) injects `cache-control: no-cache`, which per the
+   `fresh` module legitimately yields 200. Verified with curl + raw http (both 304); the suite now
+   uses raw `http.request` for the conditional test. Server behaviour is spec-compliant; no
+   product change needed.
+
+## 7. How to re-run everything (session 3 state)
 
 ```bash
 export PATH="$HOME/bin:$PATH"
-# services (if not running)
+# services (if not running — they do not survive a machine reboot)
 ~/.yourcms-dev/mysql-8.0.31-macos12-x86_64/bin/mysqld --defaults-file=~/.yourcms-dev/my.cnf &
 ~/.yourcms-dev/redis-7.2.7/src/redis-server --port 6379 --bind 127.0.0.1 --save '' --appendonly no &
 # build + boot
 pnpm build
 (cd apps/api && node dist/main.js &)          # API :4100
 (cd apps/web && npx next start -p 3100 &)     # dashboard :3100
-# suites
+# suites (206 checks)
 node scripts/renderer-check.mjs && node scripts/api-check.mjs && node scripts/media-check.mjs && \
-node scripts/theme-check.mjs && node scripts/public-check.mjs && node scripts/e2e-flow.mjs
-# browser pass (needs Chrome + puppeteer-core installed under ~/.yourcms-dev/e2e)
+node scripts/theme-check.mjs && node scripts/public-check.mjs && node scripts/e2e-flow.mjs && \
+node scripts/documents-check.mjs
+# browser passes (need Chrome + puppeteer-core under ~/.yourcms-dev/e2e; 41 checks)
 node ~/.yourcms-dev/e2e/verify-ui.mjs
+node ~/.yourcms-dev/e2e/verify-global-docs.mjs
 ```

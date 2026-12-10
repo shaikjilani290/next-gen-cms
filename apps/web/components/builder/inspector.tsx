@@ -5,8 +5,8 @@ import type { AnimationConfig, ContentBlock, StyleValues } from "@yourcms/shared
 import { useEditorStore } from "@/lib/editor/store";
 import { getPath } from "@/lib/editor/tree";
 import { MediaPicker } from "@/components/media-picker";
-import { Button, Field, Input, Select, Textarea, Toggle } from "@/components/ui";
-import type { BlockPropField, PaletteBlock } from "@/lib/types";
+import { Badge, Button, Field, Input, Select, Textarea, Toggle } from "@/components/ui";
+import type { BlockPropField, BuilderScope, PaletteBlock } from "@/lib/types";
 
 /* ---------------------------------------------------------------- controls */
 
@@ -559,9 +559,41 @@ function PageSettingsPanel() {
   );
 }
 
+/* ------------------------------------------------------- document info */
+
+function DocumentInfoPanel({ documentKind }: { documentKind: "header" | "footer" }) {
+  const version = useEditorStore((s) => s.version);
+  const pageStatus = useEditorStore((s) => s.pageStatus);
+  return (
+    <div className="space-y-3">
+      <p className="text-[11px] leading-relaxed text-[rgb(var(--text-muted))]">
+        No block selected. This is the global {documentKind} — it appears on every page of the site. Individual pages can hide it in
+        their own settings.
+      </p>
+      <div className="space-y-1.5 rounded-lg border border-[rgb(var(--border))] p-3 text-xs">
+        <div className="flex justify-between">
+          <span className="text-[rgb(var(--text-muted))]">Document</span>
+          <span className="font-medium capitalize">{documentKind}</span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-[rgb(var(--text-muted))]">Draft version</span>
+          <span className="font-mono">v{version}</span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-[rgb(var(--text-muted))]">State</span>
+          <Badge tone={pageStatus === "published" ? "green" : "amber"}>{pageStatus === "published" ? "Published" : "Draft changes"}</Badge>
+        </div>
+      </div>
+      <p className="text-[10px] leading-relaxed text-[rgb(var(--text-muted))]">
+        Edits save as drafts and stay private until you press Publish — visitors only ever see the published {documentKind}.
+      </p>
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ shell */
 
-export function Inspector() {
+export function Inspector({ scope }: { scope?: BuilderScope }) {
   const selected = useSelectedBlockSafe();
   const palette = useEditorStore((s) => s.palette);
   const breakpoint = useEditorStore((s) => s.breakpoint);
@@ -578,7 +610,7 @@ export function Inspector() {
     <div className="surface flex h-full w-80 shrink-0 flex-col border-l">
       <div className="flex items-center justify-between border-b border-[rgb(var(--border))] px-3 py-2.5">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-[rgb(var(--text-muted))]">
-          {selected ? definition?.label ?? selected.type : "Page settings"}
+          {selected ? definition?.label ?? selected.type : scope?.kind === "document" ? "Document" : "Page settings"}
         </h2>
         {selected && (
           <div className="flex gap-1">
@@ -593,7 +625,8 @@ export function Inspector() {
       </div>
 
       <div className="flex-1 overflow-y-auto scrollbar-thin p-3">
-        {!selected && <PageSettingsPanel />}
+        {!selected &&
+          (scope?.kind === "document" ? <DocumentInfoPanel documentKind={scope.documentKind} /> : <PageSettingsPanel />)}
 
         {selected && (
           <div className="space-y-4">

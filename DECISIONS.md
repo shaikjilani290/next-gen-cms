@@ -139,3 +139,43 @@ controls) so the canonical registry stays server-side and the bundle stays small
 canvas with zero dashboard changes. The editor's optimistic concurrency uses the page `version`
 from `GET /pages/:id`; because `@VersionColumn` increments on *every* page save (including
 publish/restore), the toolbar re-fetches the version after publishing to avoid false 409s.
+
+## ADR-018 — Shared website documents are versioned draft/published pairs (header, footer, styles)
+
+**Context.** The global header, footer and design tokens were single-copy documents: editing them
+in the dashboard changed published sites immediately, violating the publication-isolation rule
+("unpublished global changes must not alter published websites"). Pages already had this model
+(draft `content` + immutable `page_publications`), but documents had no publication table.
+
+**Decision.** A unified `site_documents` table stores, per (site, kind∈{header,footer,styles}):
+`draft`, `published`, `draftVersion`, `publishedVersion`. A bounded `site_document_revisions`
+table (newest 100 per site+kind, changeKind autosave|publish|restore|theme) mirrors the page
+revision model. Migration `1700000001000` backfills every legacy `site_themes.headerOverride/
+footerOverride` and `global_styles.tokens` row as BOTH draft and published, so pre-existing live
+sites are unchanged.
+
+- `PublicRenderService.headerFooter()/tokensCss()` resolve ONLY published documents (legacy
+  columns remain a defensive fallback for rows the backfill missed).
+- Dashboard edits (`PUT /theme/slots`, `PUT /theme/styles`, `PUT /documents/:kind`) write drafts
+  with optimistic locking (`expectedVersion` → 409). Publishing is explicit
+  (`POST /theme/slots/publish`, `POST /theme/styles/publish`, `POST /documents/:kind/publish`).
+- `reset-slots` and revision restore write DRAFTS only; the public site changes on the next publish.
+- Theme install/activation applies the theme's defaults to BOTH sides (a fresh site is publicly
+  coherent; re-activation re-applies defaults — parity with the legacy overwrite behaviour).
+- Public ETags are now stable sha1 hashes of (page.id, publicationVersion, published document
+  versions): conditional requests get real 304s and every publish invalidates caches, while draft
+  autosaves do not churn the ETag.
+- Document drafts are validated before save: header/footer trees run through the canonical
+  `validatePageContent` pipeline; styles run through `designTokenSetSchema`.
+
+**DTO pitfall (found while building this).** The global `ValidationPipe`
+(`transform: true, enableImplicitConversion: true`) combined with `emitDecoratorMetadata`'s
+`design:type` **Array** metadata corrupts plain-object array elements (`[block]` → `[[]]`).
+Array-typed DTO properties must therefore be declared `unknown` (emits Object metadata, which
+passes through untouched) with `@IsArray()` runtime checks; nested content is validated by the
+service layer. Verified by matrix test against the installed class-transformer.
+
+**Consequences.** One mechanism covers header, footer and tokens today and layouts/menus/
+reusable-components later (kinds are extensible without schema changes). The dashboard builder
+reuses the page editor for documents via `BuilderScope` (`/builder/header`, `/builder/footer`),
+keeping a single editing system (product rule: no parallel editors).
