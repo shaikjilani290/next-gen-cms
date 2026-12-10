@@ -79,3 +79,63 @@ repositories, so a module that only declared its own entities failed to build th
 
 **Decision.** `TenantsModule` is `@Global()` and re-exports `TypeOrmModule`, making the tenant
 repository set resolvable everywhere. New global guards must document their dependencies there.
+
+## ADR-015 — Public site routes are served by the NestJS API at the root level (supersedes ADR-001's Next.js renderer plan)
+
+**Context.** The frozen baseline planned a separate public renderer app on port 3101, but the
+committed implementation serves published sites from the API (`apps/api/src/public-site`).
+Registering `PublicSiteController` as a normal Nest controller put it under the `/api/v1` global
+prefix, where its `*path` catch-all would (Express 5 matches in registration order) shadow every
+later-registered API GET route, and `public-check.mjs` expects root-level `/s/<slug>` URLs.
+
+**Decision.** `mountPublicRoutes()` (called from `main.ts` inside `createApp`) registers plain
+Express layers on the same HTTP adapter *before* Nest's routes, guarded to skip `/api/*`:
+`/media/*key`, `/s/:slug[/...]`, `/preview/:token[/...]`, `/robots.txt`, `/` and a host-resolved
+fallback. The existing controller class is instantiated directly (single source of truth for
+render/redirect/etag logic); `PublicSiteModule` no longer lists it as a controller. Port 3101 is
+not used in development; the public site lives at `http://127.0.0.1:4100/s/<slug>` (or a custom
+domain in production).
+
+**Consequences.** One process serves dashboard API + public sites; cache/etag behaviour stays in
+one place. Any future split into a separate renderer app must keep these exact URL contracts.
+
+## ADR-016 — The builder canvas is a same-origin iframe rendering through `@yourcms/renderer`
+
+**Context.** Requirement: editor preview must be byte-consistent with published output, without
+shipping a second block rendering system, and responsive rules (viewport media queries inside the
+renderer's CSS) must react to the simulated device width.
+
+**Decision.** The canvas is an `<iframe>` whose document contains BASE_CSS + the site's token CSS +
+the `renderBlocks()` output (block renderers inline their own `<style>` tags, so no extra CSS
+pipeline is needed). Device widths resize the iframe element (desktop 100%, tablet 768px, mobile
+390px) so the iframe's own viewport media queries drive the responsive output exactly like a real
+visit. Editor affordances (hover/selection outlines, breadcrumb label, drag handle, drop
+line/box, empty-container hints, inline `contenteditable`) live in a separate overlay layer inside
+the same iframe and are injected/removed imperatively — they never touch the rendered HTML and are
+never persisted into page JSON. Drag & drop uses native HTML5 events (palette items and the layer
+handle are `draggable`); `dnd-kit` was deliberately not added (ADR keeps the dependency surface
+small and the behaviour identical for this interaction model). The iframe is same-origin, so the
+parent attaches listeners directly instead of postMessage plumbing.
+
+**Consequences.** Public output and canvas output cannot drift (same function, same CSS inputs).
+Inline text editing maps a small per-block-type table (element selector → prop path) and commits on
+blur/Enter.
+
+## ADR-017 — Dashboard stack: Next 15 App Router + Tailwind v4 + Zustand; palette via API
+
+**Context.** The dashboard needs a professional SaaS shell and a heavy editor without duplicating
+block metadata or rendering logic.
+
+**Decision.** `apps/web` uses Next.js 15 (App Router, static + dynamic routes), React 19,
+TypeScript, Tailwind CSS v4 (class-based dark mode via `@custom-variant`), and Zustand for editor
+state. Workspace dependencies are limited to `@yourcms/renderer`, `@yourcms/design-tokens` and
+`@yourcms/shared-types` — the block registry (which bundles zod schemas) is *not* imported by the
+browser; the editor consumes `GET /api/v1/blocks/palette` (plain JSON metadata + defaults + prop
+controls) so the canonical registry stays server-side and the bundle stays small (builder route
+≈37 kB). Access tokens live in memory only; the refresh token is the API's HttpOnly cookie
+(same-site localhost, `credentials: "include"`), with single-flight rotation and one 401 retry.
+
+**Consequences.** Adding a block to the registry automatically extends the palette, inspector and
+canvas with zero dashboard changes. The editor's optimistic concurrency uses the page `version`
+from `GET /pages/:id`; because `@VersionColumn` increments on *every* page save (including
+publish/restore), the toolbar re-fetches the version after publishing to avoid false 409s.

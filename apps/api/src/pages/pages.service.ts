@@ -52,6 +52,7 @@ export class PagesService {
     @InjectRepository(PageSeo) private readonly seo: Repository<PageSeo>,
     @InjectRepository(PageRedirect) private readonly redirects: Repository<PageRedirect>,
     @InjectRepository(PreviewToken) private readonly previewTokens: Repository<PreviewToken>,
+    @InjectRepository(Site) private readonly sites: Repository<Site>,
     private readonly content: PageContentService,
     private readonly audit: AuditService,
   ) {}
@@ -259,10 +260,13 @@ export class PagesService {
     page.status = "published";
     page.publishedAt = now;
     await this.pages.save(page);
+    // Persist the site-level publication flags: the public site resolver only
+    // serves sites that are live, and it re-reads them from the database.
     site.published = true;
     site.status = "live";
     site.lastPublishedAt = now;
     if (!site.firstPublishedAt) site.firstPublishedAt = now;
+    await this.sites.save(site);
     await this.audit.record({
       action: "page.published",
       actorUserId,
@@ -338,6 +342,15 @@ export class PagesService {
       publication.scheduledFor = null;
       await this.publications.save(publication);
       await this.pages.update({ id: publication.pageId }, { status: "published", publishedAt: now });
+      // A scheduled publish must also make the site publicly servable.
+      const scheduledSite = await this.sites.findOne({ where: { id: publication.siteId } });
+      if (scheduledSite && (!scheduledSite.published || scheduledSite.status !== "live")) {
+        scheduledSite.published = true;
+        scheduledSite.status = "live";
+        scheduledSite.lastPublishedAt = now;
+        if (!scheduledSite.firstPublishedAt) scheduledSite.firstPublishedAt = now;
+        await this.sites.save(scheduledSite);
+      }
       count += 1;
     }
     return count;

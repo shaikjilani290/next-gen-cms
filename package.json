@@ -23,7 +23,12 @@
     "api:smoke:media": "node scripts/media-check.mjs",
     "api:smoke:all": "node scripts/api-check.mjs && node scripts/media-check.mjs && node scripts/theme-check.mjs",
     "renderer:check": "node scripts/renderer-check.mjs",
-    "themes:check": "node scripts/theme-check.mjs"
+    "themes:check": "node scripts/theme-check.mjs",
+    "public:check": "node scripts/public-check.mjs",
+    "e2e:flow": "node scripts/e2e-flow.mjs",
+    "test:e2e": "node scripts/e2e-flow.mjs",
+    "web:dev": "pnpm --filter @yourcms/web dev",
+    "web:start": "pnpm --filter @yourcms/web start"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

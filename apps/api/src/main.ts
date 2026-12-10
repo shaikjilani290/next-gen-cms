@@ -10,6 +10,7 @@ import { serverEnv, isProduction, getBranding, validateServerEnv } from "@yourcm
 import { AppModule } from "./app.module";
 import { AllExceptionsFilter } from "./common/filters/all-exceptions.filter";
 import { RequestIdInterceptor } from "./common/interceptors/request-id.interceptor";
+import { mountPublicRoutes } from "./public-site/public-routes";
 
 export async function createApp() {
   const config = serverEnv();
@@ -48,6 +49,10 @@ export async function createApp() {
   SwaggerModule.setup("api/docs", app, SwaggerModule.createDocument(app, swagger), {
     swaggerOptions: { persistAuthorization: true },
   });
+
+  // Root-level public routes (/s/:slug, /preview/:token, /media/*, robots,
+  // host-resolved pages) live outside the /api/v1 prefix.
+  mountPublicRoutes(app);
 
   return app;
 }

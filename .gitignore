@@ -10,6 +10,7 @@ coverage
 *.log
 .tools
 storage/
+!apps/api/src/storage/
 apps/api/storage/
 apps/api/.local/
 test-results/

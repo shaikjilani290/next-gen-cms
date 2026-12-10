@@ -125,7 +125,7 @@ function pageRecipes(theme: ThemeManifestInput, page: ThemePageDefinitionInput):
         type: "timeline",
         props: { items: [{ date: "Today", title: "Where we are", description: "Serving teams in 40+ countries." }] },
       },
-      { type: "team", props: { columns: 3, style: "cards", members: [] } },
+      { type: "team", props: { columns: 3, style: "cards", members: [{ name: "Your first teammate", role: "Role", bio: "Replace this placeholder with a real team member from the builder." }] } },
     ];
   }
   if (page.slug === "/contact") {
@@ -179,11 +179,17 @@ function pageRecipes(theme: ThemeManifestInput, page: ThemePageDefinitionInput):
     page.description ? text(page.description, { lead: true }) : text("Add your content here from the builder."),
   ];
   if (tags.has("saas") || tags.has("business")) {
-    fallback.push({ type: "feature-grid", props: { columns: 3, style: "cards", features: [] } });
+    fallback.push({
+      type: "feature-grid",
+      props: {
+        columns: 3,
+        style: "cards",
+        features: [{ icon: "zap", title: "A feature", description: "Replace this placeholder with your own feature copy." }],
+      },
+    });
   }
-  if (tags.has("portfolio") || tags.has("agency")) {
-    fallback.push({ type: "gallery", props: { items: [], columns: { base: 3, tablet: 2, mobile: 1 }, gap: "md", radius: "lg", lightbox: true, ratio: "4:3" } });
-  }
+  // NOTE: no gallery fallback here - gallery items require media references and
+  // an empty/placeholder grid would render broken figures on a fresh site.
   return fallback;
 }
 

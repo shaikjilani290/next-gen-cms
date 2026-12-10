@@ -103,3 +103,120 @@
 - `scripts/renderer-check.mjs`: 60 checks PASS - registry parity (37/37), hostile content
   (`<script>`, `onerror=`, `javascript:`), unsafe links, and all 7 atlas theme pages
   rendered as complete documents with landmarks, canonical, title and no executable scripts.
+
+---
+
+## Session 2 — 2026-12-10 (macOS machine; baseline re-verified, dashboard + builder built)
+
+### Environment migration: Windows -> macOS 12.7 (Intel)
+- The repo moved to `/Users/shaikjilani/Downloads/nextgencms/next-gen-cms`. No MySQL, Redis,
+  Docker or Homebrew existed on this machine; `apps/api/src/storage/` was **missing** from the
+  repo (never committed), so the API could not compile.
+- Toolchain: pnpm 10.34.5 via corepack (user shim in `~/bin`), Node v24.22.1.
+- Provisioned project-local services under `~/.yourcms-dev` (outside the repo):
+  - MySQL **8.0.31** (macos12-x86_64 tarball; 8.4 has no Intel macOS build) on **127.0.0.1:3308**,
+    data dir `~/.yourcms-dev/mysql-data`, config `~/.yourcms-dev/my.cnf`.
+  - Redis **7.2.7** built from source on **127.0.0.1:6379** (no persistence flags; dev only).
+  - DB `yourcms` + user `yourcms`; dev credentials live in gitignored `apps/api/.env`.
+- Migration `InitialSchema1700000000000` applied; seed run (admin/owner/editor + studio org/site).
+- NOTE: the API does not actually use Redis at runtime yet (ioredis/bullmq are dependencies but
+  unwired); it boots fine without Redis.
+
+### Phase 5 — baseline verification + regression fixes (all verified)
+Rebuilt the missing `storage` module from its consumers:
+- `apps/api/src/storage/{storage.types,local.driver,s3.driver,storage.service,storage.module}.ts`.
+  Local driver validates keys (`[A-Za-z0-9._/-]`, no `..`, no absolute), resolves inside the root.
+- Public media URLs (`{API_URL}/media/<key>`) are served by a root-level Express route.
+- **Public routing fixed**: `PublicSiteController` was registered under `/api/v1` (global prefix +
+  default URI version) with a `*path` catch-all that would shadow every API GET route. Public
+  routes are now mounted at the API root by `apps/api/src/public-site/public-routes.ts`
+  (`mountPublicRoutes` in `main.ts`): `/s/:slug[/...]`, `/preview/:token[/...]`, `/robots.txt`,
+  `/`, `/media/*key`, and a host-resolved fallback for custom domains. The controller class is
+  reused directly (no route duplication); `PublicSiteModule` no longer registers it.
+- **Publish persistence bug fixed**: `pages.service.publish()`/`publishDue()` set
+  `site.published/status` in memory but never saved — public resolver kept 404ing. Now injects
+  the Site repository and persists (`status="live"`).
+- **Starter-content validation bug fixed**: `packages/theme-engine/src/starter-content.ts`
+  emitted `members: []` / `features: []` blocks that fail the registry's `.min(1)` schemas, so
+  publishing theme-generated /about, /privacy, /terms returned 400 INVALID_CONTENT. Samples added;
+  the empty-gallery fallback removed (gallery items require media refs).
+- **Preview links now return `url`**: `POST :pageId/preview-link` and `GET sites/:siteId/preview-link`
+  include the absolute `{API_URL}/preview/<token>` URL.
+- **New endpoint**: `GET /api/v1/blocks/palette` (`apps/api/src/blocks/`) exposes the canonical
+  registry as JSON (metadata + prop controls + defaults) so the dashboard never bundles a second
+  block system.
+- **Public renderer now serves the immutable publication snapshot** (`renderPage` reads
+  `page_publications.content/seo` where `isActive`, not the live draft): draft edits after a
+  publish no longer leak publicly. ETag is keyed to `publicationVersion`.
+- Suite results (this machine): renderer 60/60, api-check 18/18, media-check 15/15 (incl. public
+  `/media` URL round-trip), theme-check 11/11, public-check 17/17, new `scripts/e2e-flow.mjs`
+  30/30 (full create->theme->edit->preview->publish->public->re-edit->restore->isolation journey).
+
+### Phase 6 — Next.js dashboard (`apps/web`, built + verified in a real browser)
+- Stack: Next 15.5 (App Router) + React 19 + TypeScript + Tailwind v4 + Zustand. Workspace deps:
+  `@yourcms/renderer` (canvas HTML), `@yourcms/design-tokens` (tokensToCss), `@yourcms/shared-types`.
+- `lib/api.ts`: in-memory access token, HttpOnly refresh-cookie rotation, single-flight refresh,
+  401 retry-once; `lib/session.tsx`: user/orgs/active-org with localStorage persistence.
+- Auth screens: login, register, forgot-password, reset-password (token from query).
+- Shell: collapsible sidebar, organization switcher (with role), website switcher, ⌘K command
+  palette, light/dark toggle, profile dropdown (account/sign out), breadcrumbs-free focused layout.
+- Screens (all wired to real APIs): Overview (real counts), Websites list + filter, **5-step create
+  wizard** (info -> theme catalog w/ detail+pages preview -> brand colors/fonts/contact -> review &
+  create (site + theme install + brand settings) -> auto-open builder), Pages table (publish/
+  unpublish/set-home/edit/delete w/ homepage protection), Theme library (active theme card,
+  catalog, install preview showing created vs kept pages, header/footer slot reset), **Media
+  library** (grid/list, drag-drop + multi upload, folders, search, pagination, rename/alt/move,
+  delete, storage quota bar), Site settings (general, domains add/remove w/ status, archive),
+  Account (profile, password change, sessions w/ revoke, organizations).
+
+### Phase 8 — visual page builder (P0 core; built + browser-verified)
+- `lib/editor/tree.ts`: immutable tree ops (find/insert/remove/move/duplicate/re-id/path get-set),
+  cycle-safe moves, index-shift correction. `lib/editor/store.ts`: Zustand document store with
+  selection/hover/breakpoint/zoom/clipboard/drag/drop-target, undo+redo (100 snapshots, coalesced
+  history keys), dirty/save/conflict state; editor-only state never enters page JSON.
+- `components/builder/canvas.tsx`: **same-origin iframe** rendering via `renderBlocks()` +
+  BASE_CSS + site tokens — byte-identical markup path to the public renderer. Overlay system
+  (hover/selection outlines, breadcrumb label, drag handle, drop line/box, empty-container hints)
+  injected inside the iframe; click selects innermost block, Alt+click walks up; HTML5 drag & drop
+  from palette and from the layer handle with descendant-drop prevention; double-click inline text
+  editing mapped per block type (commit on blur/Enter, cancel on Escape). Device widths
+  (100%/768/390) + zoom scale.
+- `components/builder/left-panel.tsx`: block library (search + category chips, draggable,
+  double-click/Enter inserts after selection or inside selected container) + layers tree
+  (collapse, select, hover-sync, move up/down).
+- `components/builder/inspector.tsx`: fully schema-driven from the palette API — every field type
+  (text/textarea/richtext/number/boolean/select/color/url/media/icon/date/repeater w/ item
+  controls) + curated Style sections (typography/background/spacing/border-effects/layout) with
+  per-breakpoint overrides (desktop/tablet/mobile tabs), hide-on toggles, animation config
+  (presets/triggers/easings/duration/delay/distance/stagger/repeat/yoyo/once), lock, and page
+  settings when nothing is selected.
+- `components/builder/toolbar.tsx`: exit, page switcher (status badges), undo/redo, device group,
+  zoom, save status badge (saved/saving/unsaved/error/conflict), Save, History, Preview (creates
+  token link, opens tab), Publish (blocking save first, then **re-syncs expectedVersion** because
+  the server's @VersionColumn increments on the publish save).
+- `components/builder/builder.tsx`: loads page + palette + media map + tokens + layouts; debounced
+  2s autosave with `expectedVersion`; 409 VERSION_CONFLICT -> modal offering "reload server
+  version" or "keep mine" (explicit re-fetch + overwrite, never silent); keyboard shortcuts
+  (⌘Z/⇧⌘Z/⌘Y/⌘S/⌘D/⌘C/⌘V/Delete/Escape); beforeunload guard.
+- `components/builder/revisions.tsx`: history drawer (kind/label/time), revision content preview,
+  restore (server re-snapshots; editor reloads).
+- Browser verification (puppeteer-core + system Chrome, `docs/screenshots/*.png`): login -> sites
+  -> pages -> builder (canvas renders 12 block elements, click-select, palette double-click adds
+  10->11, undo 11->10, save badge "Saved") -> media -> themes -> settings -> account -> dark mode
+  -> public site -> wizard. **17/17 PASS.**
+
+### Root scripts added
+- `pnpm e2e:flow` / `pnpm test:e2e` -> `scripts/e2e-flow.mjs`
+- `pnpm public:check` -> `scripts/public-check.mjs`
+- `pnpm web:dev` / `pnpm web:start`; `pnpm build` now includes `apps/web` (build.mjs already detected it).
+
+### Root cause of the lost storage module (fixed)
+- `.gitignore` had a bare `storage/` pattern (meant for runtime uploads) which also matched
+  `apps/api/src/storage/` — the source module was **never tracked by git**, which is how it went
+  missing in the Windows->macOS migration. Added `!apps/api/src/storage/` negation; runtime
+  `apps/api/storage/` remains ignored. Verified with `git check-ignore`.
+
+### Next task
+Phase 12 scope: header/footer slot builders + global styles editor UI (APIs exist:
+`PUT /sites/:siteId/theme/slots`, `GET/PUT /sites/:siteId/theme/styles`), sitemap.xml endpoint,
+then collections/forms/plugins UIs. See CONTINUATION_PROMPT.md.

@@ -8,6 +8,7 @@ import { serverEnv } from "@yourcms/config";
 import { ormOptions } from "./database/typeorm.config";
 import { CommonModule } from "./common/common.module";
 import { AuthModule } from "./auth/auth.module";
+import { BlocksModule } from "./blocks/blocks.module";
 import { MailModule } from "./mail/mail.module";
 import { PlatformModule } from "./platform/platform.module";
 import { StorageModule } from "./storage/storage.module";
@@ -26,6 +27,7 @@ import { PagesModule } from "./pages/pages.module";
     ScheduleModule.forRoot(),
     TypeOrmModule.forRoot(ormOptions()),
     CommonModule,
+    BlocksModule,
     MailModule,
     AuthModule,
     TenantsModule,

@@ -1,17 +1,23 @@
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
-import { GlobalStyles, MediaFile, Page, PageRedirect, PageSeo, PreviewToken, Site, SiteDomain, SiteTheme, Theme } from "../entities";
+import { GlobalStyles, MediaFile, Page, PagePublication, PageRedirect, PageSeo, PreviewToken, Site, SiteDomain, SiteTheme, Theme } from "../entities";
+import { StorageModule } from "../storage/storage.module";
 import { ThemesModule } from "../themes/themes.module";
 import { PublicRenderService } from "./public-render.service";
-import { PublicSiteController } from "./public-site.controller";
 import { SiteResolverService } from "./site-resolver.service";
 
+/**
+ * The public routes are mounted at the API root by `mountPublicRoutes` (see
+ * public-routes.ts) instead of being registered as a Nest controller, because
+ * they must live outside the /api/v1 global prefix and its catch-all would
+ * otherwise shadow the versioned API routes.
+ */
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Site, SiteDomain, Page, PageSeo, PageRedirect, MediaFile, SiteTheme, GlobalStyles, Theme, PreviewToken]),
+    TypeOrmModule.forFeature([Site, SiteDomain, Page, PagePublication, PageSeo, PageRedirect, MediaFile, SiteTheme, GlobalStyles, Theme, PreviewToken]),
     ThemesModule,
+    StorageModule,
   ],
-  controllers: [PublicSiteController],
   providers: [SiteResolverService, PublicRenderService],
   exports: [SiteResolverService, PublicRenderService],
 })

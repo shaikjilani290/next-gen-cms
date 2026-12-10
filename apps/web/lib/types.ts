@@ -1,0 +1,223 @@
+/** Types mirroring the API's public shapes (apps/api serializers + DTOs). */
+
+export interface PublicUser {
+  id: string;
+  email: string;
+  name: string;
+  avatarUrl?: string | null;
+  status?: string;
+}
+
+export interface OrganizationSummary {
+  id: string;
+  name: string;
+  slug: string;
+  role: string;
+  status: string;
+  isActive: boolean;
+}
+
+export interface MeResponse extends PublicUser {
+  organizations: OrganizationSummary[];
+  activeOrganizationId?: string | null;
+  permissions?: string[];
+}
+
+export interface AuthResult {
+  user: PublicUser;
+  accessToken: string;
+  refreshToken?: string;
+  organizationId?: string | null;
+  role?: string;
+}
+
+export interface Site {
+  id: string;
+  organizationId: string;
+  name: string;
+  slug: string;
+  category?: string | null;
+  description?: string | null;
+  status: "draft" | "live" | "suspended" | "archived";
+  published: boolean;
+  visibility?: string;
+  theme?: string | null;
+  favicon?: string | null;
+  branding?: Record<string, unknown> | null;
+  firstPublishedAt?: string | null;
+  lastPublishedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SiteDomain {
+  id: string;
+  hostname: string;
+  status: "pending" | "verified" | "failed";
+  isPrimary: boolean;
+  sslConfigured?: boolean;
+}
+
+export interface PageSummary {
+  id: string;
+  siteId: string;
+  slug: string;
+  title: string;
+  status: "draft" | "in_review" | "published" | "archived";
+  isHomepage: boolean;
+  isDynamic: boolean;
+  collectionId?: string | null;
+  layoutId?: string | null;
+  sortOrder: number;
+  publishedAt?: string | null;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PageDetail extends PageSummary {
+  content: {
+    schemaVersion?: number;
+    pageId?: string;
+    settings?: Record<string, unknown>;
+    blocks: any[];
+  };
+}
+
+export interface PageRevision {
+  id: string;
+  revisionNumber: number;
+  kind: string;
+  label?: string | null;
+  createdAt: string;
+  createdByUserId?: string | null;
+}
+
+export interface ThemeSummary {
+  slug: string;
+  name: string;
+  description?: string;
+  category?: string;
+  tags?: string[];
+  version?: string;
+  author?: string;
+  previewImage?: string | null;
+  supportsDarkMode?: boolean;
+  minimumPlanSlug?: string | null;
+  pageCount?: number;
+  layoutCount?: number;
+  capabilities?: Record<string, boolean>;
+  premium?: boolean;
+}
+
+export interface ThemeDetail extends ThemeSummary {
+  pages?: { slug: string; title: string; description?: string }[];
+  requiredBlocks?: string[];
+  capabilities?: Record<string, boolean>;
+  preview?: {
+    pages: { slug: string; title: string; exists?: boolean }[];
+    layouts?: string[];
+  };
+}
+
+export interface InstalledTheme {
+  binding?: {
+    themeSlug: string;
+    themeVersion?: string;
+    activatedAt?: string;
+    layoutId?: string | null;
+  } | null;
+  theme: { id: string; slug: string; name: string; version: string } | null;
+  styles?: {
+    tokens?: Record<string, unknown>;
+    globalCss?: string | null;
+    typography?: Record<string, unknown> | null;
+  } | null;
+}
+
+export interface MediaFileItem {
+  id: string;
+  folderId?: string | null;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  width?: number | null;
+  height?: number | null;
+  altText?: string | null;
+  title?: string | null;
+  url: string;
+  createdAt: string;
+}
+
+export interface MediaFolder {
+  id: string;
+  siteId: string;
+  name: string;
+  parentId?: string | null;
+  createdAt: string;
+}
+
+export interface MediaUsage {
+  usedBytes: number;
+  quotaBytes: number;
+  remainingBytes: number;
+}
+
+export interface BlockPropField {
+  key: string;
+  label: string;
+  type:
+    | "text"
+    | "textarea"
+    | "richtext"
+    | "number"
+    | "boolean"
+    | "select"
+    | "color"
+    | "url"
+    | "media"
+    | "icon"
+    | "collection"
+    | "repeater"
+    | "date"
+    | "form";
+  group: "content" | "data" | "behavior" | "style";
+  default?: unknown;
+  options?: { label: string; value: string }[];
+  min?: number;
+  max?: number;
+  step?: number;
+  description?: string;
+  placeholder?: string;
+  itemFields?: BlockPropField[];
+  maxItems?: number;
+  responsive?: boolean;
+}
+
+export interface PaletteBlock {
+  type: string;
+  version: number;
+  label: string;
+  description: string;
+  category: string;
+  icon: string;
+  tags: string[];
+  container: boolean;
+  allowedChildren?: string[] | null;
+  props: BlockPropField[];
+  defaults: Record<string, unknown>;
+  requiresPlugins: string[];
+  singleton: boolean;
+  source: string;
+}
+
+export interface Plan {
+  slug: string;
+  name: string;
+}
+
+export interface Subscription {
+  plan?: Plan;
+  status?: string;
+  currentPeriodEnd?: string | null;
+}

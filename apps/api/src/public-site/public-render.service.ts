@@ -8,7 +8,7 @@ import { tokensToCss } from "@yourcms/design-tokens";
 import { renderDocument, renderPageBody, type MediaResolver } from "@yourcms/renderer";
 import { planThemeInstall } from "@yourcms/theme-engine";
 import type { ContentBlock, PageContent, SeoSettings } from "@yourcms/shared-types";
-import { GlobalStyles, MediaFile, Page, PageRedirect, PageSeo, PreviewToken, Site, SiteDomain, SiteTheme, Theme } from "../entities";
+import { GlobalStyles, MediaFile, Page, PagePublication, PageRedirect, PageSeo, PreviewToken, Site, SiteDomain, SiteTheme, Theme } from "../entities";
 import { StorageService } from "../storage/storage.service";
 import { ThemeCatalog } from "../themes/theme-catalog";
 
@@ -33,6 +33,7 @@ export class PublicRenderService {
     @InjectRepository(PageSeo) private readonly seo: Repository<PageSeo>,
     @InjectRepository(PageRedirect) private readonly redirects: Repository<PageRedirect>,
     @InjectRepository(MediaFile) private readonly media: Repository<MediaFile>,
+    @InjectRepository(PagePublication) private readonly publications: Repository<PagePublication>,
     @InjectRepository(SiteTheme) private readonly siteThemes: Repository<SiteTheme>,
     @InjectRepository(GlobalStyles) private readonly styles: Repository<GlobalStyles>,
     @InjectRepository(Theme) private readonly themes: Repository<Theme>,
@@ -108,16 +109,24 @@ export class PublicRenderService {
       throw new NotFoundException({ code: "PAGE_NOT_FOUND", message: "Page not found" });
     }
 
-    const content = page.content as unknown as PageContent;
-    const seoRow = await this.seo.findOne({ where: { pageId: page.id } });
+    // Published output always comes from the immutable publication snapshot,
+    // never from the working draft: editing (or autosaving) a published page
+    // must not change what public visitors see until the next publish.
+    const publication = await this.publications.findOne({ where: { pageId: page.id, isActive: true } });
+    if (!publication) {
+      throw new NotFoundException({ code: "PAGE_NOT_FOUND", message: "Page not found" });
+    }
+
+    const content = publication.content as unknown as PageContent;
+    const snapshot = publication.seo as Record<string, unknown> | null;
     const seo: SeoSettings = {
-      title: seoRow?.title ?? page.title,
-      description: seoRow?.description ?? undefined,
-      canonical: seoRow?.canonical ?? undefined,
-      robots: (seoRow?.robots as SeoSettings["robots"]) ?? "index,follow",
-      ogTitle: (seoRow?.openGraph as { title?: string } | null)?.title,
-      ogImage: seoRow?.ogImageUrl ?? undefined,
-      twitterCard: (seoRow?.twitterCard as SeoSettings["twitterCard"]) ?? "summary_large_image",
+      title: (snapshot?.title as string) ?? page.title,
+      description: (snapshot?.description as string) ?? undefined,
+      canonical: (snapshot?.canonical as string) ?? undefined,
+      robots: (snapshot?.robots as SeoSettings["robots"]) ?? "index,follow",
+      ogTitle: (snapshot?.openGraph as { title?: string } | null)?.title,
+      ogImage: (snapshot?.ogImageUrl as string) ?? undefined,
+      twitterCard: (snapshot?.twitterCard as SeoSettings["twitterCard"]) ?? "summary_large_image",
     };
     const themeRow = await this.activeTheme(site);
     const slots = await this.headerFooter(site, themeRow);
@@ -137,7 +146,7 @@ export class PublicRenderService {
       },
       tokensCss: await this.tokensCss(site.id),
     });
-    const etag = '"' + randomUUID().slice(0, 8) + "-" + page.version + '"';
+    const etag = '"' + randomUUID().slice(0, 8) + "-" + publication.publicationVersion + '"';
     return { status: 200, contentType: "text/html; charset=utf-8", body, etag };
   }
 

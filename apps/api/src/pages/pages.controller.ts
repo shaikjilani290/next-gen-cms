@@ -11,6 +11,7 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
+import { serverEnv } from "@yourcms/config";
 import { JwtAuthGuard } from "../auth/auth.guard";
 import { PermissionsGuard, RequirePermissions } from "../auth/permissions.guard";
 import type { AuthenticatedUser } from "../auth/types";
@@ -190,7 +191,8 @@ export class PagesController {
     @Body() dto: CreatePreviewLinkDto,
   ) {
     await this.pages.find(context.site.id, pageId);
-    return this.pages.createPreviewLink(context.site.id, pageId, user.userId, dto ?? {});
+    const link = await this.pages.createPreviewLink(context.site.id, pageId, user.userId, dto ?? {});
+    return { ...link, url: `${serverEnv().api.apiUrl.replace(/\/+$/, "")}/preview/${link.token}` };
   }
 }
 
@@ -210,8 +212,9 @@ export class SitePreviewController {
     @Query("expiresInMinutes") expiresInMinutes?: string,
   ) {
     const minutes = Number(expiresInMinutes);
-    return this.pages.createPreviewLink(context.site.id, null, user.userId, {
+    const link = await this.pages.createPreviewLink(context.site.id, null, user.userId, {
       expiresInMinutes: Number.isFinite(minutes) && minutes >= 5 && minutes <= 1440 ? minutes : undefined,
     });
+    return { ...link, url: `${serverEnv().api.apiUrl.replace(/\/+$/, "")}/preview/${link.token}` };
   }
 }
