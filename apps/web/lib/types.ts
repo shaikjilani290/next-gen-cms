@@ -430,3 +430,119 @@ export interface Subscription {
   status?: string;
   currentPeriodEnd?: string | null;
 }
+/* ------------------------------------------------------ collections (ADR-022) */
+
+export type CollectionFieldType =
+  | "text"
+  | "textarea"
+  | "number"
+  | "boolean"
+  | "date"
+  | "select"
+  | "image"
+  | "url"
+  | "reference";
+
+export interface CollectionFieldDef {
+  fieldKey: string;
+  type: CollectionFieldType;
+  label: string;
+  required?: boolean;
+  options?: { label: string; value: string }[];
+  referenceCollectionId?: string | null;
+  sortOrder?: number;
+}
+
+export interface CollectionSettings {
+  titleField?: string;
+  slugField?: string;
+  excerptField?: string;
+  imageField?: string;
+  bodyField?: string;
+  listLayout?: "cards" | "list" | "masonry" | "rows";
+  listPageSize?: number;
+  listColumns?: number;
+  listOrderBy?: "published-desc" | "published-asc" | "title-asc" | "manual";
+}
+
+export interface CollectionSummary {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  hasRoutes: boolean;
+  routeBase: string;
+  schemaVersion: number;
+  entryCount: number;
+  publishedCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CollectionDetail {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  settings: CollectionSettings;
+  hasRoutes: boolean;
+  routeBase: string;
+  schemaVersion: number;
+  fields: CollectionFieldDef[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type CollectionEntryStatus = "draft" | "published" | "archived";
+
+export interface CollectionEntryRow {
+  id: string;
+  slug: string;
+  status: CollectionEntryStatus;
+  version: number;
+  publishedVersion: number;
+  sortOrder: number;
+  data: Record<string, unknown>;
+  hasUnpublishedChanges: boolean;
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CollectionEntryDetail extends CollectionEntryRow {
+  publishedData: Record<string, unknown> | null;
+}
+
+export interface CollectionEntryRevision {
+  id: string;
+  revisionNumber: number;
+  label: string | null;
+  changeKind: string;
+  createdByUserId: string | null;
+  createdAt: string;
+  content?: { data?: Record<string, unknown>; slug?: string } | null;
+}
+
+/** Render-map entry (published data only — what the public site resolves). */
+export interface RenderCollectionEntry {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  image: string | null;
+  publishedAt: string | null;
+  publishedVersion: number;
+  sortOrder: number;
+  data: Record<string, unknown>;
+}
+
+export interface RenderCollection {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  hasRoutes: boolean;
+  settings: CollectionSettings;
+  fields: CollectionFieldDef[];
+  entries: RenderCollectionEntry[];
+}

@@ -8,6 +8,8 @@ import { Badge, Button, EmptyState, Modal, Skeleton, formatDateTime, useToast } 
 const KIND_TONES: Record<string, "neutral" | "green" | "amber" | "blue"> = {
   autosave: "neutral",
   manual: "blue",
+  create: "blue",
+  update: "neutral",
   publish: "green",
   restore: "amber",
   theme: "amber",
@@ -18,16 +20,25 @@ interface RevisionsDrawerProps {
   onClose: () => void;
   /**
    * API path prefix of the revisioned resource:
-   * `/sites/:siteId/pages/:pageId` or `/sites/:siteId/documents/:kind`.
+   * `/sites/:siteId/pages/:pageId`, `/sites/:siteId/documents/:kind`,
+   * `/sites/:siteId/components/:componentId`, `/sites/:siteId/forms/:formId`
+   * or `/sites/:siteId/collections/:collectionId/entries/:entryId`.
    */
   basePath: string;
   onRestored: () => void | Promise<void>;
 }
 
+/** Revision payloads differ per resource: pages/documents/components store
+ *  {blocks}, collection entries store {data, slug}. The preview adapts. */
+type RevisionSummary =
+  | { kind: "blocks"; count: number }
+  | { kind: "entry"; fields: number; slug?: string }
+  | { kind: "unknown" };
+
 export function RevisionsDrawer({ open, onClose, basePath, onRestored }: RevisionsDrawerProps) {
   const { push } = useToast();
   const [revisions, setRevisions] = useState<DocumentRevision[] | null>(null);
-  const [preview, setPreview] = useState<{ revision: DocumentRevision; blocks: number } | null>(null);
+  const [preview, setPreview] = useState<{ revision: DocumentRevision; summary: RevisionSummary } | null>(null);
   const [restoring, setRestoring] = useState<string | null>(null);
 
   const load = useCallback(() => {
@@ -67,8 +78,16 @@ export function RevisionsDrawer({ open, onClose, basePath, onRestored }: Revisio
   async function openPreview(revision: DocumentRevision) {
     try {
       const full = await api.get(`${basePath}/revisions/${revision.id}`);
-      const blocks = (full?.content?.blocks ?? []) as unknown[];
-      setPreview({ revision: full, blocks: blocks.length });
+      const content = full?.content as { blocks?: unknown[]; data?: Record<string, unknown>; slug?: string } | null | undefined;
+      let summary: RevisionSummary;
+      if (Array.isArray(content?.blocks)) {
+        summary = { kind: "blocks", count: content.blocks.length };
+      } else if (content?.data && typeof content.data === "object") {
+        summary = { kind: "entry", fields: Object.keys(content.data).length, slug: content.slug };
+      } else {
+        summary = { kind: "unknown" };
+      }
+      setPreview({ revision: full, summary });
     } catch (err: any) {
       push("error", err?.message ?? "Could not load revision content");
     }
@@ -162,7 +181,28 @@ export function RevisionsDrawer({ open, onClose, basePath, onRestored }: Revisio
               </p>
             )}
             <p>
-              <span className="text-[rgb(var(--text-muted))]">Top-level blocks:</span> {preview.blocks}
+              {preview.summary.kind === "blocks" && (
+                <>
+                  <span className="text-[rgb(var(--text-muted))]">Top-level blocks:</span> {preview.summary.count}
+                </>
+              )}
+              {preview.summary.kind === "entry" && (
+                <>
+                  <span className="text-[rgb(var(--text-muted))]">Fields:</span> {preview.summary.fields}
+                  {preview.summary.slug ? (
+                    <>
+                      {" · "}
+                      <span className="text-[rgb(var(--text-muted))]">Slug:</span>{" "}
+                      <span className="font-mono text-xs">{preview.summary.slug}</span>
+                    </>
+                  ) : null}
+                </>
+              )}
+              {preview.summary.kind === "unknown" && (
+                <>
+                  <span className="text-[rgb(var(--text-muted))]">Content:</span> snapshot stored
+                </>
+              )}
             </p>
             <p className="rounded-lg border border-[rgb(var(--border))] bg-[rgb(var(--surface-2))] px-3 py-2 text-xs text-[rgb(var(--text-muted))]">
               Restoring copies this snapshot into your working draft. The published site is not affected until you publish.

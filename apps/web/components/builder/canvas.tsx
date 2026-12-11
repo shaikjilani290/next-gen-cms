@@ -52,9 +52,18 @@ interface CanvasProps {
     forms?: Record<string, import("@/lib/types").PublishedFormEntry>;
     formNames?: Record<string, string>;
   } | null;
+  /**
+   * Collections context for the canvas: the render map (published entries
+   * only) plus id→name labels — the builder-mode signal that turns
+   * unresolved collection references into actionable placeholders.
+   */
+  collectionsContext?: {
+    collections?: Record<string, import("@/lib/types").RenderCollection>;
+    collectionNames?: Record<string, string>;
+  } | null;
 }
 
-export function BuilderCanvas({ tokens, formsContext }: CanvasProps) {
+export function BuilderCanvas({ tokens, formsContext, collectionsContext }: CanvasProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
@@ -116,12 +125,14 @@ export function BuilderCanvas({ tokens, formsContext }: CanvasProps) {
         baseUrl: window.location.origin,
         forms: formsContext?.forms,
         formNames: formsContext?.formNames,
+        collections: collectionsContext?.collections,
+        collectionNames: collectionsContext?.collectionNames,
       });
     } catch {
       return "<p>Render error</p>";
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hydrated, mediaMap, formsContext]);
+  }, [hydrated, mediaMap, formsContext, collectionsContext]);
 
   const tokensCss = useMemo(() => {
     if (!tokens) return "";

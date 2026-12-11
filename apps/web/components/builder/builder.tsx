@@ -11,7 +11,7 @@ import { Inspector } from "./inspector";
 import { BuilderToolbar } from "./toolbar";
 import { RevisionsDrawer } from "./revisions";
 import { Button, Modal, Spinner, useToast } from "@/components/ui";
-import type { BuilderScope, ComponentDetail, DocumentSummary, PageSummary, PaletteBlock, PublishedComponentEntry, PublishedFormEntry } from "@/lib/types";
+import type { BuilderScope, ComponentDetail, DocumentSummary, PageSummary, PaletteBlock, PublishedComponentEntry, PublishedFormEntry, RenderCollection } from "@/lib/types";
 
 const AUTOSAVE_DELAY_MS = 2000;
 
@@ -39,6 +39,10 @@ export function BuilderApp({ siteId, scope }: BuilderProps) {
   const [revisionsOpen, setRevisionsOpen] = useState(false);
   const [savingNow, setSavingNow] = useState(false);
   const [formsContext, setFormsContext] = useState<{ forms: Record<string, PublishedFormEntry>; formNames: Record<string, string> } | null>(null);
+  const [collectionsContext, setCollectionsContext] = useState<{
+    collections: Record<string, RenderCollection>;
+    collectionNames: Record<string, string>;
+  } | null>(null);
 
   const saveInFlight = useRef<Promise<boolean> | null>(null);
   const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -154,6 +158,25 @@ export function BuilderApp({ siteId, scope }: BuilderProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [siteId]);
 
+  /**
+   * Collections context for the canvas: the render map (published entries
+   * only) so collection-list blocks preview exactly what the public site
+   * resolves, plus id→name labels for every collection — the builder-mode
+   * signal that turns unresolved references into actionable placeholders.
+   */
+  const refreshCollectionsContext = useCallback(() => {
+    api
+      .get(`/sites/${siteId}/collections/render-map`)
+      .then((map) => {
+        const collections = (map ?? {}) as Record<string, RenderCollection>;
+        const collectionNames: Record<string, string> = {};
+        for (const [id, collection] of Object.entries(collections)) collectionNames[id] = collection.name;
+        setCollectionsContext({ collections, collectionNames });
+      })
+      .catch(() => setCollectionsContext({ collections: {}, collectionNames: {} }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [siteId]);
+
   const loadAll = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
@@ -184,6 +207,8 @@ export function BuilderApp({ siteId, scope }: BuilderProps) {
       refreshPublishedMap();
       // Forms context: canvas renders published forms in preview mode (ADR-021).
       refreshFormsContext();
+      // Collections context: canvas renders published entry data (ADR-022).
+      refreshCollectionsContext();
 
       // Media map for canvas rendering (paginated).
       api
@@ -235,7 +260,7 @@ export function BuilderApp({ siteId, scope }: BuilderProps) {
       setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [siteId, pageId, documentKind, isDocument, componentId, isComponent, fetchDocument, fetchComponent, loadDocumentIntoStore, loadPageIntoStore, loadComponentIntoStore, refreshPublishedMap, refreshFormsContext]);
+  }, [siteId, pageId, documentKind, isDocument, componentId, isComponent, fetchDocument, fetchComponent, loadDocumentIntoStore, loadPageIntoStore, loadComponentIntoStore, refreshPublishedMap, refreshFormsContext, refreshCollectionsContext]);
 
   useEffect(() => {
     loadAll();
@@ -566,7 +591,7 @@ export function BuilderApp({ siteId, scope }: BuilderProps) {
       <div className="flex min-h-0 flex-1">
         <LeftPanel />
         <div className="min-w-0 flex-1">
-          <BuilderCanvas tokens={tokens} formsContext={formsContext} />
+          <BuilderCanvas tokens={tokens} formsContext={formsContext} collectionsContext={collectionsContext} />
         </div>
         <Inspector scope={scope} />
       </div>

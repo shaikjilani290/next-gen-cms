@@ -27,6 +27,7 @@ const ICONS = {
   footer: "M3 15h18v4H3zM5 11h14M5 7h9",
   components: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   forms: "M9 2h6a2 2 0 0 1 2 2h1a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1a2 2 0 0 1 2-2zM9 12h6M9 16h4M10 2v2h4V2",
+  collections: "M4 6c0-1.66 3.58-3 8-3s8 1.34 8 3-3.58 3-8 3-8-1.34-8-3zM4 6v12c0 1.66 3.58 3 8 3s8-1.34 8-3V6M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3",
   styles: "M12 3s6 6.2 6 10.4A6 6 0 0 1 6 13.4C6 9.2 12 3 12 3z",
   themes: "M12 2a10 10 0 1 0 0 20c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6h1.9A5.1 5.1 0 0 0 22 10.4C22 5.7 17.5 2 12 2z",
   media: "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5zm5 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-4 10 5-5 3 3 4-5 3 4",
@@ -155,6 +156,7 @@ function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void 
       base.push({ label: `Footer builder — ${site.name}`, href: `/sites/${site.id}/builder/footer`, icon: ICONS.footer });
       base.push({ label: `Components — ${site.name}`, href: `/sites/${site.id}/components`, icon: ICONS.components });
       base.push({ label: `Forms — ${site.name}`, href: `/sites/${site.id}/forms`, icon: ICONS.forms });
+      base.push({ label: `Collections — ${site.name}`, href: `/sites/${site.id}/collections`, icon: ICONS.collections });
       base.push({ label: `Global styles — ${site.name}`, href: `/sites/${site.id}/styles`, icon: ICONS.styles });
       base.push({ label: `Themes — ${site.name}`, href: `/sites/${site.id}/themes`, icon: ICONS.themes });
       base.push({ label: `Media — ${site.name}`, href: `/sites/${site.id}/media`, icon: ICONS.media });
@@ -256,6 +258,7 @@ export function DashboardShell({ children, siteId }: { children: React.ReactNode
         { href: `/sites/${siteId}/builder/footer`, label: "Footer", icon: ICONS.footer },
         { href: `/sites/${siteId}/components`, label: "Components", icon: ICONS.components },
         { href: `/sites/${siteId}/forms`, label: "Forms", icon: ICONS.forms },
+        { href: `/sites/${siteId}/collections`, label: "Collections", icon: ICONS.collections },
         { href: `/sites/${siteId}/styles`, label: "Global styles", icon: ICONS.styles },
         { href: `/sites/${siteId}/themes`, label: "Theme", icon: ICONS.themes },
         { href: `/sites/${siteId}/media`, label: "Media", icon: ICONS.media },

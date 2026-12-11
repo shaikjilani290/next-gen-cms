@@ -8,7 +8,7 @@ import { useEditorStore } from "@/lib/editor/store";
 import { getPath } from "@/lib/editor/tree";
 import { MediaPicker } from "@/components/media-picker";
 import { Badge, Button, Field, Input, Modal, Select, Textarea, Toggle, useToast } from "@/components/ui";
-import type { BlockPropField, BuilderScope, ComponentDetail, FormSummary, PaletteBlock } from "@/lib/types";
+import type { BlockPropField, BuilderScope, CollectionSummary, ComponentDetail, FormSummary, PaletteBlock } from "@/lib/types";
 
 /* ---------------------------------------------------------------- controls */
 
@@ -66,9 +66,10 @@ function usePropControl(block: ContentBlock, field: BlockPropField, depth = 0) {
       return <Input type="date" value={typeof value === "string" ? value.slice(0, 10) : ""} onChange={(e) => set(e.target.value)} />;
     case "form":
       return <FormPickerField value={value} set={set} />;
+    case "collection":
+      return <CollectionPickerField value={value} set={set} />;
     case "url":
     case "icon":
-    case "collection":
     case "text":
     default:
       return (
@@ -146,6 +147,68 @@ function FormPickerField({ value, set }: { value: unknown; set: (next: unknown) 
       {forms !== null && forms.length === 0 && (
         <p className="text-[10px] text-[rgb(var(--text-muted))]">
           No forms yet — create one under Websites → Forms.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function CollectionPickerField({ value, set }: { value: unknown; set: (next: unknown) => void }) {
+  const siteId = useEditorStore((s) => s.siteId);
+  const [collections, setCollections] = useState<CollectionSummary[] | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = useCallback(() => {
+    setRefreshing(true);
+    api
+      .get(`/sites/${siteId}/collections?pageSize=100`)
+      .then((json) => setCollections((json.items ?? []) as CollectionSummary[]))
+      .catch(() => setCollections([]))
+      .finally(() => setRefreshing(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [siteId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const collectionId = typeof value === "string" ? value : "";
+  const selected = collections?.find((collection) => collection.id === collectionId);
+
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center gap-1.5">
+        <Select
+          value={collectionId}
+          onChange={(e) => set(e.target.value || undefined)}
+          className="flex-1 !py-1.5 !text-xs"
+          aria-label="Collection"
+        >
+          <option value="">— None —</option>
+          {(collections ?? []).map((collection) => (
+            <option key={collection.id} value={collection.id}>
+              {collection.name} ({collection.publishedCount} published)
+            </option>
+          ))}
+        </Select>
+        <button
+          onClick={load}
+          disabled={refreshing}
+          className="rounded border border-[rgb(var(--border))] px-2 py-1.5 text-[10px] text-[rgb(var(--text-muted))] hover:bg-[rgb(var(--surface-3))] disabled:opacity-50"
+          title="Refresh collection list"
+          aria-label="Refresh collection list"
+        >
+          {refreshing ? "…" : "↻"}
+        </button>
+      </div>
+      {selected && selected.publishedCount === 0 && (
+        <p className="text-[10px] leading-snug text-amber-600 dark:text-amber-400">
+          No published entries yet — the block shows its empty message until you publish one.
+        </p>
+      )}
+      {collections !== null && collections.length === 0 && (
+        <p className="text-[10px] text-[rgb(var(--text-muted))]">
+          No collections yet — create one under Websites → Collections.
         </p>
       )}
     </div>
