@@ -352,6 +352,57 @@ re-run green → 135 checks** (verify-ui 17 + verify-global-docs 24 + verify-ani
 verify-aurora 14 + verify-components 21 + verify-sections 10 + verify-forms 24). `pnpm build`
 green; web typecheck clean.
 
+### Dynamic collections (P1-C2 / ADR-022)
+
+| Suite | Command | Checks | Result |
+|---|---|---|---|
+| Collections | `node scripts/collections-check.mjs` (`pnpm collections:check`) | 117 | **COLLECTIONS OK** |
+
+Coverage: collection CRUD + slug/name/settings validation (auto-slug, pattern rejection,
+duplicate 409, create-time shape-only settings vs update-time field-ref validation);
+field-schema matrices (9 types, duplicate/bad keys, select-without-options, options-on-text,
+self/missing reference targets) + schemaVersion locking 409; entries — auto-slug from
+titleField with collision suffixes, explicit slug, 6 invalid-data classes (400 + per-field
+errors), unknown-key stripping, version locking, slug immutability once published
+(SLUG_LOCKED), publish snapshots, **draft-edit isolation** (publishedData untouched),
+archive/unarchive (public 404 → restored), soft delete, revisions (create/update/publish/
+restore, content omitted in list, restore reverts draft only); render-map (published entries
+only, presentation resolution); public dynamic routes — listing (h1, description, cards,
+links, covers, dates, draft exclusion, newest-first order), detail (h1, back link, meta time,
+cover, body paragraphs, excerpt lead, dl rows incl. select labels/Yes-No/url/reference link
+to published author entry, presentation fields excluded from dl), 404s (unknown collection/
+entry/draft entry/routes-off despite published entry → enable → 200), empty-listing message,
+ETag stability + invalidation on entry publish + raw-http 304s, sitemap inclusion/exclusion;
+page-embedded blocks (cards render, filterField/filterValue, pageSize slicing, unresolved
+ref + collection-entry render NOTHING publicly, page ETag tracks referenced collection
+state); permissions (editor creates but publish 403 via page:publish; cross-tenant list +
+render-map 404); reserved `/c/` page-slug guard (create + update 400 RESERVED_SLUG);
+collection delete cascade (detail + entries 404 after).
+
+Browser pass: `~/.yourcms-dev/e2e/verify-collections.mjs` — **27/27**: list page + sidebar
+entry; creation modal with auto-derived slug; schema tab (add/configure/retype fields, save);
+settings tab (routes toggle, field mappers, presentation save); entry modal (aria-labelled
+dynamic controls) create+publish; revision history drawer; public listing + detail rendered
+in-browser; builder collection-list insertion → unbound placeholder → Collection picker →
+canvas hydrates the real published entry card → page save; zero page errors. Screenshots
+`docs/screenshots/session-4/20..26`.
+
+Defects found & fixed during this increment (product): (1) create-time settings validation
+rejected field references before fields existed (collections are created, THEN schemad) —
+split shape-only vs reference-checked validation; (2) `publishedAt` second precision made
+same-second publishes tie (arbitrary listing order) — datetime(3) + deterministic slug
+tiebreaks in renderer sorts; (3) detail excerpt lead never rendered when excerptField set
+(inverted condition) + `slug` data field leaked into the dl — both fixed; (4) page-embedded
+collection-list missed entry-image media ids (buildMediaMap now takes explicit extra ids);
+(5) reference links rendered for route-disabled targets — gated on hasRoutes.
+(Test-harness note: entry-modal fields are aria-labelled controls, not label-wrapped —
+verification targets them by aria-label.)
+
+Regression at final checkpoint: **13 suites green → 570 automated checks**; all **8 browser
+passes green → 162 checks** (verify-ui 17 + verify-global-docs 24 + verify-animations 25 +
+verify-aurora 14 + verify-components 21 + verify-sections 10 + verify-forms 24 +
+verify-collections 27). `pnpm build` green; web typecheck clean.
+
 ## 7. How to re-run everything (session 4 state)
 
 ```bash
@@ -362,13 +413,13 @@ export PATH="$HOME/bin:$PATH"
 pnpm build
 (cd apps/api && node dist/main.js &)          # API :4100
 (cd apps/web && npx next start -p 3100 &)     # dashboard :3100
-# suites (453 checks)
+# suites (570 checks)
 node scripts/renderer-check.mjs && node scripts/api-check.mjs && node scripts/media-check.mjs && \
 node scripts/theme-check.mjs && node scripts/public-check.mjs && node scripts/e2e-flow.mjs && \
 node scripts/documents-check.mjs && node scripts/animation-check.mjs && \
 node scripts/agency-theme-check.mjs && node scripts/components-check.mjs && \
-node scripts/sections-check.mjs && node scripts/forms-check.mjs
-# browser passes (need Chrome + puppeteer-core under ~/.yourcms-dev/e2e; 135 checks)
+node scripts/sections-check.mjs && node scripts/forms-check.mjs && node scripts/collections-check.mjs
+# browser passes (need Chrome + puppeteer-core under ~/.yourcms-dev/e2e; 162 checks)
 node ~/.yourcms-dev/e2e/verify-ui.mjs
 node ~/.yourcms-dev/e2e/verify-global-docs.mjs
 node ~/.yourcms-dev/e2e/verify-animations.mjs
@@ -376,6 +427,7 @@ node ~/.yourcms-dev/e2e/verify-aurora.mjs
 node ~/.yourcms-dev/e2e/verify-components.mjs
 node ~/.yourcms-dev/e2e/verify-sections.mjs
 node ~/.yourcms-dev/e2e/verify-forms.mjs
+node ~/.yourcms-dev/e2e/verify-collections.mjs
 # shutdown (ownership-verified)
 ./scripts/stop-services.sh
 ```

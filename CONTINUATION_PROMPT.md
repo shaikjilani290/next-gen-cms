@@ -1,26 +1,28 @@
 # CONTINUATION PROMPT — YourCMS (paste this at the start of the next session)
 
-> Status as of 2026-12-10 (end of session 4: reusable components, section library, and the
-> visual form builder are COMPLETE and verified). Do NOT re-do anything listed as COMPLETE.
+> Status as of 2026-12-10 (end of session 4: reusable components, section library, visual form
+> builder AND dynamic collections are COMPLETE and verified). Do NOT re-do anything listed as
+> COMPLETE.
 
 ## Read first (in this order)
 1. `PROGRESS.md` — especially the "Session 4" sections (components ADR-020, section library,
-   forms ADR-021, the ValidationPipe DTO pitfall recurrence, and the invisible-empty-form-block
-   placeholder fix).
+   forms ADR-021, collections ADR-022, the ValidationPipe DTO pitfall (hit twice), and the
+   collections defect list).
 2. `TASKS.md` — authoritative per-feature statuses.
 3. `DECISIONS.md` — ADR-015 (public routes at API root; no 3101 app), ADR-016 (iframe canvas via
    the canonical renderer; native HTML5 DnD), ADR-017 (dashboard stack; palette via API; version
    re-sync after publish), ADR-018 (versioned shared documents + DTO array pitfall), ADR-019
    (trusted GSAP animation runtime), **ADR-020 (reusable components: follow-latest-published
    linking, safe fallbacks, hydration id maps)**, **ADR-021 (forms: published-snapshot
-   versioning, hardened public submit endpoint)**.
-4. `KNOWN_ISSUES.md` (open gaps KI-3..KI-5(collections), KI-7..KI-14, debt DE-1..DE-10),
-   `TEST_REPORT.md`, and the module docs: `REUSABLE_COMPONENTS.md`, `SECTION_LIBRARY.md`,
-   `FORM_BUILDER.md`.
+   versioning, hardened public submit endpoint)**, **ADR-022 (dynamic collections: entry snapshot
+   versioning, reserved /c/ routes, generated templates, builder-mode placeholders)**.
+4. `KNOWN_ISSUES.md` (open gaps KI-3, KI-4, KI-7..KI-14, debt DE-1..DE-11), `TEST_REPORT.md`,
+   and the module docs: `REUSABLE_COMPONENTS.md`, `SECTION_LIBRARY.md`, `FORM_BUILDER.md`,
+   `COLLECTIONS.md`.
 
 ## Environment (macOS 12.7 Intel — services DO NOT survive a machine reboot)
 - Repo: `/Users/shaikjilani/Downloads/nextgencms/next-gen-cms`. pnpm 10.34.5 via corepack shim:
-  `export PATH="$HOME/bin:$PATH"` in every new shell.
+  `export PATH="$HOME/bin:$PATH"` in every new shell (add `/usr/local/bin` if node is missing).
 - Start everything with the verified startup scripts (idempotent; health-checks each component;
   logs to `~/.yourcms-dev/logs/`):
   ```bash
@@ -36,20 +38,21 @@
 - Migrations: `cd apps/api && node scripts/migrations.mjs run`. Seed: `node dist/database/seed.js`.
 - Builds: `pnpm build` (packages → API → web). Web typecheck: `cd apps/web && npx tsc --noEmit`.
 - Verification: `node scripts/{renderer,api,media,theme,public,e2e,documents,animation,agency-theme,
-  components,sections,forms}-check.mjs` (**453 checks, 12 suites**) + browser passes
+  components,sections,forms,collections}-check.mjs` (**570 checks, 13 suites**) + browser passes
   `node ~/.yourcms-dev/e2e/{verify-ui,verify-global-docs,verify-animations,verify-aurora,
-  verify-components,verify-sections,verify-forms}.mjs` (**135 checks, 7 passes**; screenshots land
-  in `docs/screenshots/` + `docs/screenshots/session-3/` + `docs/screenshots/session-4/`).
+  verify-components,verify-sections,verify-forms,verify-collections}.mjs` (**162 checks, 8
+  passes**; screenshots in `docs/screenshots/` + `session-3/` + `session-4/`).
 
 ## Already COMPLETE and VERIFIED (do not rebuild)
-- Backend baseline (sessions 1–2): auth/JWT+refresh, RBAC, multi-tenancy, orgs, sites+domains+
-  settings, pages (CRUD/drafts/revisions/optimistic locking/immutable publications/scheduled
-  publish/preview tokens/slug redirects), media library, themes (catalog/install-preview/
-  activation/slots/tokens), renderer (semantic HTML, injection-proof), public serving at API root
-  (`/s/:slug`, `/preview/:token`, `/robots.txt`, `/media/*`, host fallback),
-  `GET /api/v1/blocks/palette`.
-- **Session 3 (ADR-018)**: versioned shared documents (`site_documents` + revisions); draft/publish
-  isolation for header/footer/styles; stable sha1 ETag (304s; publish invalidates); `sitemap.xml`.
+- Backend baseline (sessions 1–2): auth/JWT+refresh, RBAC (collection:read/write exist; viewer
+  lacks them), multi-tenancy, orgs, sites+domains+settings, pages (CRUD/drafts/revisions/
+  optimistic locking/immutable publications/scheduled publish/preview tokens/slug redirects),
+  media library, themes (catalog/install-preview/activation/slots/tokens), renderer (semantic
+  HTML, injection-proof), public serving at API root (`/s/:slug`, `/preview/:token`,
+  `/robots.txt`, `/media/*`, host fallback), `GET /api/v1/blocks/palette`.
+- **Session 3 (ADR-018)**: versioned shared documents (`site_documents` + revisions); draft/
+  publish isolation for header/footer/styles; stable sha1 ETag (304s; publish invalidates);
+  `sitemap.xml`.
 - **Session 3 (ADR-019)**: trusted GSAP animation runtime — all 16 presets animate on published
   pages, previews and the builder canvas; vendor scripts + runtime served same-origin with ETags;
   reduced-motion + no-JS visibility contracts browser-verified.
@@ -58,100 +61,91 @@
   account. Header/footer builder scopes. Global styles editor.
 - **Visual builder**: page + document + **component scopes** via `BuilderScope`; iframe canvas
   through the real renderer; palette/layers/inspector (schema-driven, responsive overrides,
-  animation config, lock, **Form picker**); undo/redo; 2s autosave; 409 conflict modal; preview;
-  publish (version re-sync); revision history + restore; shortcuts; beforeunload guard.
-- **Session 4 — Reusable components (ADR-020)**: `reusable_components` + `reusable_component_revisions`;
-  components module (strict validation, locking, publish, archive, duplicate, delete guard with
-  usage scan, revisions + restore, `published-map`, `formNames`-style placeholder labels);
-  canonical 38th block `component-ref` with follow-latest-published hydration (server
-  `ComponentsService.hydrate` + client `lib/editor/hydrate.ts` with idToRef/refToFirst maps);
-  page ETag includes resolved component versions; builder component scope + Components tab
-  (Linked/Copy insert modes) + library page + inspector Linked-component panel (Detach/Edit) +
-  "Save as comp." action. Verified: components-check 54/54 + verify-components 21/21.
-- **Session 4 — Section library**: `sections/` catalog (31 media-free sections, 7 categories, 17
-  animated); `SectionCatalog` boot scan with strict per-file validation; `GET /sections` +
-  `GET /sections/:id`; builder **Sections tab** (search, category filter, preview modal,
-  click-to-insert independent copies). Verified: sections-check 22/22 + verify-sections 10/10.
-- **Session 4 — Visual form builder (ADR-021)**: `forms` versioned (draft `fields` JSON +
-  `publishedFields` snapshot + counters + status) + `form_revisions`; `form_fields` legacy table
-  superseded (retained, backfilled); forms module (13 field types, named-pattern allow-list only,
-  safe relative redirects, server-managed honeypot, locking, publish requires `page:publish`,
-  duplicate, archive/unarchive, delete guards on submissions + page/document references,
-  submissions list/detail/status/bulk/delete, CSV with formula-injection guard); public submit
-  endpoint `POST /api/v1/public/forms/:publicKey/submit` (published-only resolution, per-(form,IP)
-  10/min rate limit → 429+Retry-After, 10 KB cap, server-side validation vs published fields,
-  unknown-key stripping, honeypot→silent spam, salted sha256 IP hash, consent `__consentAt`,
-  hidden managed values, JSON + urlencoded no-JS fallback with 303/thank-you page, local-adapter
-  notifications); renderer `formRenderer` full rewrite (action URL, honeypot input, all 13 types,
-  help/error containers, widths, two-column, preview mode, archived notice, builder placeholders
-  via `formNames` presence); trusted `/form-runtime.js` (fetch submit, inline success/errors,
-  preview intercept, `YCFormRuntime.bind`); `PublicRenderService` passes published-form map +
-  ETag covers form version/disabled/key state; previews render preview-mode forms (never submit);
-  dashboard: forms list page (8 templates) + 3-tab editor (Fields drag-reorder + property panel /
-  Settings / Submissions with detail modal, bulk actions, CSV export) + preview + revisions.
-  Verified: forms-check 96/96 + verify-forms 24/24 (real public submission with inline success).
+  animation config, lock, **Form picker**, **Collection picker**); undo/redo; 2s autosave; 409
+  conflict modal; preview; publish (version re-sync); revision history + restore (drawer
+  generalized: pages/documents/components/forms/entries); shortcuts; beforeunload guard.
+- **Session 4 — Reusable components (ADR-020)**: versioned components + revisions; canonical
+  38th block `component-ref` with follow-latest-published hydration (server + client id maps);
+  page ETag covers component versions; library page, Components tab (Linked/Copy), component
+  builder scope, inspector Detach/Edit panel, "Save as comp." Verified: components-check 54/54 +
+  verify-components 21/21.
+- **Session 4 — Section library**: 31 media-free sections (7 categories, 17 animated) in
+  `sections/`; boot-scanned catalog with strict validation; `GET /sections`; builder Sections tab
+  (search/filter/preview/insert-as-copy). Verified: sections-check 22/22 + verify-sections 10/10.
+- **Session 4 — Visual form builder (ADR-021)**: versioned forms (draft `fields` +
+  `publishedFields` + revisions + locking); 13 field types, named-pattern allow-list; 8 templates;
+  forms list + 3-tab editor; Form block through the renderer + trusted `/form-runtime.js`
+  (fetch submit, inline success/errors, preview-mode intercept, urlencoded no-JS fallback with
+  safe 303/thank-you); hardened public submit endpoint (published-only resolution, per-(form,IP)
+  rate limit, server-side validation, unknown-key stripping, server-managed honeypot → silent
+  spam, salted IP hashes, consent recording, formula-injection-guarded CSV). Verified:
+  forms-check 96/96 + verify-forms 24/24.
+- **Session 4 — Dynamic collections (ADR-022)**: 9 field types; entries with draft `data` +
+  `publishedData` snapshots, version counters, bounded revisions, locking, slug auto-generation
+  + post-publish immutability; admin API under `/sites/:id/collections` (entry publish requires
+  page:publish); reserved `/c/` dynamic routes (host + `/s/:slug/c/` dev paths, hasRoutes gate,
+  generated listing/detail templates through the page pipeline, ETag over entry states);
+  `collection-list`/`collection-entry` renderer blocks (published entries only; builder-mode
+  placeholders; public silence for unresolved refs); sitemap integration; `/c/` reserved page-slug
+  guard; dashboard list page + 3-tab editor (Entries/Schema/Settings) + dynamic entry modal +
+  Collection picker + canvas hydration. Verified: collections-check 117/117 +
+  verify-collections 27/27. Docs: COLLECTIONS.md.
 
 ## NEXT TASKS — priority order
 
-### P1-C2. Dynamic collections (KI-5) — NOW THE TOP PRIORITY
-- Tables exist: `collections`, `collection_fields`, `collection_entries` (entry revisions? —
-  check schema; add a migration only if needed). `collection-list` / `collection-entry` blocks
-  exist in the registry and currently render empty shells publicly.
-- API: collection schema CRUD (fields: type/label/required/options/slug-source/display-field),
-  entries CRUD with draft/published snapshots (reuse the ADR-018/020/021 versioning pattern),
-  revisions, locking; public dynamic routes: collection listing pages + entry detail pages by
-  slug (tenant-scoped resolution in `SiteResolverService`/public routes — decide the URL scheme,
-  e.g. `/s/:slug/:collectionSlug/:entrySlug?` or dedicated reserved prefixes; MUST NOT collide
-  with page slugs, `/preview/`, `/media/`, `/api/`); renderer data injection: resolve
-  `collection-list`/`collection-entry` blocks against PUBLISHED entries only (like components/
-  forms); SEO metadata from published entries.
-- Builder: collection binding selector in the inspector (controlled field references — dropdown
-  of collection fields, NO free expressions); canvas renders real entry data in preview mode.
-- Dashboard: collections list + schema editor + entries manager pages.
-- Tests: `scripts/collections-check.mjs` (follow forms-check structure) + `verify-collections.mjs`
-  browser pass. Docs: COLLECTIONS.md + ADR-022.
+### P1-D. Professional theme library (KI-4) — TOP PRIORITY
+- ≥4 more distinct themes (corporate, restaurant, education, portfolio, blog…). `atlas` (SaaS)
+  and `aurora` (animated agency) are done; **use `themes/aurora/theme.json` +
+  `scripts/agency-theme-check.mjs` as the per-theme template** (offline strict validation of
+  every block id + install/publish/injection API tests + browser pass with screenshots).
+- REMEMBER: ThemeCatalog AND SectionCatalog scan their directories at boot — restart the API
+  after adding a theme dir.
+- Each theme: distinct tokens/layouts/page structures (not recolors); inline `content.blocks`
+  override supported (aurora pattern); requiredBlocks registry-checked.
 
-### P1-B3. Animation polish (KI-14)
-- Pinned sections / horizontal-scroll sections (runtime: ScrollTrigger `pin` + scrub — keep
-  content visible without JS and honor reduced motion).
-- Inspector: pause/reset controls; simple sequence timeline where practical.
-
-### P1-D. Themes, SEO, quality
-- ≥4 more distinct themes (corporate, restaurant, education, portfolio, blog…) — `atlas` (SaaS)
-  and `aurora` (animated agency) are done; `themes/aurora/theme.json` + `agency-theme-check.mjs`
-  are the templates. REMEMBER: restart the API after adding a theme directory (ThemeCatalog and
-  SectionCatalog scan at boot only).
+### P1-D continued. SEO audit + menus + performance + security
 - SEO audit dashboard (KI-13): endpoint + UI reporting real issues (missing/duplicate titles,
   alt text, heading hierarchy, broken internal links, oversized images); no fabricated scores.
+  Sitemap already covers pages + collections.
 - Navigation menus (KI-3): decide menus API vs navbar `links` prop; implement + UI if chosen.
 - Performance (KI-12): wire Redis for public render caching keyed by the stable ETag; move form
-  rate limiting + throttling to Redis; form retention purge job; profile editor with a 200+ block
-  page.
-- Security sweep (Phase 27 list) + `pnpm audit`; extend negative tests across suites.
-- Playwright migration of the seven puppeteer scripts into `tests/e2e` when that workspace exists.
+  rate limiting + throttling to Redis; profile editor with a 200+ block page.
+- Security sweep (master prompt Phase 27) + `pnpm audit`; extend negative tests across suites.
+- Collection follow-ups (enhancements, COLLECTIONS.md limitations): schema draft/publish flow,
+  public listing pagination (`?page=`), per-entry SEO overrides, retention policy.
+
+### Remaining P1 extensibility
+- HTML ZIP importer (KI-7): `packages/html-importer` stub + `import_jobs` table — secure pipeline
+  (zip-slip/bomb/traversal guards), PostCSS subset conversion, asset import, manifest generation.
+- Plugin engine (KI-8): `packages/plugin-sdk` stub — controlled SDK, bundled plugins,
+  site-level activation, marketplace UI.
 
 ### P2 (only after P1): billing/quotas enforcement + UI, super admin UI, domain verification
-flow, HTML ZIP importer (KI-7), plugin engine (KI-8), product landing page.
+flow, product landing page.
 
-## Working rules (unchanged)
+## Working rules (unchanged + session-4 lessons)
 - Preserve the frozen architecture: JSON content, one canonical block registry (server-side;
   palette via API), renderer emits semantic HTML without React, multi-tenancy mandatory, no user
   JS (platform-owned trusted runtimes only), iframe canvas stays (ADR-016).
 - Never reset the DB, never commit `.env`/secrets, never fabricate results; update
   PROGRESS/TASKS/DECISIONS/KNOWN_ISSUES/TEST_REPORT (+ module docs) after every increment; keep
-  all **twelve check suites + seven browser passes** green; leave the app runnable; commit
+  all **thirteen check suites + eight browser passes** green; leave the app runnable; commit
   checkpoints in git.
 - After API changes: `cd apps/api && npx tsc -p tsconfig.build.json`, restart `node dist/main.js`,
   re-run relevant suites. After renderer/package changes: rebuild the package AND `pnpm build`
-  (web bundles package dists), restart `next start -p 3100`. After web changes:
-  `npx tsc --noEmit && npx next build`, restart.
-- DTO reminder (ADR-018, hit twice now): never type a DTO property as `SomeType[]` under the
+  (web bundles package dists; the API also caches package dists in memory — restart it). After
+  web changes: `npx tsc --noEmit && npx next build`, restart `next start -p 3100`.
+- **DTO pitfall (ADR-018, hit twice now)**: never type a DTO property as `SomeType[]` under the
   global ValidationPipe — use `unknown` + `@IsArray()` and validate content in the service.
-- POST routes return 201 by default in Nest — test assertions should accept 200||201.
-- Browser-test gotchas learned the hard way: CSS `uppercase` transforms innerText (compare
-  case-insensitively); `offsetParent` is null for fixed-position modals (match by content);
-  textareas need the HTMLTextAreaElement prototype setter; EmptyState buttons can collide with
-  modal buttons (scope clicks to `[role="dialog"]`); tab labels must match test selectors exactly
-  (renaming "Components" → "Comps" broke verify-components).
-- Builder canvas forms are PREVIEW mode by design (publicKeys stripped in `refreshFormsContext`) —
-  never "fix" this by passing real keys to the canvas.
+- **Nest POST routes return 201** — test assertions should accept 200||201 for POST.
+- **Entry/modal test hooks**: dynamic entry-editor controls are aria-labelled (not label-wrapped)
+  — target by `aria-label`; CSS `uppercase` transforms innerText (compare case-insensitively);
+  `offsetParent` is null for fixed-position modals (match by content); textareas need the
+  HTMLTextAreaElement prototype setter; EmptyState buttons can collide with modal buttons (scope
+  clicks to `[role="dialog"]`); tab labels must match test selectors exactly.
+- Builder canvas contexts are PROPS from BuilderApp (formsContext strips public keys;
+  collectionsContext passes the render-map + names as the builder-mode signal) — never pass real
+  capability keys to the canvas.
+- Version re-sync after publish: `@VersionColumn` increments on EVERY save (publish included) —
+  toolbar/builder re-fetch the version after publishing (DE-2 pattern, applies to forms entries
+  and collection entries too).

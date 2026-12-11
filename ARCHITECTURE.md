@@ -30,9 +30,9 @@ flowchart LR
 
 ```
 apps/
-  api/            NestJS 11 + TypeORM (MySQL). Modules: auth, blocks, common, components,
-                  database, documents, entities, forms, health, mail, media, pages, platform,
-                  public-site, sections, sites, storage, tenants, themes
+  api/            NestJS 11 + TypeORM (MySQL). Modules: auth, blocks, collections, common,
+                  components, database, documents, entities, forms, health, mail, media, pages,
+                  platform, public-site, sections, sites, storage, tenants, themes
   web/            Next.js 15 App Router + React 19 + Tailwind v4 + Zustand (dashboard + builder)
 packages/         (pnpm workspace; turborepo build order enforced by scripts/build.mjs)
   shared-types/     canonical JSON content model (ContentBlock, PageContent, AnimationConfig, …)
@@ -90,6 +90,7 @@ client):
 | `/:path…` (fallback) | host-resolved published pages (custom domains / platform subdomains) |
 | `/preview/:token[/…]` | signed draft preview (sha256-hashed token, expiry, `noindex`) |
 | `/media/*key` | stored objects (public media URLs; unguessable UUID keys) |
+| `/c/:collectionSlug[/:entrySlug]` · `/s/:slug/c/…` | dynamic collection routes (ADR-022): generated listing/detail templates, hasRoutes-gated, published entries only |
 | `/robots.txt`, `/sitemap.xml`, `/s/:slug/sitemap.xml` | SEO (sitemap: published + indexable only) |
 | `/animation-runtime.js`, `/vendor/gsap.min.js`, `/vendor/ScrollTrigger.min.js` | platform-owned trusted JS (ADR-019), content-hashed ETags + 304s |
 | `/form-runtime.js` | platform-owned trusted form runtime (ADR-021): fetch submissions, inline success/errors, preview-mode intercept |
@@ -98,13 +99,14 @@ client):
 
 Public HTML is rendered from **immutable publication snapshots** (`page_publications.content/seo`,
 `isActive`), **published shared documents** (`site_documents.published`), hydrated **published
-reusable components** (ADR-020) and **published form definitions** (ADR-021) — drafts can never
-leak publicly. Responses carry a stable sha1 ETag over (page.id, publicationVersion, published doc
-versions, max resolved component version, referenced-form version/disabled/key state): conditional
-requests get real 304s and every publish (page, document, component, form — including form
-archive/unarchive) invalidates caches.
+reusable components** (ADR-020), **published form definitions** (ADR-021) and **published
+collection entries** (ADR-022) — drafts can never leak publicly. Responses carry a stable sha1
+ETag over (page.id, publicationVersion, published doc versions, max resolved component version,
+referenced-form version/disabled/key state, referenced-collection entry states): conditional
+requests get real 304s and every publish (page, document, component, form, collection entry —
+including archive/unarchive) invalidates caches.
 
-## 4. Data model (60 tables = 59 app + `schema_migrations`)
+## 4. Data model (61 tables = 60 app + `schema_migrations`)
 
 Grouped by domain (exact names from `information_schema`):
 
@@ -126,13 +128,15 @@ Grouped by domain (exact names from `information_schema`):
   version counters + status + server-managed honeypot in settings), form_revisions (bounded
   history), form_submissions (data JSON, status, salted sha256 ipHash, sanitized referrer/UA,
   spamScore); legacy `form_fields` table superseded by the JSON payload (retained, backfilled)
-- **Structured content (tables only — API pending, KI-5)**: collections, collection_fields,
-  collection_entries
+- **Collections (ADR-022, session 4)**: collections (schemaVersion lock + presentation
+  settings), collection_fields (9 field types), collection_entries (draft `data` +
+  `publishedData` snapshot + version counters + soft delete), collection_entry_revisions
+  (bounded history)
 - **Plugins/import (tables only — stubs, KI-7/KI-8)**: plugins, plugin_versions,
   plugin_settings, site_plugins, import_jobs
 - **Billing (seeded; enforcement pending, KI-9)**: plans, subscriptions, coupons, billing_events
 
-TypeORM entities live in `apps/api/src/entities` (39 entities); timestamps are stamped by a
+TypeORM entities live in `apps/api/src/entities` (40 entities); timestamps are stamped by a
 global `TimestampSubscriber`; the only migration so far is `InitialSchema` + `SiteDocuments`
 (run via `apps/api/scripts/migrations.mjs`; `synchronize` is NEVER used).
 
@@ -185,6 +189,12 @@ global `TimestampSubscriber`; the only migration so far is `InitialSchema` + `Si
   formula-injection-guarded CSV export), preview modal, and a dedicated Form-picker inspector
   control for the Form block's `formId`. The canvas renders forms in **preview mode** (public
   keys stripped — the runtime never submits real data from the editor).
+- **Collection surfaces** (ADR-022): collections list page + 3-tab editor (Entries with a
+  dynamic per-type entry modal, Schema with reorderable field cards, Settings with presentation
+  mappers), reserved `/c/` dynamic routes serving generated listing/detail templates through
+  the page pipeline, a Collection-picker inspector control, and canvas hydration from the
+  collection render-map (published entries — WYSIWYG of public output; unresolved refs show
+  placeholders in the editor and nothing publicly).
 
 ## 7. Animation pipeline (ADR-019)
 
@@ -264,4 +274,6 @@ shared documents (draft/published pairs, revisions, DTO array pitfall). **ADR-01
 animation runtime (licensing, visibility contracts, builder sync). **ADR-020** reusable
 components: follow-latest-published linking, safe fallbacks, hydration id maps, usage/delete
 guards. **ADR-021** forms: published-snapshot versioning, hardened public submit endpoint,
-trusted form runtime, preview-mode isolation.
+trusted form runtime, preview-mode isolation. **ADR-022** dynamic collections: entry snapshot
+versioning, reserved /c/ routes, generated templates through the page pipeline, builder-mode
+placeholders.

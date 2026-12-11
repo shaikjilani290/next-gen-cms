@@ -352,3 +352,55 @@ pipeline style as blocks), one editing surface per concern, public output that i
 construction, and editor/preview surfaces that can never create real submissions. Version
 pinning, retention purge jobs, and Redis-backed rate limiting are documented follow-ups
 (KNOWN_ISSUES / FORM_BUILDER.md limitations).
+
+## ADR-022 — Dynamic collections: entry snapshot versioning behind reserved /c/ routes
+
+**Context.** The initial schema already carried `collections`, `collection_fields` and
+`collection_entries` (plus `pages.isDynamic`/`collectionId` hints), and the registry had
+`collection-list`/`collection-entry` blocks rendering empty shells. The master prompt
+requires schema-managed content types with drafts/published entries, public dynamic routes,
+renderer data injection, builder bindings and a dashboard — without a second content model
+or leaking unpublished data.
+
+**Decision.**
+
+- **Entry versioning**: `collection_entries` follows the ADR-018/020/021 pattern — working
+  draft `data` beside a `publishedData` snapshot with independent `publishedVersion`, plus
+  `version` (@VersionColumn) optimistic locking and a bounded `collection_entry_revisions`
+  table (100/entry; snapshots on create/update/publish/restore). Public routes and render
+  blocks resolve `publishedData` ONLY; restore rewrites the draft, never the snapshot.
+- **Schema is live, entries are versioned**: fields/settings edit immediately (guarded by
+  `collections.schemaVersion` optimistic locking), because entries reference fields by key and
+  a schema draft/publish split would need entry-migration semantics we don't have yet.
+  Renamed/removed fields orphan their data keys (kept in JSON, ignored at render) — warned in
+  the UI. Documented as a follow-up candidate.
+- **Slug policy**: auto-generated from `slugField` → `titleField` → first text field, with
+  collision suffixes; soft-deleted rows still occupy slugs (DB unique index). Slug immutable
+  once published (400 SLUG_LOCKED) — public URLs must not shift under published links.
+- **URL scheme — reserved `/c/` prefix**: `/c/:collectionSlug[/:entrySlug]` (host-resolved,
+  registered before the page wildcard) + `/s/:siteSlug/c/…` for dev. Chosen over the initial
+  schema's `routeBase` idea (e.g. `/post/…`) because root prefixes cannot collide with page
+  slugs; pages now reject `/c/` slugs (400 RESERVED_SLUG). `hasRoutes` gates serving;
+  `routeBase` is retained but unused.
+- **Generated templates**: listing = section(heading + description + collection-list block);
+  detail = section(collection-entry block) with the request-bound entry in renderer context.
+  Generated on the fly (never persisted/validated as page content) and rendered through the
+  SAME pipeline as pages — tokens, header/footer slots, component hydration, form runtime —
+  with a stable ETag over entry states, so any entry publish/archive/delete invalidates
+  caches (304s verified).
+- **Renderer contract**: `collections` (render map), `currentEntry` (detail routes) and
+  `collectionNames` (builder-mode signal) join RenderContext. Unresolved collection refs
+  render NOTHING publicly (no leak) and actionable dashed placeholders in the builder canvas.
+  `collection-entry` on ordinary pages renders nothing publicly — it exists for detail routes.
+  Entry presentation (title/excerpt/cover/body) resolves through settings mappers with
+  graceful fallbacks; reference fields link only to published, route-enabled target entries.
+- **Validation posture** (mirrors forms): strict server-side field/type validation on save
+  and publish, unknown data keys stripped, named constraints only, per-field error lists for
+  the UI; publishing re-validates against the CURRENT schema.
+- **Permissions**: `collection:read`/`collection:write` for management; entry publishing
+  requires `page:publish` (consistent with components/forms — editors draft, owners publish).
+
+**Consequences.** One content model (canonical blocks + published-snapshot entries), public
+output that is safe by construction, builder previews that are WYSIWYG for published entries,
+and deterministic cache invalidation. Follow-ups tracked in COLLECTIONS.md limitations
+(schema publish flow, public pagination, per-entry SEO, retention).

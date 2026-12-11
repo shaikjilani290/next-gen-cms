@@ -578,6 +578,75 @@ builder Sections tab), then forms (P1-C1). See CONTINUATION_PROMPT.md.
 - **Docs**: FORM_BUILDER.md (module doc) + ADR-021 + TASKS/KNOWN_ISSUES/TEST_REPORT/
   MORNING_REVIEW/CONTINUATION_PROMPT/ARCHITECTURE updates.
 
+### P1-C2 — Dynamic collections (ADR-022) — COMPLETE & VERIFIED
+
+**Backend (commit ed70c51):**
+- Migration `1700000003000`→`1700000004000-CollectionEntries`: `collection_entries` gains
+  `publishedData`/`publishedVersion`/`updatedByUserId` (published snapshots beside draft
+  `data`), `collections` gains `schemaVersion` (schema-edit locking), new
+  `collection_entry_revisions` table (bounded 100/entry); `publishedAt` is datetime(3) so
+  same-second publishes keep deterministic order. **61 tables now.**
+- `CollectionsService`: strict field validation (9 types, unique pattern keys, select
+  options, reference targets must exist on-site, no self-reference), settings validation
+  (field refs enforced on update, shape-only on create — collections are created before
+  their fields exist), entry data validation + sanitization per type (unknown keys stripped),
+  slug auto-generation (slugField → titleField → first text field, collision suffixes,
+  soft-deleted rows still occupy slugs), slug immutable once published (SLUG_LOCKED),
+  optimistic locking (entries `version`, schema `schemaVersion`), revisions + restore,
+  archive/unarchive, soft delete, collection delete cascade, `renderMap` (published entries
+  only, presentation resolution via settings mappers).
+- Admin API `/sites/:siteId/collections…` (collection:read/write; entry publish requires
+  page:publish — consistent with components/forms); `render-map` declared before `:collectionId`.
+- Public dynamic routes: `/c/:collectionSlug[/:entrySlug]` (host-resolved) +
+  `/s/:siteSlug/c/…` (dev), registered before the page wildcard; `hasRoutes` gate; generated
+  listing/detail templates rendered through the SAME pipeline as pages (tokens, slots,
+  component hydration, form runtime) with a stable ETag over entry states (publish/archive/
+  delete invalidate caches; 304s verified). Sitemap includes collection listing + entry URLs.
+- Renderer: `collection-list`/`collection-entry` real implementations (blocks-dynamic.ts)
+  replacing empty shells — layouts/order/filter/pageSize/visibility props, deterministic
+  tiebreaks; detail renders back link, h1, meta, cover, excerpt lead, body paragraphs and a
+  definition list (select labels, Yes/No, url links, reference links gated on target
+  hasRoutes). Builder mode (`collectionNames` in context) shows actionable placeholders;
+  public output renders NOTHING for unresolved refs (no leak).
+- `pages.service`: `/c/` reserved page-slug prefix (400 RESERVED_SLUG).
+- `scripts/collections-check.mjs` (`pnpm collections:check`): **117/117**.
+
+**Dashboard UI (commit f2af283):**
+- Collections list page (search, counts, routes/schemaVersion badges, public-listing links,
+  creation modal with auto-slug, cascade delete warning).
+- Collection editor: **Entries** tab (filters/search/pagination, resolved-title table,
+  status badges, edit/publish/republish/archive/unarchive/history/delete; entry modal with
+  dynamic controls per field type incl. MediaPicker + reference selects, URL slug lock,
+  per-field server errors, 409 reload), **Schema** tab (reorderable field cards, inline
+  editors, options editor, reference targets, dirty badge, schemaVersion-locked save),
+  **Settings** tab (details + presentation mappers/layout/order/page-size/columns).
+- RevisionsDrawer generalized for entry-content revisions ({data, slug} preview).
+- Builder: Collection picker control for `collection` props; canvas `collectionsContext`
+  (render-map + names) hydrates bound collection-list blocks with real published entry cards.
+- Shell: Collections sidebar entry + ⌘K action.
+- `verify-collections.mjs` browser pass: **27/27**; screenshots `session-4/20..26`.
+
+**Defects found & fixed during the increment:**
+1. Create-time settings validation rejected field references before fields existed — split
+   into shape-only (create) vs reference-checked (update) validation.
+2. `publishedAt` second-precision made same-second publishes tie (arbitrary list order) —
+   datetime(3) + deterministic slug tiebreaks in the renderer sort.
+3. Detail renderer: excerpt lead never rendered when excerptField was set (inverted
+   condition); `slug` data field leaked into the definition list — both fixed.
+4. Page-embedded collection-list blocks missed entry-image media ids — buildMediaMap now
+   takes explicit extra ids from referenced collections.
+5. Reference links rendered for route-disabled targets — gated on `hasRoutes`.
+6. (Test-harness) entry-modal fields are aria-labelled controls, not `<label>`-wrapped —
+   verification targets them by aria-label.
+
+**Full regression**: 13 suites green → **570 automated checks**; all **8 browser passes
+green → 162 checks** (17+24+25+14+21+10+24+27). `pnpm build` + web typecheck clean.
+
+- **Docs**: COLLECTIONS.md (module doc) + ADR-022 + TASKS/KNOWN_ISSUES/TEST_REPORT/
+  MORNING_REVIEW/CONTINUATION_PROMPT/ARCHITECTURE updates.
+
 ### Next task
-P1-C2: dynamic collections (`collections`, `collection_fields`, `collection_entries` tables
-exist; API + UI + dynamic routes + bindings pending). See CONTINUATION_PROMPT.md.
+P1-D: professional theme library (≥4 more distinct themes — `themes/aurora/theme.json` +
+`agency-theme-check.mjs` are the templates; restart the API after adding theme dirs), SEO
+audit dashboard (KI-13), navigation menus decision (KI-3), Redis wiring (KI-12), security
+sweep; then HTML importer (KI-7) + plugins (KI-8). See CONTINUATION_PROMPT.md.

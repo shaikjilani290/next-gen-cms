@@ -124,12 +124,25 @@ cd apps/web && npx next start -p 3100     # dashboard on :3100 (rebuild: npx nex
   and previews render forms in preview mode (never real submissions); form publish/archive
   invalidates page ETags. Verified: forms-check 96/96 + verify-forms 24/24 (incl. a real public
   submission with inline runtime success). Docs: FORM_BUILDER.md.
+- **Session 4 — Dynamic collections (ADR-022)**: schema-managed content types with 9 field
+  types (text/textarea/number/boolean/date/select/image/url/reference), entries following the
+  established draft/published snapshot pattern (`publishedData` + version counters + bounded
+  revisions + locking), slug auto-generation with collision suffixes and post-publish slug
+  immutability, reserved **`/c/` dynamic routes** (host-resolved listing + entry detail, dev
+  `/s/:site/c/…`, hasRoutes-gated, 404-safe) serving generated templates through the same
+  render pipeline as pages (tokens, slots, component hydration, form runtime, stable ETag over
+  entry states), `collection-list`/`collection-entry` blocks resolving **published entries
+  only** (builder canvas shows actionable placeholders; public output renders nothing for
+  unresolved refs), sitemap integration, and a full dashboard (list page, 3-tab editor with
+  dynamic entry modal + schema cards + presentation mappers, Collection-picker inspector
+  control, canvas hydration). Verified: collections-check 117/117 + verify-collections 27/27.
+  Docs: COLLECTIONS.md.
 
 **PARTIAL** — see `TASKS.md`. Highlights: 2 of ≥6 themes bundled; layouts/menus/SEO-audit/
-publishing/team/billing screens missing; collections have DB tables but no API/UI; Redis
-unwired (no server-side cache, in-memory rate limits); animation polish gaps (pinned/horizontal
-sections, timeline UI, pause/reset — KI-14); form retention purge job + SMTP notifications
-pending.
+publishing/team/billing screens missing; Redis unwired (no server-side cache, in-memory rate
+limits); animation polish gaps (pinned/horizontal sections, timeline UI, pause/reset — KI-14);
+form retention purge job + SMTP notifications pending; collection follow-ups (schema publish
+flow, public pagination, per-entry SEO) documented in COLLECTIONS.md.
 
 **NOT STARTED** — HTML ZIP importer, plugin engine, product landing page, Docker/deployment configs.
 
@@ -178,7 +191,17 @@ pending.
     safely. **Submissions** tab: filter/search, open a submission (IP is stored hashed), mark
     read/replied/spam/archived, bulk actions, **Export CSV** (formula-injection guarded).
 
-_Not demonstrated on purpose: collections (API pending — next task), HTML import, plugins._
+12. **Sidebar → Collections**: **+ New collection** (name → auto slug, routes toggle) → editor.
+    **Schema** tab: add fields from the 9-type library, reorder, configure labels/keys/options/
+    references, **Save schema**. **Settings**: map title/slug/excerpt/image/body fields + list
+    layout/order/size; enable public routes. **Entries** tab: create entries in the dynamic
+    modal (per-type controls, media picker for images, reference selects), **Save draft** then
+    **Publish** — drafts never leak; published entries get immutable slugs, revision history and
+    archive/unarchive. In the builder, drop the **Collection list** block, pick the collection in
+    the inspector — the canvas shows real published entry cards. Public site serves
+    `/s/<site>/c/<collection>` listings + `/c/<collection>/<entry>` details on custom domains.
+
+_Not demonstrated on purpose: HTML import, plugins._
 
 ## 4. Verification evidence (all executed 2026-12-10)
 
@@ -196,6 +219,7 @@ _Not demonstrated on purpose: collections (API pending — next task), HTML impo
 | **Reusable components (session 4)** | `node scripts/components-check.mjs` | **54/54 COMPONENTS OK** |
 | **Section library (session 4)** | `node scripts/sections-check.mjs` | **22/22 SECTIONS OK** |
 | **Forms (session 4)** | `node scripts/forms-check.mjs` | **96/96 FORMS OK** |
+| **Collections (session 4)** | `node scripts/collections-check.mjs` | **117/117 COLLECTIONS OK** |
 | Browser: dashboard+builder | `~/.yourcms-dev/e2e/verify-ui.mjs` | 17/17 UI OK |
 | Browser: global docs | `~/.yourcms-dev/e2e/verify-global-docs.mjs` | 24/24 GLOBAL DOCS UI OK |
 | Browser: animations | `~/.yourcms-dev/e2e/verify-animations.mjs` | 25/25 ANIMATION UI OK |
@@ -203,13 +227,15 @@ _Not demonstrated on purpose: collections (API pending — next task), HTML impo
 | **Browser: components (session 4)** | `~/.yourcms-dev/e2e/verify-components.mjs` | **21/21 COMPONENTS UI OK** |
 | **Browser: sections (session 4)** | `~/.yourcms-dev/e2e/verify-sections.mjs` | **10/10 SECTIONS UI OK** |
 | **Browser: forms (session 4)** | `~/.yourcms-dev/e2e/verify-forms.mjs` | **24/24 FORMS UI OK** |
-| Builds | `pnpm build` (10 packages + API + web) | ✔ green; web lists component builder, forms list/editor routes |
+| **Browser: collections (session 4)** | `~/.yourcms-dev/e2e/verify-collections.mjs` | **27/27 COLLECTIONS UI OK** |
+| Builds | `pnpm build` (10 packages + API + web) | ✔ green; web lists component builder, forms, collections list/editor routes |
 
-**Totals: 453 automated checks (12 suites) + 135 browser checks (7 passes), all green.**
+**Totals: 570 automated checks (13 suites) + 162 browser checks (8 passes), all green.**
 
 Screenshots: `docs/screenshots/` (session 2, 14 files), `docs/screenshots/session-3/` (14) and
-`docs/screenshots/session-4/` (19: components library/builder/save-as/insert/hydrated/linked/
-detached/double/public; sections tab/preview/inserted; forms list/editor/preview/submissions).
+`docs/screenshots/session-4/` (26: components library/builder/save-as/insert/hydrated/linked/
+detached/double/public; sections tab/preview/inserted; forms list/editor/preview/submissions;
+collections list/schema/settings/entry-editor/public-listing/public-detail/builder-picker).
 API docs: http://127.0.0.1:4100/api/docs while the API runs.
 
 ### Bugs found & fixed (session 3 evidence in TEST_REPORT.md §6; session 4 in §8)
@@ -224,11 +250,18 @@ API docs: http://127.0.0.1:4100/api/docs while the API runs.
 5. Server component hydration only scanned TOP-LEVEL refs — nested refs skipped; deep scan fixed.
 6. **Invisible empty Form block on canvas** — a form block with no `formId` rendered literally
    nothing in the builder; now shows an actionable dashed placeholder (public output unchanged).
+7. Collections: create-time settings validation rejected field references before fields existed;
+   second-precision `publishedAt` tied same-second publishes (arbitrary order); excerpt lead never
+   rendered with excerptField set + slug leaked into detail dl; page-embedded blocks missed
+   entry-image media ids; reference links rendered for route-disabled targets — all fixed with
+   regression coverage (TEST_REPORT.md §8).
 
 ### Known limitations & risks (details in KNOWN_ISSUES.md)
 - Header/footer documents have no draft preview yet (Preview opens the published site) — DE-10.
-- Collections absent (KI-5 — next task); importer/plugins absent (KI-7, KI-8); animation polish
-  gaps: pinned/horizontal sections, timeline UI, pause/reset (KI-14); 4+ more themes wanted (KI-4).
+- Collections: schema is live-edited (no draft/published schema split), public listings render
+  the first page only (no `?page=` pagination), no per-entry SEO — documented follow-ups in
+  COLLECTIONS.md. Importer/plugins absent (KI-7, KI-8); animation polish gaps: pinned/horizontal
+  sections, timeline UI, pause/reset (KI-14); 4+ more themes wanted (KI-4).
 - Redis unused: no server-side render cache yet, form rate limiting in-memory (KI-12).
 - Form retention purge job + SMTP notification delivery pending (policy metadata only today).
 - MySQL 8.0.31 here vs 8.4 baseline elsewhere (DE-4).
@@ -237,10 +270,10 @@ API docs: http://127.0.0.1:4100/api/docs while the API runs.
   themes or sections.
 
 ### Next development prompt
-Use `CONTINUATION_PROMPT.md` verbatim — reusable components, the section library and the visual
-form builder are DONE and verified; session 4's next priority is dynamic collections (P1-C2:
-collection schema/entries API, dynamic routes, renderer data injection, builder binding UI),
-then more themes, SEO audit, importer and plugins.
+Use `CONTINUATION_PROMPT.md` verbatim — reusable components, the section library, the visual
+form builder AND dynamic collections are DONE and verified; session 5's priorities are the
+professional theme library (≥4 more distinct themes), SEO audit dashboard, navigation menus
+decision, Redis wiring and the security sweep — then the HTML importer and plugin engine.
 
 ## 5. Weighted progress estimate
 
@@ -249,10 +282,11 @@ Weighted by the master prompt's acceptance criteria (not files/lines):
 - P0 core vertical slice: **100%** (header/footer builders + global styles + sitemap closed the gaps).
 - P1-A global website design: **~90%** (header/footer/styles/isolation + **reusable components DONE**; layouts, menus outstanding).
 - P1-B differentiation: **~70%** (animation runtime + Aurora showcase DONE; **reusable components + section library DONE + verified**; pinned/horizontal sections, timeline UI outstanding).
-- P1-C extensibility (importer/plugins/forms/collections): **~30%** (**forms DONE + verified** incl. hardened public submissions; importer/plugins/collections pending — collections are next).
+- P1-C extensibility (importer/plugins/forms/collections): **~50%** (**forms DONE + verified** incl. hardened public submissions; **collections DONE + verified** incl. /c/ dynamic routes + renderer injection + dashboard; importer/plugins pending — the two remaining sub-items).
 - P1-D quality (themes/SEO/audit/perf/accessibility/security): **~32%** (sitemap + ETag caching + data-loss fix + **section library** done; 2 of ≥6 themes bundled; audit UI, Redis cache, sweeps pending).
 - P2 SaaS: **~5%** (unchanged).
 
-**Overall: roughly 62% of the full master-prompt scope, with the entire
-creation→publication workflow — global documents, reusable components, sections, animations and
-forms with public submissions — demonstrably working, isolated and verified end-to-end.**
+**Overall: roughly 68% of the full master-prompt scope, with the entire
+creation→publication workflow — global documents, reusable components, sections, animations,
+forms with public submissions and dynamic collections — demonstrably working, isolated and
+verified end-to-end.**
