@@ -98,11 +98,38 @@ cd apps/web && npx next start -p 3100     # dashboard on :3100 (rebuild: npx nex
   Verified: agency-theme-check 39/39 (manifest → strict content validation → install → publish →
   public HTML injection) + verify-aurora 14/14 (real Chrome incl. reduced motion + builder canvas).
   Note: the API must be restarted after adding a theme directory (catalog scans at boot).
+- **Session 4 — Reusable component system (ADR-020)**: site-owned block trees with the
+  draft/published versioning pattern, bounded revisions, usage tracking (pages, publications,
+  header/footer docs, nested refs) and delete guards. New canonical 38th block `component-ref`
+  links instances to a component's **latest published** content (follow-latest semantics;
+  tokened previews show drafts WYSIWYG; unresolved refs drop safely in public and show warning
+  boxes in the editor). Builder gained a component scope (`/builder/component/:id`), a
+  Components tab (Linked/Copy insert modes), a Linked-component inspector panel with Detach,
+  "Save as comp." for any selected block, a library page, and canvas hydration with
+  per-instance unique ids feeding the page ETag. Verified: components-check 54/54 +
+  verify-components 21/21. Docs: REUSABLE_COMPONENTS.md.
+- **Session 4 — Professional section library**: 31 media-free pre-designed sections across 7
+  categories (17 carrying animation configs), boot-scanned catalog with strict per-file
+  validation, `GET /sections` (+detail), and a builder **Sections tab** with search, category
+  filter, preview modal and click-to-insert as independent copies. Verified: sections-check
+  22/22 + verify-sections 10/10. Docs: SECTION_LIBRARY.md.
+- **Session 4 — Visual form builder (ADR-021)**: versioned forms (draft/published field
+  snapshots, revisions, locking), 13 field types with named-pattern allow-list validation,
+  8 starter templates, forms list + 3-tab editor (Fields/Settings/Submissions), the Form block
+  wired through the renderer with a trusted `/form-runtime.js` (fetch submissions with inline
+  success/errors; native urlencoded no-JS fallback with safe 303 redirect or thank-you page),
+  and a hardened public submit endpoint (published-only resolution, per-(form,IP) rate limiting,
+  server-side validation, unknown-key stripping, server-managed honeypot → silent spam marking,
+  salted IP hashes, consent recording, formula-injection-guarded CSV export). Builder canvas
+  and previews render forms in preview mode (never real submissions); form publish/archive
+  invalidates page ETags. Verified: forms-check 96/96 + verify-forms 24/24 (incl. a real public
+  submission with inline runtime success). Docs: FORM_BUILDER.md.
 
-**PARTIAL** — see `TASKS.md`. Highlights: 2 of ≥6 themes bundled; layouts/menus/reusable
-components/SEO-audit/publishing/team/billing screens missing; collections & forms have DB tables
-but no API/UI; Redis unwired (no server-side cache, in-memory rate limits); animation polish gaps
-(pinned/horizontal sections, timeline UI, pause/reset — KI-14).
+**PARTIAL** — see `TASKS.md`. Highlights: 2 of ≥6 themes bundled; layouts/menus/SEO-audit/
+publishing/team/billing screens missing; collections have DB tables but no API/UI; Redis
+unwired (no server-side cache, in-memory rate limits); animation polish gaps (pinned/horizontal
+sections, timeline UI, pause/reset — KI-14); form retention purge job + SMTP notifications
+pending.
 
 **NOT STARTED** — HTML ZIP importer, plugin engine, product landing page, Docker/deployment configs.
 
@@ -128,12 +155,30 @@ but no API/UI; Redis unwired (no server-side cache, in-memory rate limits); anim
    showcase: hero text-reveal, staggered cards, counting stats, parallax band, hover lifts — all
    editable in the builder like any other content.
 8. **Public site**: `http://127.0.0.1:4100/s/<slug>` — semantic HTML, stable ETag (curl
-    conditional requests get 304), `/sitemap.xml` lists published pages only, `/robots.txt` points
-    at the sitemap. Pages with animated blocks load the platform runtime (defer, same-origin) and
-    play their configured animations; with `prefers-reduced-motion` or JavaScript disabled the
-    content stays fully visible.
+     conditional requests get 304), `/sitemap.xml` lists published pages only, `/robots.txt` points
+     at the sitemap. Pages with animated blocks load the platform runtime (defer, same-origin) and
+     play their configured animations; with `prefers-reduced-motion` or JavaScript disabled the
+     content stays fully visible.
+9. **Sidebar → Components**: build a block selection (or open the library) → **Save as comp.** →
+   name it. In the builder's Components tab, switch between **Linked** (instances follow the
+   component's latest publish; the canvas shows a warning box until published) and **Copy**
+   (independent snapshot). Select a linked instance → inspector panel shows the component name,
+   resolved version, **Detach instance** and **Edit component**. The library page manages
+   publish/archive/delete (delete is blocked while pages reference it).
+10. **Builder → Sections tab**: 31 pre-designed sections (heroes, services, pricing, testimonials,
+    FAQ, footers…) with search + category filter; hover a row for **Preview**, click to insert as
+    an editable copy at the selection.
+11. **Sidebar → Forms**: **+ New form** → pick a template (contact, quote request, newsletter…)
+    → editor. **Fields** tab: add the 13 field types, drag to reorder, configure labels/keys/
+    validation/options/patterns per field. **Settings**: success message, submit label, safe
+    relative redirect, notification email (local dev adapter), retention. **Preview** renders the
+    real form; **Publish** activates it. Drop the **Form** block into any page, pick the form in
+    the inspector, publish the page — then submit it from the public site: the trusted runtime
+    shows inline success (or per-field errors); without JavaScript the native POST still redirects
+    safely. **Submissions** tab: filter/search, open a submission (IP is stored hashed), mark
+    read/replied/spam/archived, bulk actions, **Export CSV** (formula-injection guarded).
 
-_Not demonstrated on purpose: forms/collections (no API yet), HTML import, plugins._
+_Not demonstrated on purpose: collections (API pending — next task), HTML import, plugins._
 
 ## 4. Verification evidence (all executed 2026-12-10)
 
@@ -147,54 +192,67 @@ _Not demonstrated on purpose: forms/collections (no API yet), HTML import, plugi
 | E2E journey | `node scripts/e2e-flow.mjs` | 30/30 E2E OK |
 | Documents & sitemap | `node scripts/documents-check.mjs` | 55/55 DOCUMENTS OK |
 | Animation runtime | `node scripts/animation-check.mjs` | 36/36 ANIMATION OK |
-| **Aurora agency theme (new)** | `node scripts/agency-theme-check.mjs` | **39/39 AGENCY THEME OK** |
+| Aurora agency theme | `node scripts/agency-theme-check.mjs` | 39/39 AGENCY THEME OK |
+| **Reusable components (session 4)** | `node scripts/components-check.mjs` | **54/54 COMPONENTS OK** |
+| **Section library (session 4)** | `node scripts/sections-check.mjs` | **22/22 SECTIONS OK** |
+| **Forms (session 4)** | `node scripts/forms-check.mjs` | **96/96 FORMS OK** |
 | Browser: dashboard+builder | `~/.yourcms-dev/e2e/verify-ui.mjs` | 17/17 UI OK |
 | Browser: global docs | `~/.yourcms-dev/e2e/verify-global-docs.mjs` | 24/24 GLOBAL DOCS UI OK |
 | Browser: animations | `~/.yourcms-dev/e2e/verify-animations.mjs` | 25/25 ANIMATION UI OK |
-| **Browser: aurora theme (new)** | `~/.yourcms-dev/e2e/verify-aurora.mjs` | **14/14 AURORA UI OK** |
-| Builds | `pnpm build` (10 packages + API + web) | ✔ green; web lists builder/header, builder/footer, styles routes |
+| Browser: aurora theme | `~/.yourcms-dev/e2e/verify-aurora.mjs` | 14/14 AURORA UI OK |
+| **Browser: components (session 4)** | `~/.yourcms-dev/e2e/verify-components.mjs` | **21/21 COMPONENTS UI OK** |
+| **Browser: sections (session 4)** | `~/.yourcms-dev/e2e/verify-sections.mjs` | **10/10 SECTIONS UI OK** |
+| **Browser: forms (session 4)** | `~/.yourcms-dev/e2e/verify-forms.mjs` | **24/24 FORMS UI OK** |
+| Builds | `pnpm build` (10 packages + API + web) | ✔ green; web lists component builder, forms list/editor routes |
 
-**Totals: 281 automated checks + 80 browser checks, all green.**
+**Totals: 453 automated checks (12 suites) + 135 browser checks (7 passes), all green.**
 
-Screenshots: `docs/screenshots/` (session 2, 14 files) and `docs/screenshots/session-3/` (14:
-header builder, draft saved, published, revisions, styles editor, styles published, themes,
-animated public page, reduced-motion, builder animations, **aurora home, aurora work parallax,
-aurora reduced-motion, aurora builder**).
+Screenshots: `docs/screenshots/` (session 2, 14 files), `docs/screenshots/session-3/` (14) and
+`docs/screenshots/session-4/` (19: components library/builder/save-as/insert/hydrated/linked/
+detached/double/public; sections tab/preview/inserted; forms list/editor/preview/submissions).
 API docs: http://127.0.0.1:4100/api/docs while the API runs.
 
-### Bugs found & fixed this session (evidence in TEST_REPORT.md §6)
+### Bugs found & fixed (session 3 evidence in TEST_REPORT.md §6; session 4 in §8)
 1. ValidationPipe/class-transformer corrupted array-typed DTO props (`[block]` → `[[]]`) —
    `PUT /theme/slots` would have silently corrupted headers; fixed + pitfall documented (ADR-018).
-2. Public ETag was random per request — replaced with a stable published-state hash.
+   Recurred on the forms DTOs — fixed the same way with an in-code warning comment.
+2. Public ETag was random per request — replaced with a stable published-state hash (now also
+   covers component + form versions/state).
 3. (Test-harness) undici injects `cache-control: no-cache`, masking 304s — suite now uses raw http.
 4. **CRITICAL silent data loss**: schema-invalid page saves wiped content to an empty document
    (normalize() fallback) — now rejected 400 INVALID_CONTENT with regression checks.
+5. Server component hydration only scanned TOP-LEVEL refs — nested refs skipped; deep scan fixed.
+6. **Invisible empty Form block on canvas** — a form block with no `formId` rendered literally
+   nothing in the builder; now shows an actionable dashed placeholder (public output unchanged).
 
 ### Known limitations & risks (details in KNOWN_ISSUES.md)
 - Header/footer documents have no draft preview yet (Preview opens the published site) — DE-10.
-- Collections/forms/importer/plugins absent (KI-5, KI-7, KI-8); animation polish gaps:
-  pinned/horizontal sections, timeline UI, pause/reset (KI-14); 4+ more themes wanted (KI-4).
-- Redis unused: no server-side render cache yet, in-memory rate limiting (KI-12).
+- Collections absent (KI-5 — next task); importer/plugins absent (KI-7, KI-8); animation polish
+  gaps: pinned/horizontal sections, timeline UI, pause/reset (KI-14); 4+ more themes wanted (KI-4).
+- Redis unused: no server-side render cache yet, form rate limiting in-memory (KI-12).
+- Form retention purge job + SMTP notification delivery pending (policy metadata only today).
 - MySQL 8.0.31 here vs 8.4 baseline elsewhere (DE-4).
 - Browser E2E scripts live outside the repo until a Playwright workspace exists (DE-3).
-- ThemeCatalog scans `themes/` at boot — restart the API after adding a theme directory.
+- ThemeCatalog/SectionCatalog scan their directories at boot — restart the API after adding
+  themes or sections.
 
 ### Next development prompt
-Use `CONTINUATION_PROMPT.md` verbatim — the GSAP animation runtime AND the animated showcase
-theme (Aurora) are DONE; session 4 priority is reusable components + section library (P1-B2),
-then forms, collections, more themes, SEO audit.
+Use `CONTINUATION_PROMPT.md` verbatim — reusable components, the section library and the visual
+form builder are DONE and verified; session 4's next priority is dynamic collections (P1-C2:
+collection schema/entries API, dynamic routes, renderer data injection, builder binding UI),
+then more themes, SEO audit, importer and plugins.
 
 ## 5. Weighted progress estimate
 
 Weighted by the master prompt's acceptance criteria (not files/lines):
 
-- P0 core vertical slice: **100%** (was ~95% — header/footer builders + global styles + sitemap closed the gaps).
-- P1-A global website design: **~85%** (header/footer/styles/isolation done; layouts, menus, reusable components outstanding).
-- P1-B differentiation: **~55%** (animation runtime DONE + verified incl. reduced-motion/no-JS contracts, builder live playback, replay controls; **animated showcase theme (Aurora) DONE + verified**; pinned/horizontal sections, timeline UI outstanding; reusable components not started).
-- P1-C extensibility (importer/plugins/forms/collections): **~5%** (DB tables only).
-- P1-D quality (themes/SEO/audit/perf/accessibility/security): **~28%** (sitemap + ETag caching + data-loss fix done; **2 of ≥6 themes bundled incl. the showcase**; audit UI, Redis cache, sweeps pending).
+- P0 core vertical slice: **100%** (header/footer builders + global styles + sitemap closed the gaps).
+- P1-A global website design: **~90%** (header/footer/styles/isolation + **reusable components DONE**; layouts, menus outstanding).
+- P1-B differentiation: **~70%** (animation runtime + Aurora showcase DONE; **reusable components + section library DONE + verified**; pinned/horizontal sections, timeline UI outstanding).
+- P1-C extensibility (importer/plugins/forms/collections): **~30%** (**forms DONE + verified** incl. hardened public submissions; importer/plugins/collections pending — collections are next).
+- P1-D quality (themes/SEO/audit/perf/accessibility/security): **~32%** (sitemap + ETag caching + data-loss fix + **section library** done; 2 of ≥6 themes bundled; audit UI, Redis cache, sweeps pending).
 - P2 SaaS: **~5%** (unchanged).
 
-**Overall: roughly 55% of the full master-prompt scope, with the entire creation→publication
-workflow — including global documents and animated showcases — demonstrably working, isolated
-and verified end-to-end.**
+**Overall: roughly 62% of the full master-prompt scope, with the entire
+creation→publication workflow — global documents, reusable components, sections, animations and
+forms with public submissions — demonstrably working, isolated and verified end-to-end.**

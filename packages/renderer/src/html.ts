@@ -40,6 +40,51 @@ export function safeHref(value: unknown): string | undefined {
 /** Media ids resolve to URLs through the resolver supplied by the caller. */
 export type MediaResolver = (mediaId: string) => { url: string; alt?: string | null; width?: number | null; height?: number | null } | null;
 
+/**
+ * A form field as the renderer sees it: the published definition produced by
+ * the API (never client-sent data). Options accept plain strings for
+ * backwards compatibility with the legacy renderer contract.
+ */
+export interface ResolvedFormField {
+  key: string;
+  label: string;
+  type: string;
+  required?: boolean;
+  placeholder?: string;
+  defaultValue?: string;
+  helpText?: string;
+  minLength?: number;
+  maxLength?: number;
+  min?: number;
+  max?: number;
+  options?: Array<string | { label: string; value: string }>;
+  pattern?: string;
+  errorMessage?: string;
+  width?: "full" | "half";
+  consentLabel?: string;
+  hiddenValue?: string;
+}
+
+/**
+ * A resolved form for rendering. `publicKey` empty/absent means PREVIEW mode
+ * (builder canvas / tokened page previews): the renderer emits no action URL
+ * and the trusted form runtime shows a "preview only" notice instead of
+ * submitting. `disabled` marks archived forms (static notice, no controls).
+ */
+export interface ResolvedForm {
+  id: string;
+  name: string;
+  publicKey?: string | null;
+  fields: ResolvedFormField[];
+  settings?: {
+    submitLabel?: string;
+    successMessage?: string;
+    honeypotField?: string;
+    redirectUrl?: string;
+  };
+  disabled?: boolean;
+}
+
 export interface RenderContext {
   resolveMedia: MediaResolver;
   /** Resolved navigation/menu hrefs for links that point at menus. */
@@ -47,6 +92,10 @@ export interface RenderContext {
   siteName?: string;
   /** Anchor id prefix, keeps multiple instances of a block unique. */
   idPrefix?: string;
+  /** Published forms keyed by form id (referenced by form blocks' formId prop). */
+  forms?: Record<string, ResolvedForm>;
+  /** id -> name for known-but-unpublished forms (builder placeholders only). */
+  formNames?: Record<string, string>;
 }
 
 const CSS_LENGTH = /^(auto|0|inherit|initial|unset|-?\d+(\.\d+)?(px|rem|em|%|vw|vh|vmin|vmax|ch|fr|pt|svh|lvh))$/i;

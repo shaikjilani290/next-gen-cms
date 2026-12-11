@@ -71,7 +71,7 @@ Statuses: `COMPLETE` implemented and verified · `PARTIAL` implemented but incom
 |---|---|---|
 | 7.1 | Media library (upload, folders, quota, alt, raw stream, public `/media` serving) | COMPLETE ✓ (media-check 15/15 + browser ✓) |
 | 7.2 | Collections & entries + dynamic routes + binding selector | NOT STARTED (entities+tables exist; no API/UI) |
-| 7.3 | Forms, submissions, CSV export, spam protection | NOT STARTED (entities exist; no API/UI) |
+| 7.3 | Forms, submissions, CSV export, spam protection | COMPLETE ✓ (session 4: versioned forms (ADR-021) + 13-type field builder + 8 templates + submissions dashboard (filters/detail/status/bulk/CSV formula-guard) + hardened public submit (rate limit, honeypot, server-side validation, no-JS fallback) + trusted /form-runtime.js + builder Form picker; forms-check 96/96 + browser 24/24; FORM_BUILDER.md) |
 
 ## Phase 8 — HTML Importer
 | # | Task | Status |

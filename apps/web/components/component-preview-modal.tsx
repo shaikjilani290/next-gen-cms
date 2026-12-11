@@ -5,7 +5,9 @@ import { BASE_CSS, renderBlocks } from "@yourcms/renderer";
 import { tokensToCss } from "@yourcms/design-tokens";
 import type { ContentBlock } from "@yourcms/shared-types";
 import { Modal, Spinner } from "@/components/ui";
+import { API_URL } from "@/lib/api";
 import type { MediaEntry } from "@/lib/editor/store";
+import type { PublishedFormEntry } from "@/lib/types";
 
 interface ComponentPreviewModalProps {
   open: boolean;
@@ -15,15 +17,22 @@ interface ComponentPreviewModalProps {
   tokens: Record<string, unknown> | null;
   mediaMap?: Record<string, MediaEntry>;
   loading?: boolean;
+  /**
+   * Forms context for block trees containing form blocks. Entries must carry
+   * `publicKey: null` (preview mode) so rendered forms never submit for real
+   * from a preview — the trusted runtime shows an inline notice instead.
+   */
+  forms?: Record<string, PublishedFormEntry>;
+  formNames?: Record<string, string>;
 }
 
 /**
  * Renders arbitrary block trees through the canonical renderer inside a
  * scoped iframe (BASE_CSS + design tokens) — the same pipeline the public
- * site and the builder canvas use. Shared by the component library page and
- * the builder's Components tab.
+ * site and the builder canvas use. Shared by the component library page, the
+ * builder's Components/Sections tabs and the form editor preview.
  */
-export function ComponentPreviewModal({ open, onClose, title, blocks, tokens, mediaMap, loading = false }: ComponentPreviewModalProps) {
+export function ComponentPreviewModal({ open, onClose, title, blocks, tokens, mediaMap, loading = false, forms, formNames }: ComponentPreviewModalProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
 
@@ -42,11 +51,14 @@ export function ComponentPreviewModal({ open, onClose, title, blocks, tokens, me
       return renderBlocks(blocks, {
         resolveMedia: (id: string) => mediaMap?.[id] ?? null,
         baseUrl: typeof window !== "undefined" ? window.location.origin : "",
+        forms,
+        formNames,
       });
     } catch {
       return "<p>Preview unavailable</p>";
     }
-  }, [blocks, mediaMap]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [blocks, mediaMap, forms, formNames]);
 
   useEffect(() => {
     if (!open) return;
@@ -56,6 +68,9 @@ export function ComponentPreviewModal({ open, onClose, title, blocks, tokens, me
     doc.write(
       `<!doctype html><html lang="en"><head><meta charset="utf-8" />` +
         `<style>${BASE_CSS}</style><style>${tokensCss}</style>` +
+        // Trusted form runtime (platform-owned): preview-mode forms bind to an
+        // inline "preview only" notice instead of submitting anywhere.
+        `<script defer src="${API_URL}/form-runtime.js"></script>` +
         `</head><body><div id="yc-preview-root">${html}</div></body></html>`,
     );
     doc.close();

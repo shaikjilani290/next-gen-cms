@@ -1,5 +1,5 @@
 import type { ContentBlock, PageContent, SeoSettings } from "@yourcms/shared-types";
-import { escapeHtml, safeHref, styleAttr, type MediaResolver } from "./html";
+import { escapeHtml, safeHref, styleAttr, type MediaResolver, type ResolvedForm } from "./html";
 import { renderBlock, renderBlocks, type RenderOptions } from "./registry";
 import { blockShell } from "./blocks-layout";
 import { footerRenderer, navbarRenderer } from "./blocks-nav";
@@ -17,6 +17,10 @@ export interface SiteRenderContext {
   /** Page-level overrides. */
   hideHeader?: boolean;
   hideFooter?: boolean;
+  /** Published forms keyed by form id (form blocks resolve through this). */
+  forms?: Record<string, ResolvedForm>;
+  /** id -> name for known-but-unpublished forms (builder placeholders only). */
+  formNames?: Record<string, string>;
 }
 
 export interface DocumentRenderInput {
@@ -109,6 +113,8 @@ export function renderPageBody(input: DocumentRenderInput): string {
     resolveMedia: site.resolveMedia,
     siteName: site.siteName,
     baseUrl: site.origin + site.path,
+    forms: site.forms,
+    formNames: site.formNames,
   };
   const header =
     site.hideHeader || page.settings.hideHeader

@@ -118,6 +118,7 @@ export function mountPublicRoutes(app: INestApplication) {
   // them. Registered before the host-resolved fallback below.
   const trustedAssets: [string, TrustedAsset | null][] = [
     ["/animation-runtime.js", loadTrustedAsset("@yourcms/animation-engine/runtime/animation-runtime.js")],
+    ["/form-runtime.js", loadTrustedAsset("@yourcms/renderer/runtime/form-runtime.js")],
     ["/vendor/gsap.min.js", loadTrustedAsset("gsap/dist/gsap.min.js")],
     ["/vendor/ScrollTrigger.min.js", loadTrustedAsset("gsap/dist/ScrollTrigger.min.js")],
   ];

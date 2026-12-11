@@ -11,7 +11,7 @@ import { Inspector } from "./inspector";
 import { BuilderToolbar } from "./toolbar";
 import { RevisionsDrawer } from "./revisions";
 import { Button, Modal, Spinner, useToast } from "@/components/ui";
-import type { BuilderScope, ComponentDetail, DocumentSummary, PageSummary, PaletteBlock, PublishedComponentEntry } from "@/lib/types";
+import type { BuilderScope, ComponentDetail, DocumentSummary, PageSummary, PaletteBlock, PublishedComponentEntry, PublishedFormEntry } from "@/lib/types";
 
 const AUTOSAVE_DELAY_MS = 2000;
 
@@ -38,6 +38,7 @@ export function BuilderApp({ siteId, scope }: BuilderProps) {
   const [tokens, setTokens] = useState<Record<string, unknown> | null>(null);
   const [revisionsOpen, setRevisionsOpen] = useState(false);
   const [savingNow, setSavingNow] = useState(false);
+  const [formsContext, setFormsContext] = useState<{ forms: Record<string, PublishedFormEntry>; formNames: Record<string, string> } | null>(null);
 
   const saveInFlight = useRef<Promise<boolean> | null>(null);
   const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -122,6 +123,37 @@ export function BuilderApp({ siteId, scope }: BuilderProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [siteId]);
 
+  /**
+   * Forms context for the canvas: the published-form map with PUBLIC KEYS
+   * STRIPPED (canvas forms are preview mode — the trusted runtime never
+   * submits real data from the editor) plus id→name labels for every
+   * non-archived form so unpublished references show an actionable
+   * placeholder instead of vanishing.
+   */
+  const refreshFormsContext = useCallback(() => {
+    api
+      .get(`/sites/${siteId}/forms/published-map`)
+      .then((map) => {
+        const forms: Record<string, PublishedFormEntry> = {};
+        for (const [id, entry] of Object.entries((map ?? {}) as Record<string, PublishedFormEntry>)) {
+          forms[id] = { ...entry, publicKey: null };
+        }
+        setFormsContext((previous) => ({ forms, formNames: previous?.formNames ?? {} }));
+      })
+      .catch(() => setFormsContext((previous) => ({ forms: {}, formNames: previous?.formNames ?? {} })));
+    api
+      .get(`/sites/${siteId}/forms?pageSize=100`)
+      .then((json) => {
+        const formNames: Record<string, string> = {};
+        for (const item of json.items ?? []) {
+          if (item.status !== "archived") formNames[item.id] = item.name;
+        }
+        setFormsContext((previous) => ({ forms: previous?.forms ?? {}, formNames }));
+      })
+      .catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [siteId]);
+
   const loadAll = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
@@ -150,6 +182,8 @@ export function BuilderApp({ siteId, scope }: BuilderProps) {
       // Published component map: the canvas hydrates linked instances from it,
       // rendering exactly what the public site resolves (ADR-020).
       refreshPublishedMap();
+      // Forms context: canvas renders published forms in preview mode (ADR-021).
+      refreshFormsContext();
 
       // Media map for canvas rendering (paginated).
       api
@@ -201,7 +235,7 @@ export function BuilderApp({ siteId, scope }: BuilderProps) {
       setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [siteId, pageId, documentKind, isDocument, componentId, isComponent, fetchDocument, fetchComponent, loadDocumentIntoStore, loadPageIntoStore, loadComponentIntoStore, refreshPublishedMap]);
+  }, [siteId, pageId, documentKind, isDocument, componentId, isComponent, fetchDocument, fetchComponent, loadDocumentIntoStore, loadPageIntoStore, loadComponentIntoStore, refreshPublishedMap, refreshFormsContext]);
 
   useEffect(() => {
     loadAll();
@@ -532,7 +566,7 @@ export function BuilderApp({ siteId, scope }: BuilderProps) {
       <div className="flex min-h-0 flex-1">
         <LeftPanel />
         <div className="min-w-0 flex-1">
-          <BuilderCanvas tokens={tokens} />
+          <BuilderCanvas tokens={tokens} formsContext={formsContext} />
         </div>
         <Inspector scope={scope} />
       </div>

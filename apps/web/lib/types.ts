@@ -242,6 +242,108 @@ export interface SectionDetail extends SectionSummary {
   blocks: any[];
 }
 
+/* --------------------------------------------------------- form builder */
+
+export type FormFieldType =
+  | "text"
+  | "email"
+  | "phone"
+  | "number"
+  | "textarea"
+  | "select"
+  | "radio"
+  | "checkbox"
+  | "consent"
+  | "date"
+  | "time"
+  | "url"
+  | "hidden";
+
+export interface FormFieldDef {
+  key: string;
+  type: FormFieldType;
+  label: string;
+  required?: boolean;
+  placeholder?: string;
+  defaultValue?: string;
+  helpText?: string;
+  minLength?: number;
+  maxLength?: number;
+  min?: number;
+  max?: number;
+  options?: { label: string; value: string }[];
+  pattern?: string;
+  errorMessage?: string;
+  width?: "full" | "half";
+  consentLabel?: string;
+  hiddenValue?: string;
+}
+
+export interface FormSettings {
+  successMessage?: string;
+  submitLabel?: string;
+  redirectUrl?: string;
+  notifications?: { enabled?: boolean; email?: string };
+  retentionDays?: number;
+  honeypotField?: string;
+}
+
+export interface FormSummary {
+  id: string;
+  name: string;
+  status: "draft" | "published" | "archived";
+  draftVersion: number;
+  publishedVersion: number;
+  fieldCount: number;
+  submissionCount: number;
+  retentionDays: number;
+  hasUnpublishedChanges: boolean;
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FormDetail extends FormSummary {
+  publicKey: string | null;
+  fields: FormFieldDef[];
+  publishedFields: FormFieldDef[] | null;
+  settings: FormSettings;
+}
+
+export interface FormSubmissionRow {
+  id: string;
+  status: "new" | "read" | "replied" | "spam" | "archived";
+  spamScore: string;
+  data: Record<string, unknown>;
+  referrer: string | null;
+  createdAt: string;
+  readAt: string | null;
+}
+
+export interface FormSubmissionDetail extends FormSubmissionRow {
+  userAgent: string | null;
+  ipHashPrefix: string | null;
+}
+
+/** Render-map entry served by GET /sites/:id/forms/published-map. */
+export interface PublishedFormEntry {
+  id: string;
+  name: string;
+  publicKey: string | null;
+  fields: FormFieldDef[];
+  settings: FormSettings;
+  publishedVersion: number;
+  disabled: boolean;
+}
+
+export interface FormTemplate {
+  id: string;
+  name: string;
+  description: string;
+  fields: FormFieldDef[];
+  settings?: Partial<FormSettings>;
+}
+
 export interface MediaFileItem {
   id: string;
   folderId?: string | null;

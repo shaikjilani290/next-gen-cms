@@ -30,6 +30,7 @@
     "agency:check": "node scripts/agency-theme-check.mjs",
     "components:check": "node scripts/components-check.mjs",
     "sections:check": "node scripts/sections-check.mjs",
+    "forms:check": "node scripts/forms-check.mjs",
     "e2e:flow": "node scripts/e2e-flow.mjs",
     "test:e2e": "node scripts/e2e-flow.mjs",
     "web:dev": "pnpm --filter @yourcms/web dev",

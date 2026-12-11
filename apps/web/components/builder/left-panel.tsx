@@ -666,7 +666,7 @@ export function LeftPanel() {
               tab === item ? "border-b-2 border-brand-600 text-brand-700 dark:text-brand-300" : "text-[rgb(var(--text-muted))] hover:text-[rgb(var(--text))]"
             }`}
           >
-            {item === "blocks" ? "Blocks" : item === "sections" ? "Sections" : item === "components" ? "Comps" : `Layers (${blockCount})`}
+            {item === "blocks" ? "Blocks" : item === "sections" ? "Sections" : item === "components" ? "Components" : `Layers (${blockCount})`}
           </button>
         ))}
       </div>

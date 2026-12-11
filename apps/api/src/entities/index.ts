@@ -73,7 +73,7 @@ import { MediaFolder } from "./media-folder.entity";
 import { MediaFile } from "./media-file.entity";
 import { Plugin, PluginVersion } from "./plugin.entity";
 import { SitePlugin, PluginSetting } from "./site-plugin.entity";
-import { Form, FormField, FormSubmission } from "./forms.entity";
+import { Form, FormField, FormRevision, FormSubmission } from "./forms.entity";
 import { Collection, CollectionField, CollectionEntry } from "./collections.entity";
 import { Plan, Subscription, UsageRecord, BillingEvent, Coupon } from "./billing.entity";
 import { PreviewToken } from "./preview-token.entity";
@@ -98,7 +98,7 @@ export const ENTITIES = [
   SiteDocument, SiteDocumentRevision, ReusableComponentRevision,
   MediaFolder, MediaFile,
   Plugin, PluginVersion, SitePlugin, PluginSetting,
-  Form, FormField, FormSubmission,
+  Form, FormField, FormRevision, FormSubmission,
   Collection, CollectionField, CollectionEntry,
   Plan, Subscription, UsageRecord, BillingEvent, Coupon,
   PreviewToken,

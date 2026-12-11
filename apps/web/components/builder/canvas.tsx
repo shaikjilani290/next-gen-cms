@@ -43,9 +43,18 @@ const EDITOR_CSS = `
 
 interface CanvasProps {
   tokens: Record<string, unknown> | null;
+  /**
+   * Forms context for the canvas: published form entries (public keys stripped
+   * upstream so canvas forms are PREVIEW mode — the runtime never submits real
+   * data from the editor) plus id→name labels for unpublished-form placeholders.
+   */
+  formsContext?: {
+    forms?: Record<string, import("@/lib/types").PublishedFormEntry>;
+    formNames?: Record<string, string>;
+  } | null;
 }
 
-export function BuilderCanvas({ tokens }: CanvasProps) {
+export function BuilderCanvas({ tokens, formsContext }: CanvasProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
@@ -102,11 +111,17 @@ export function BuilderCanvas({ tokens }: CanvasProps) {
   const html = useMemo(() => {
     const resolveMedia = (id: string) => mediaMap[id] ?? null;
     try {
-      return renderBlocks(hydrated.blocks, { resolveMedia, baseUrl: window.location.origin });
+      return renderBlocks(hydrated.blocks, {
+        resolveMedia,
+        baseUrl: window.location.origin,
+        forms: formsContext?.forms,
+        formNames: formsContext?.formNames,
+      });
     } catch {
       return "<p>Render error</p>";
     }
-  }, [hydrated, mediaMap]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, mediaMap, formsContext]);
 
   const tokensCss = useMemo(() => {
     if (!tokens) return "";
@@ -138,6 +153,9 @@ export function BuilderCanvas({ tokens }: CanvasProps) {
         `<script defer src="${API_URL}/vendor/gsap.min.js"></script>` +
         `<script defer src="${API_URL}/vendor/ScrollTrigger.min.js"></script>` +
         `<script defer src="${API_URL}/animation-runtime.js"></script>` +
+        // Trusted form runtime: preview-mode forms never submit (no public keys
+        // reach the canvas); it shows an inline notice instead.
+        `<script defer src="${API_URL}/form-runtime.js"></script>` +
         `</body></html>`,
     );
     doc.close();
@@ -164,8 +182,11 @@ export function BuilderCanvas({ tokens }: CanvasProps) {
         .replace(/>/g, "\\u003e")
         .replace(/&/g, "\\u0026");
     }
-    const win = doc?.defaultView as (Window & { YCAnimations?: { sync?: () => void } }) | undefined;
+    const win = doc?.defaultView as
+      | (Window & { YCAnimations?: { sync?: () => void }; YCFormRuntime?: { bind?: (root?: Document) => void } })
+      | undefined;
     win?.YCAnimations?.sync?.();
+    win?.YCFormRuntime?.bind?.(doc ?? undefined);
     measure();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [html, ready, breakpoint, zoom]);

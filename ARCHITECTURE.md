@@ -31,7 +31,7 @@ flowchart LR
 ```
 apps/
   api/            NestJS 11 + TypeORM (MySQL). Modules: auth, blocks, common, components,
-                  database, documents, entities, health, mail, media, pages, platform,
+                  database, documents, entities, forms, health, mail, media, pages, platform,
                   public-site, sections, sites, storage, tenants, themes
   web/            Next.js 15 App Router + React 19 + Tailwind v4 + Zustand (dashboard + builder)
 packages/         (pnpm workspace; turborepo build order enforced by scripts/build.mjs)
@@ -72,7 +72,12 @@ client):
 - `/organizations/:id/*` members, sites, subscriptions, invitations
 - `/sites/:siteId/*` pages (+revisions/publish/preview-link/schedule), media (+folders/usage/raw),
   themes (install/preview/slots/styles + publish endpoints), documents (draft/publish/revisions),
-  domains, settings, blocks palette (`GET /blocks/palette`)
+  reusable components (+published-map/revisions; publish requires `page:publish`), forms
+  (+revisions/publish/submissions/CSV export), sections catalog (`GET /sections`, `GET
+  /sections/:id`), domains, settings, blocks palette (`GET /blocks/palette`)
+- **Unauthenticated exception**: `POST /api/v1/public/forms/:publicKey/submit` — public form
+  submissions (ADR-021: published-only resolution, rate limiting, honeypot, server-side
+  validation; JSON + urlencoded no-JS fallback)
 - Guards: `JwtAuthGuard` → `SiteContextGuard` (tenant membership) → `PermissionsGuard`
   (5 roles / 25 permissions); every mutation audit-logged via `platform/AuditService`.
 
@@ -87,15 +92,19 @@ client):
 | `/media/*key` | stored objects (public media URLs; unguessable UUID keys) |
 | `/robots.txt`, `/sitemap.xml`, `/s/:slug/sitemap.xml` | SEO (sitemap: published + indexable only) |
 | `/animation-runtime.js`, `/vendor/gsap.min.js`, `/vendor/ScrollTrigger.min.js` | platform-owned trusted JS (ADR-019), content-hashed ETags + 304s |
+| `/form-runtime.js` | platform-owned trusted form runtime (ADR-021): fetch submissions, inline success/errors, preview-mode intercept |
 | `/api/docs` | Swagger UI |
 | `/api/v1/health` | health (DB + memory checks) |
 
 Public HTML is rendered from **immutable publication snapshots** (`page_publications.content/seo`,
-`isActive`) and **published shared documents** (`site_documents.published`) — drafts can never
-leak publicly (ADR-018). Responses carry a stable sha1 ETag over (page.id, publicationVersion,
-published doc versions): conditional requests get real 304s and every publish invalidates caches.
+`isActive`), **published shared documents** (`site_documents.published`), hydrated **published
+reusable components** (ADR-020) and **published form definitions** (ADR-021) — drafts can never
+leak publicly. Responses carry a stable sha1 ETag over (page.id, publicationVersion, published doc
+versions, max resolved component version, referenced-form version/disabled/key state): conditional
+requests get real 304s and every publish (page, document, component, form — including form
+archive/unarchive) invalidates caches.
 
-## 4. Data model (58 tables = 57 app + `schema_migrations`)
+## 4. Data model (60 tables = 59 app + `schema_migrations`)
 
 Grouped by domain (exact names from `information_schema`):
 
@@ -113,8 +122,12 @@ Grouped by domain (exact names from `information_schema`):
   ADR-020 versioning: draft/published pairs, version counters, status, bounded revisions,
   usage tracking), menus, menu_items (tables only — API pending)
 - **Media**: media_files, media_folders
+- **Forms (ADR-021, session 4)**: forms (draft `fields` JSON + `publishedFields` snapshot +
+  version counters + status + server-managed honeypot in settings), form_revisions (bounded
+  history), form_submissions (data JSON, status, salted sha256 ipHash, sanitized referrer/UA,
+  spamScore); legacy `form_fields` table superseded by the JSON payload (retained, backfilled)
 - **Structured content (tables only — API pending, KI-5)**: collections, collection_fields,
-  collection_entries, forms, form_fields, form_submissions
+  collection_entries
 - **Plugins/import (tables only — stubs, KI-7/KI-8)**: plugins, plugin_versions,
   plugin_settings, site_plugins, import_jobs
 - **Billing (seeded; enforcement pending, KI-9)**: plans, subscriptions, coupons, billing_events
@@ -163,6 +176,15 @@ global `TimestampSubscriber`; the only migration so far is `InitialSchema` + `Si
   Replay/Remove), lock.
 - **Global styles editor** (`/sites/:id/styles`): all seven token groups, per-token reset,
   draft/publish, import/export, live iframe preview through the real renderer.
+- **Component surfaces** (ADR-020): library page, builder Components tab (Linked/Copy insert
+  modes), component builder scope, inspector Linked-component panel (Detach/Edit), "Save as
+  comp." for any selected block. The canvas hydrates refs from the published-component map with
+  per-instance ids; unresolved refs show actionable warning boxes (public output drops them).
+- **Form surfaces** (ADR-021): forms list page (8 starter templates), 3-tab editor (Fields with
+  drag-reorder + property panel / Settings / Submissions with detail modal, bulk actions and
+  formula-injection-guarded CSV export), preview modal, and a dedicated Form-picker inspector
+  control for the Form block's `formId`. The canvas renders forms in **preview mode** (public
+  keys stripped — the runtime never submits real data from the editor).
 
 ## 7. Animation pipeline (ADR-019)
 
@@ -213,13 +235,21 @@ global `TimestampSubscriber`; the only migration so far is `InitialSchema` + `Si
 - Public surface: preview tokens hashed + expiring + noindex; publication snapshots immutable;
   renderer escapes all content and allow-lists URLs/CSS; helmet + CORS allow-list + in-memory
   rate limiting (Redis-backed limiting is KI-12 debt); uploads content-sniffed and size-capped.
+- Form submissions (ADR-021): unguessable per-form publicKey resolving published definitions
+  only (404 otherwise — existence never leaks); per-(form, IP) rate limit (10/min → 429 +
+  Retry-After); 10 KB payload cap; server-side validation against published fields with
+  named-pattern allow-list (custom user regex rejected); unknown keys stripped; server-managed
+  honeypot (trips → silent spam storage); IPs stored only as salted sha256; redirects restricted
+  to safe relative paths; CSV export formula-injection guarded.
 - Secrets live only in gitignored `apps/api/.env`; no credentials in docs/logs/screenshots.
 
 ## 11. Known architectural gaps (tracked in KNOWN_ISSUES.md)
 
 - Redis unwired: no server-side render cache (ETag/304 works; CDNs benefit), no queues,
-  in-memory rate limits (KI-12). Collections/forms/menus/reusable-components/plugin/import
-  tables exist without APIs or UI (KI-3, KI-5, KI-7, KI-8). Billing enforcement pending (KI-9).
+  in-memory rate limits incl. form submission limiting (KI-12). Collections/menus/plugin/import
+  tables exist without APIs or UI (KI-3, KI-5, KI-7, KI-8) — reusable components, the section
+  library and forms landed in session 4. Billing enforcement pending (KI-9). Form retention
+  purge is policy metadata only until a worker exists.
 - `apps/web` has no Jest/Playwright coverage; browser E2E scripts live outside the repo until a
   `tests/` workspace exists (DE-3, DE-5). Single-node deployment assumptions (no horizontal
   scaling story yet beyond Redis work).
@@ -231,4 +261,7 @@ snapshots, storage, scheduler-inline, timestamps, guards). **ADR-015** public ro
 root (no 3101 app). **ADR-016** iframe canvas through the canonical renderer + native DnD.
 **ADR-017** dashboard stack; palette via API; publish version re-sync. **ADR-018** versioned
 shared documents (draft/published pairs, revisions, DTO array pitfall). **ADR-019** trusted GSAP
-animation runtime (licensing, visibility contracts, builder sync).
+animation runtime (licensing, visibility contracts, builder sync). **ADR-020** reusable
+components: follow-latest-published linking, safe fallbacks, hydration id maps, usage/delete
+guards. **ADR-021** forms: published-snapshot versioning, hardened public submit endpoint,
+trusted form runtime, preview-mode isolation.

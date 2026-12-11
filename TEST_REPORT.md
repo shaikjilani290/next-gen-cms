@@ -304,6 +304,54 @@ e2e 30, documents 55, animation 36, agency-theme 39, components 54, sections 22 
 verify-animations 25 + verify-aurora 14 + verify-components 21 + verify-sections 10).
 `pnpm build` green; web typecheck clean.
 
+### Visual form builder (P1-C1 / ADR-021)
+
+| Suite | Command | Checks | Result |
+|---|---|---|---|
+| Forms | `node scripts/forms-check.mjs` (`pnpm forms:check`) | 96 | **FORMS OK** |
+
+Coverage: field/settings validation matrices (13 types, duplicate/bad keys, select-without-
+options, options-on-text, custom-regex rejection, absolute/javascript redirects, bad notify
+email); server-managed honeypot (client value ignored); optimistic locking 409; empty-form
+publish rejection; publish lifecycle + publicKey issuance; public submissions — valid JSON
+(200 + successMessage + safe redirect), 5 invalid classes (400 + per-field errors), unknown-key
+stripping, honeypot trip (success answer, spam storage), urlencoded no-JS fallback (303 →
+/thanks; thank-you HTML without redirect), rate limiting (10 allowed then 429 + Retry-After),
+cross-tenant list 404, unknown publicKey 404; submissions management (counts, spam filter,
+data search, detail with 12-char hashed-IP prefix and no raw hash, status update, bulk status,
+CSV header + `'=CMD()` formula guard + RFC4180 quoting + private-column exclusion); lifecycle
+(duplicate → draft copy → clean delete; archive blocks submissions 404 + delete guard 409 +
+unarchive restores; page-reference delete guard 409 → unref → delete 200); revisions (≥3
+snapshots, content omitted in list, restore bumps draft + keeps fields); permissions (editor
+creates 201 but publish 403 via page:publish); end-to-end render (action URL with real
+publicKey, `data-yc-form-runtime`, honeypot input, tel/date inputs, hidden managed value
+`landing-page`, two-column grid, success message, runtime script injection, submission through
+the rendered action, hidden-field fallback in stored data, ETag invalidation on form publish
+AND archive, archived "no longer accepting" notice, preview-mode rendering with no live
+action, unpublished ref renders no form publicly); published-map shape/scoping (drafts
+excluded).
+
+Browser pass: `~/.yourcms-dev/e2e/verify-forms.mjs` — **24/24**: forms list + sidebar entry;
+template creation → editor; field type select + add + rename; settings tab (incl. managed
+honeypot note); save/publish toasts; preview modal renders real form markup; revision history;
+builder insertion (dblclick → `yc-form` placeholder block) + Form picker selection + canvas
+form render; **real public submission with inline runtime success** ("Thanks for reaching
+out — we reply within one business day."); submissions dashboard row + detail modal + mark
+read; CSV button; zero page errors. Screenshots `docs/screenshots/session-4/14..19`.
+A 22/22 marker smoke test during development validated every rendered field type, layout,
+help/error hooks and both submission fallbacks.
+
+Defects found & fixed during this increment (product): (1) a Form block with empty `formId`
+rendered literally nothing on the builder canvas — probes proved the block was in the store
+but invisible; builder mode now renders an actionable dashed placeholder (public output
+unchanged, still renders nothing). (2) Renaming the Components tab label to "Comps" broke
+verify-components' exact-text tab click (13/21) — restored "Components" (21/21).
+
+Regression at checkpoint: **12 suites green → 453 automated checks**; all **7 browser suites
+re-run green → 135 checks** (verify-ui 17 + verify-global-docs 24 + verify-animations 25 +
+verify-aurora 14 + verify-components 21 + verify-sections 10 + verify-forms 24). `pnpm build`
+green; web typecheck clean.
+
 ## 7. How to re-run everything (session 4 state)
 
 ```bash
@@ -314,18 +362,20 @@ export PATH="$HOME/bin:$PATH"
 pnpm build
 (cd apps/api && node dist/main.js &)          # API :4100
 (cd apps/web && npx next start -p 3100 &)     # dashboard :3100
-# suites (357 checks)
+# suites (453 checks)
 node scripts/renderer-check.mjs && node scripts/api-check.mjs && node scripts/media-check.mjs && \
 node scripts/theme-check.mjs && node scripts/public-check.mjs && node scripts/e2e-flow.mjs && \
 node scripts/documents-check.mjs && node scripts/animation-check.mjs && \
-node scripts/agency-theme-check.mjs && node scripts/components-check.mjs && node scripts/sections-check.mjs
-# browser passes (need Chrome + puppeteer-core under ~/.yourcms-dev/e2e; 111 checks)
+node scripts/agency-theme-check.mjs && node scripts/components-check.mjs && \
+node scripts/sections-check.mjs && node scripts/forms-check.mjs
+# browser passes (need Chrome + puppeteer-core under ~/.yourcms-dev/e2e; 135 checks)
 node ~/.yourcms-dev/e2e/verify-ui.mjs
 node ~/.yourcms-dev/e2e/verify-global-docs.mjs
 node ~/.yourcms-dev/e2e/verify-animations.mjs
 node ~/.yourcms-dev/e2e/verify-aurora.mjs
 node ~/.yourcms-dev/e2e/verify-components.mjs
 node ~/.yourcms-dev/e2e/verify-sections.mjs
+node ~/.yourcms-dev/e2e/verify-forms.mjs
 # shutdown (ownership-verified)
 ./scripts/stop-services.sh
 ```

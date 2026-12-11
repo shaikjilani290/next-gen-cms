@@ -506,6 +506,78 @@ builder Sections tab), then forms (P1-C1). See CONTINUATION_PROMPT.md.
   (80 prior + 21 components + 10 sections).
 - **Docs**: SECTION_LIBRARY.md (module doc) + TASKS/TEST_REPORT/KNOWN_ISSUES/ARCHITECTURE updates.
 
+### P1-C1 — Visual form builder + public submissions (ADR-021) — COMPLETE & VERIFIED
+
+**Backend:**
+- Migration `1700000003000-FormsVersioning`: `forms` gains the ADR-018/020 pattern (JSON
+  `fields` draft + `publishedFields` snapshot, `draftVersion`/`publishedVersion`, `status`,
+  `publishedAt`, `updatedByUserId`) + new bounded `form_revisions` table (100/form); legacy
+  `form_fields` backfilled into JSON defensively and retained unused.
+- `apps/api/src/forms/`: `FormsService` (strict field/settings validation — 13 field types,
+  named-pattern allow-list only, safe relative redirects, server-managed honeypot; CRUD with
+  optimistic locking; publish/archive/unarchive/duplicate; delete guard on submissions +
+  page/document references; revisions + restore; `renderMap`/`formNames`; submissions
+  list/detail/status/bulk/delete; CSV export with formula-injection guard) + admin
+  `FormsController` (form:read / form:write; publish requires page:publish) + unauthenticated
+  `PublicFormsController` (`POST /api/v1/public/forms/:publicKey/submit` — published-only
+  resolution, per-(form,IP) rate limit 10/min → 429+Retry-After, 10 KB cap, server-side
+  validation against published fields, unknown-key stripping, honeypot→spam-with-success,
+  salted-sha256 IP hash, sanitized referrer/UA, consent `__consentAt`, hidden-field managed
+  values, JSON + urlencoded no-JS fallback with 303/thank-you page, MailService local-adapter
+  notifications).
+- Renderer: `RenderContext`/`SiteRenderContext` gain `forms`/`formNames`; `formRenderer`
+  rewritten — action URL, honeypot input, all 13 field types, help/error containers, width
+  classes, two-column grids, preview mode (no publicKey → `data-yc-form-preview`), archived
+  "no longer accepting" notice, builder-mode dashed placeholders (public output never leaks
+  unresolved refs).
+- `/form-runtime.js` trusted IIFE (`packages/renderer/runtime/`) served same-origin with
+  content-hash ETag: fetch-based submit, inline success (safe relative redirects only),
+  per-field errors, 429 notice, preview intercept, `YCFormRuntime.bind` for canvas repaints.
+- `PublicRenderService`: page render passes the published-form map; ETag now includes
+  referenced forms' `publishedVersion` AND disabled/key state (publish + archive invalidate);
+  previews render preview-mode forms (never real submissions).
+
+**Frontend:**
+- `lib/types.ts` form types + `lib/form-templates.ts` (8 starter templates).
+- Forms list page (`/sites/:id/forms`): status badges, search/filters, template-based create,
+  duplicate, archive, usage-aware delete.
+- Form editor (`/sites/:id/forms/:formId`): Fields tab (13-type library, drag + button
+  reorder, full property panel incl. options editor), Settings tab (success/submit/redirect/
+  notifications/retention/honeypot info), Submissions tab (filters, search, pagination,
+  detail modal, per-row + bulk status, bulk delete, CSV export), preview modal (canonical
+  renderer, draft fields, preview mode), revisions drawer, optimistic-lock save + 409 reload,
+  unsaved-changes guard.
+- Builder: Form-picker inspector control for the form block's `formId`; canvas loads the form
+  runtime + preview-mode forms context; shell nav + ⌘K Forms entries.
+
+**Defects found & fixed during the increment:**
+1. Nest `@Post` routes return 201 — suite assertions corrected (bulk/publish/restore).
+2. `exportCsv` null-form guard; editor `previewForms` union-type memo fix (tsc).
+3. Test-harness: EmptyState "Create form" button collided with the modal submit (scoped to
+   dialog); CSS-`uppercase` innerText traps (case-insensitive checks); textarea needs the
+   TEXTAREA prototype setter ("Illegal invocation"); ref-guard page was the site homepage
+   (HOMEPAGE_PROTECTED on delete → unref via PATCH instead).
+4. **Product fix**: a Form block with empty `formId` rendered literally nothing on the canvas
+   (probes: idCount frozen, then jumped after picker selection) — builder mode now renders an
+   actionable dashed placeholder ("No form selected — choose one in the inspector"); public
+   output unchanged (renders nothing, no leak).
+5. Tab-label regression: renaming the Components tab to "Comps" broke verify-components'
+   exact-text tab click (13/21) — restored "Components" (21/21).
+
+**Verification:**
+- `scripts/forms-check.mjs` (`pnpm forms:check`): **96/96** — validation matrices, locking,
+  publish lifecycle, all submission paths (valid/5 invalid classes/stripping/honeypot/
+  urlencoded 303+thank-you/rate-limit 429/cross-tenant 404), submissions management
+  (hashed IP, statuses, bulk, CSV formula guard + quoting + private-column exclusion),
+  lifecycle guards, revisions+restore, permissions (editor 403 publish, outsider 404),
+  end-to-end render (action/honeypot/13-type markers/runtime script/hidden value/ETag
+  invalidation on publish AND archive/preview mode/unpublished-ref silence), published-map.
+- `verify-forms.mjs` browser pass: **24/24** — screenshots `docs/screenshots/session-4/14..19`.
+- Full regression: **12 suites green → 453 automated checks**; all **7 browser suites re-run
+  green → 135 checks** (17+24+25+14+21+10+24). `pnpm build` green; web typecheck clean.
+- **Docs**: FORM_BUILDER.md (module doc) + ADR-021 + TASKS/KNOWN_ISSUES/TEST_REPORT/
+  MORNING_REVIEW/CONTINUATION_PROMPT/ARCHITECTURE updates.
+
 ### Next task
-P1-C1: visual form builder + public submissions + submissions dashboard (entities/tables
-`forms`, `form_fields`, `form_submissions` exist; API + UI pending). See CONTINUATION_PROMPT.md.
+P1-C2: dynamic collections (`collections`, `collection_fields`, `collection_entries` tables
+exist; API + UI + dynamic routes + bindings pending). See CONTINUATION_PROMPT.md.

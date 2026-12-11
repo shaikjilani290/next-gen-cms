@@ -12,6 +12,7 @@ import type { ContentBlock, PageContent, SeoSettings } from "@yourcms/shared-typ
 import { GlobalStyles, MediaFile, Page, PagePublication, PageRedirect, PageSeo, PreviewToken, Site, SiteDomain, SiteTheme, Theme } from "../entities";
 import { ComponentsService } from "../components/components.service";
 import { SiteDocumentsService } from "../documents/documents.service";
+import { FormsService, type PublicFormEntry } from "../forms/forms.service";
 import { StorageService } from "../storage/storage.service";
 import { ThemeCatalog } from "../themes/theme-catalog";
 
@@ -26,6 +27,23 @@ export interface RenderedPage {
 /** sha256 of a preview token, matching PreviewToken storage. */
 export function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
+}
+
+/** Collects form block formIds from a block tree (depth-first, deduped). */
+function collectFormIds(blocks: ContentBlock[] | undefined | null): string[] {
+  const ids: string[] = [];
+  const walk = (list: ContentBlock[] | undefined | null): void => {
+    for (const block of list ?? []) {
+      if (!block || typeof block !== "object") continue;
+      if (block.type === "form") {
+        const formId = (block.props as { formId?: unknown } | undefined)?.formId;
+        if (typeof formId === "string" && formId.trim()) ids.push(formId.trim());
+      }
+      walk(block.children);
+    }
+  };
+  walk(blocks);
+  return [...new Set(ids)];
 }
 
 @Injectable()
@@ -46,6 +64,7 @@ export class PublicRenderService {
     private readonly storage: StorageService,
     private readonly documents: SiteDocumentsService,
     private readonly components: ComponentsService,
+    private readonly forms: FormsService,
   ) {}
 
   private async buildMediaMap(siteId: string, blocks: ContentBlock[]): Promise<Map<string, { url: string; alt: string | null; width: number | null; height: number | null }>> {
@@ -160,11 +179,11 @@ export class PublicRenderService {
     const hydratedHeader = await this.components.hydrate(site.id, slots.header, "published");
     const hydratedFooter = await this.components.hydrate(site.id, slots.footer, "published");
     const hydratedContent: PageContent = { ...content, blocks: hydratedBody.blocks };
-    const mediaMap = await this.buildMediaMap(site.id, [
-      ...hydratedBody.blocks,
-      ...hydratedHeader.blocks,
-      ...hydratedFooter.blocks,
-    ]);
+    const allBlocks = [...hydratedBody.blocks, ...hydratedHeader.blocks, ...hydratedFooter.blocks];
+    const mediaMap = await this.buildMediaMap(site.id, allBlocks);
+    // Form blocks resolve PUBLISHED form definitions only (site-scoped): draft
+    // form content never reaches public output (ADR-021).
+    const formsMap = await this.forms.renderMap(site.id);
     const resolvedOrigin = await this.originFor(site, host);
 
     const rendered = renderDocument({
@@ -177,13 +196,15 @@ export class PublicRenderService {
         resolveMedia: (id) => mediaMap.get(id) ?? null,
         headerBlocks: hydratedHeader.blocks,
         footerBlocks: hydratedFooter.blocks,
+        forms: formsMap,
       },
       tokensCss: await this.tokensCss(site.id),
     });
-    const body = this.applyAnimationRuntime(rendered, hydratedBody.blocks, hydratedHeader.blocks, hydratedFooter.blocks);
-    // Stable ETag derived from the published snapshot + published document and
-    // component versions, so conditional requests (304) work and any publish
-    // invalidates caches immediately. Draft autosaves do NOT change it.
+    let body = this.applyAnimationRuntime(rendered, hydratedBody.blocks, hydratedHeader.blocks, hydratedFooter.blocks);
+    body = this.applyFormRuntime(body, allBlocks, formsMap);
+    // Stable ETag derived from the published snapshot + published document,
+    // component and form versions, so conditional requests (304) work and any
+    // publish invalidates caches immediately. Draft autosaves do NOT change it.
     const docVersions = await this.documents.publishedVersions(site.id);
     const componentVersions = [
       ...hydratedBody.componentVersions,
@@ -191,9 +212,29 @@ export class PublicRenderService {
       ...hydratedFooter.componentVersions,
     ];
     const maxComponentVersion = componentVersions.length > 0 ? Math.max(...componentVersions) : 0;
-    const etagSource = `${page.id}|${publication.publicationVersion}|${docVersions.header ?? 0}|${docVersions.footer ?? 0}|${docVersions.styles ?? 0}|${maxComponentVersion}`;
+    // Form state covers publish (version), archive/unarchive (disabled + key
+    // presence) — any change to a referenced form invalidates page caches.
+    const formState = collectFormIds(allBlocks)
+      .map((formId) => {
+        const entry = formsMap[formId];
+        return entry ? `${formId}:${entry.publishedVersion}:${entry.disabled ? "d" : "l"}:${entry.publicKey ? "k" : "n"}` : `${formId}:x`;
+      })
+      .join("|");
+    const etagSource = `${page.id}|${publication.publicationVersion}|${docVersions.header ?? 0}|${docVersions.footer ?? 0}|${docVersions.styles ?? 0}|${maxComponentVersion}|${formState}`;
     const etag = '"' + createHash("sha1").update(etagSource).digest("hex").slice(0, 20) + '"';
     return { status: 200, contentType: "text/html; charset=utf-8", body, etag };
+  }
+
+  /**
+   * Injects the trusted form runtime only when the document references forms
+   * that resolve in the site's published map. The runtime is platform-owned
+   * and served same-origin with a content-hash ETag; no user-authored script
+   * ever reaches the page (product rule).
+   */
+  private applyFormRuntime(html: string, blocks: ContentBlock[], formsMap: Record<string, PublicFormEntry>): string {
+    const referenced = collectFormIds(blocks);
+    if (!referenced.some((formId) => formsMap[formId])) return html;
+    return html.replace("</body>", '<script defer src="/form-runtime.js"></script></body>');
   }
 
   /**
@@ -250,11 +291,16 @@ export class PublicRenderService {
     const hydratedHeader = await this.components.hydrate(site.id, slots.header, "draft");
     const hydratedFooter = await this.components.hydrate(site.id, slots.footer, "draft");
     const hydratedContent: PageContent = { ...content, blocks: hydratedBody.blocks };
-    const mediaMap = await this.buildMediaMap(site.id, [
-      ...hydratedBody.blocks,
-      ...hydratedHeader.blocks,
-      ...hydratedFooter.blocks,
-    ]);
+    const previewAllBlocks = [...hydratedBody.blocks, ...hydratedHeader.blocks, ...hydratedFooter.blocks];
+    const mediaMap = await this.buildMediaMap(site.id, previewAllBlocks);
+    // Preview links NEVER submit for real: public keys are stripped so the
+    // renderer emits preview-mode forms and the trusted runtime shows a
+    // "preview only" notice instead of posting submissions.
+    const publishedForms = await this.forms.renderMap(site.id);
+    const previewForms: Record<string, PublicFormEntry> = {};
+    for (const [formId, entry] of Object.entries(publishedForms)) {
+      previewForms[formId] = { ...entry, publicKey: null };
+    }
     const origin = await this.originFor(site, "");
     const rendered = renderDocument({
       page: hydratedContent,
@@ -266,12 +312,14 @@ export class PublicRenderService {
         resolveMedia: (id) => mediaMap.get(id) ?? null,
         headerBlocks: hydratedHeader.blocks,
         footerBlocks: hydratedFooter.blocks,
+        forms: previewForms,
       },
       tokensCss: await this.tokensCss(site.id),
       bodyClass: "yc-page yc-preview",
     });
     // Draft previews animate exactly like the published page (WYSIWYG).
-    const body = this.applyAnimationRuntime(rendered, hydratedBody.blocks, hydratedHeader.blocks, hydratedFooter.blocks);
+    let body = this.applyAnimationRuntime(rendered, hydratedBody.blocks, hydratedHeader.blocks, hydratedFooter.blocks);
+    body = this.applyFormRuntime(body, previewAllBlocks, previewForms);
     return { status: 200, contentType: "text/html; charset=utf-8", body };
   }
 

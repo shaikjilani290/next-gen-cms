@@ -1,4 +1,4 @@
-import { cx, escapeHtml, safeHref, type RenderContext } from "./html";
+import { cx, escapeHtml, safeHref, type RenderContext, type ResolvedForm, type ResolvedFormField } from "./html";
 import { arr, blockShell, bool, num, pick, props, str, type BlockRenderer } from "./blocks-layout";
 
 export const heroRenderer: BlockRenderer = (block, context) => {
@@ -252,36 +252,188 @@ export const newsletterRenderer: BlockRenderer = (block) => {
   );
 };
 
+const FORM_CSS =
+  ".yc-field{display:flex;flex-direction:column;gap:.35rem;min-width:0;}" +
+  ".yc-field-full{grid-column:1/-1;}" +
+  ".yc-field-label{font-size:.85rem;font-weight:500;color:var(--color-foreground);}" +
+  ".yc-field input:not([type=checkbox]):not([type=radio]):not([type=hidden]),.yc-field textarea,.yc-field select{padding:.65rem .85rem;border:1px solid var(--color-input);border-radius:var(--radius);background:var(--color-background);color:var(--color-foreground);font:inherit;width:100%;}" +
+  ".yc-field input:focus,.yc-field textarea:focus,.yc-field select:focus{outline:2px solid var(--color-ring);outline-offset:1px;}" +
+  ".yc-req{color:var(--color-destructive,#dc2626);}" +
+  ".yc-field-help{font-size:.75rem;color:var(--color-muted-foreground);margin:0;}" +
+  ".yc-field-error{font-size:.75rem;color:var(--color-destructive,#dc2626);}" +
+  ".yc-radio-group{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:.4rem;}" +
+  ".yc-radio-choice{display:flex;align-items:center;gap:.5rem;}" +
+  ".yc-radio-choice input{width:auto;}" +
+  ".yc-check{display:flex;align-items:flex-start;gap:.5rem;}" +
+  ".yc-check input{width:auto;margin-top:.2rem;}" +
+  ".yc-check label{font-size:.85rem;}" +
+  ".yc-form-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;}" +
+  ".yc-form-notice{font-size:.85rem;padding:.6rem .8rem;border-radius:var(--radius);margin:.25rem 0 0;}" +
+  ".yc-form-notice-error{background:rgba(220,38,38,.1);color:var(--color-destructive,#dc2626);}" +
+  ".yc-form-notice-success{background:rgba(22,163,74,.12);color:var(--color-success,#16a34a);}" +
+  ".yc-form-success{font-size:.9rem;color:var(--color-success,#16a34a);margin:.25rem 0 0;}" +
+  ".yc-form-placeholder{border:1.5px dashed var(--color-border,#cbd5e1);border-radius:var(--radius);padding:1.2rem;text-align:center;font-size:.85rem;color:var(--color-muted-foreground,#64748b);}" +
+  ".yc-form .yc-btn{margin-top:.25rem;align-self:flex-start;}";
+
 export const formRenderer: BlockRenderer = (block, context) => {
   const p = props(block);
-  const forms = (context as RenderContext & { forms?: Record<string, { id: string; name: string; fields: { key: string; label: string; type: string; required?: boolean; options?: string[] }[] }> }).forms;
-  const form = forms && typeof p.formId === "string" ? forms[p.formId] : undefined;
-  if (!form) return "";
+  const formId = typeof p.formId === "string" ? p.formId.trim() : "";
+  const form = formId && context.forms ? context.forms[formId] : undefined;
+
+  if (!form) {
+    // Builder mode is signalled by the presence of `formNames` (the public
+    // renderer never passes it): unresolved forms get an actionable dashed
+    // placeholder so authors can see and select the block. Public output
+    // renders nothing — form existence never leaks.
+    const builderMode = context.formNames !== undefined;
+    const name = formId && context.formNames ? context.formNames[formId] : undefined;
+    if (!name && !builderMode) return "";
+    const label = name
+      ? `Form: ${name} — not published yet.`
+      : "No form selected — choose one in the inspector.";
+    return (
+      "<style>" + FORM_CSS + "</style>" +
+      blockShell(block, '<div class="yc-form-placeholder">' + escapeHtml(label) + "</div>")
+    );
+  }
+
   const layout = pick(p.layout, ["stacked", "two-column"], "stacked");
-  const css = ".yc-form-fields{display:grid;gap:1rem;grid-template-columns:repeat(" + (layout === "two-column" ? 2 : 1) + ",minmax(0,1fr));}" +
-    ".yc-field{display:flex;flex-direction:column;gap:.35rem;}.yc-field input,.yc-field textarea,.yc-field select{padding:.65rem .85rem;border:1px solid var(--color-input);border-radius:var(--radius);background:var(--color-background);color:var(--color-foreground);}";
-  const fields = form.fields
-    .map((field) => {
-      const name = field.key.replace(/[^a-z0-9_]/gi, "");
-      if (!name) return "";
-      const label = bool(p.showLabels, true) ? "<label for=\"fs-" + block.id + "-" + name + "\">" + escapeHtml(field.label) + (field.required ? ' <span aria-hidden="true">*</span>' : "") + "</label>" : "";
-      const required = field.required ? " required" : "";
-      if (field.type === "textarea") return '<div class="yc-field">' + label + '<textarea id="fs-' + block.id + "-" + name + '" name="' + name + '" rows="4"' + required + "></textarea></div>";
-      if (field.type === "boolean") return '<div class="yc-field"><label><input type="checkbox" name="' + name + '" /> ' + escapeHtml(field.label) + "</label></div>";
-      if (field.type === "select") {
-        const options = (field.options ?? []).map((option) => '<option value="' + escapeHtml(option) + '">' + escapeHtml(option) + "</option>").join("");
-        return '<div class="yc-field">' + label + '<select id="fs-' + block.id + "-" + name + '" name="' + name + '"' + required + ">" + options + "</select></div>";
+  const showLabels = bool(p.showLabels, true);
+  const submitLabel = str(p.submitLabel) || str(form.settings?.submitLabel) || "Send";
+  const successMessage = str(p.successMessage) || str(form.settings?.successMessage) || "Thanks! Your message was sent.";
+  const honeypot = typeof form.settings?.honeypotField === "string" ? form.settings.honeypotField.trim() : "";
+  const preview = !form.publicKey;
+  const css = FORM_CSS + ".yc-form-fields{display:grid;gap:1.1rem;grid-template-columns:repeat(" + (layout === "two-column" ? "2" : "1") + ",minmax(0,1fr));}";
+
+  // Archived forms stay visible as a static notice — no controls, no action.
+  if (form.disabled === true) {
+    return (
+      "<style>" + css + "</style>" +
+      blockShell(block, '<div class="yc-form-placeholder">' + escapeHtml(form.name) + " is no longer accepting submissions.</div>")
+    );
+  }
+
+  const renderField = (field: ResolvedFormField): string => {
+    const name = field.key.replace(/[^a-z0-9_]/gi, "");
+    if (!name) return "";
+    const id = "fs-" + block.id + "-" + name;
+    const requiredAttr = field.required ? " required" : "";
+    const widthClass = field.width === "half" ? " yc-field-half" : field.width === "full" ? " yc-field-full" : "";
+    const placeholderAttr = field.placeholder ? ' placeholder="' + escapeHtml(field.placeholder) + '"' : "";
+    const defaultValue = field.defaultValue === undefined || field.defaultValue === null ? "" : String(field.defaultValue);
+    const valueAttr = defaultValue !== "" ? ' value="' + escapeHtml(defaultValue) + '"' : "";
+    const helpId = field.helpText ? ' aria-describedby="' + id + '-help"' : "";
+    const helpHtml = field.helpText ? '<p class="yc-field-help" id="' + id + '-help">' + escapeHtml(field.helpText) + "</p>" : "";
+    const errorHtml = '<span class="yc-field-error" hidden data-for="' + escapeHtml(name) + '"></span>';
+    const reqStar = field.required ? ' <span class="yc-req" aria-hidden="true">*</span>' : "";
+
+    let control = "";
+    switch (field.type) {
+      case "hidden":
+        control = '<input type="hidden" name="' + escapeHtml(name) + '" value="' + escapeHtml(String(field.hiddenValue ?? "")) + '" />';
+        break;
+      case "textarea":
+        control =
+          '<textarea id="' + id + '" name="' + escapeHtml(name) + '" rows="4"' + requiredAttr + placeholderAttr + helpId + ">" +
+          escapeHtml(defaultValue) + "</textarea>";
+        break;
+      case "select": {
+        const opts = (field.options ?? [])
+          .map((option) => {
+            const value = typeof option === "string" ? option : String(option?.value ?? "");
+            const label = typeof option === "string" ? option : String(option?.label ?? value);
+            const selected = defaultValue === value ? " selected" : "";
+            return '<option value="' + escapeHtml(value) + '"' + selected + ">" + escapeHtml(label) + "</option>";
+          })
+          .join("");
+        const lead = field.required
+          ? defaultValue === "" ? '<option value="" disabled selected></option>' : ""
+          : '<option value=""></option>';
+        control = '<select id="' + id + '" name="' + escapeHtml(name) + '"' + requiredAttr + helpId + ">" + lead + opts + "</select>";
+        break;
       }
-      const type = field.type === "email" ? "email" : field.type === "number" ? "number" : field.type === "date" ? "date" : "text";
-      return '<div class="yc-field">' + label + '<input id="fs-' + block.id + "-" + name + '" type="' + type + '" name="' + name + '"' + required + " /></div>";
-    })
-    .join("");
-  return "<style>" + css + "</style>" + blockShell(
-    block,
-    '<form class="yc-form" method="post" enctype="application/x-www-form-urlencoded" data-yc-form-id="' + escapeHtml(form.id) + '">' +
-      '<div class="yc-form-fields">' + fields + "</div>" +
-      '<button class="yc-btn yc-btn-primary" type="submit">' + escapeHtml(str(p.submitLabel, "Send")) + "</button>" +
-      (str(p.successMessage) ? '<p class="yc-form-success" hidden>' + escapeHtml(str(p.successMessage)) + "</p>" : "") +
-      "</form>",
+      case "radio": {
+        const opts = (field.options ?? [])
+          .map((option, index) => {
+            const value = typeof option === "string" ? option : String(option?.value ?? "");
+            const label = typeof option === "string" ? option : String(option?.label ?? value);
+            const optId = id + "-opt" + index;
+            const checked = defaultValue === value ? " checked" : "";
+            return (
+              '<span class="yc-radio-choice"><input type="radio" id="' + optId + '" name="' + escapeHtml(name) + '" value="' +
+              escapeHtml(value) + '"' + requiredAttr + checked + ' /><label for="' + optId + '">' + escapeHtml(label) + "</label></span>"
+            );
+          })
+          .join("");
+        control =
+          '<fieldset class="yc-radio-group"><legend class="yc-field-label">' + escapeHtml(field.label) + reqStar + "</legend>" + opts + "</fieldset>";
+        break;
+      }
+      case "checkbox":
+      case "consent": {
+        const boxLabel = field.type === "consent" && field.consentLabel ? field.consentLabel : field.label;
+        const checked = defaultValue === "true" || defaultValue === "on" ? " checked" : "";
+        control =
+          '<span class="yc-check"><input type="checkbox" id="' + id + '" name="' + escapeHtml(name) + '" value="true"' + requiredAttr + checked + helpId +
+          ' /><label for="' + id + '">' + escapeHtml(boxLabel) + reqStar + "</label></span>";
+        break;
+      }
+      case "number": {
+        const minAttr = typeof field.min === "number" ? ' min="' + field.min + '"' : "";
+        const maxAttr = typeof field.max === "number" ? ' max="' + field.max + '"' : "";
+        control = '<input type="number" id="' + id + '" name="' + escapeHtml(name) + '"' + minAttr + maxAttr + requiredAttr + placeholderAttr + helpId + " />";
+        break;
+      }
+      case "email":
+        control = '<input type="email" id="' + id + '" name="' + escapeHtml(name) + '" autocomplete="email"' + requiredAttr + placeholderAttr + valueAttr + helpId + " />";
+        break;
+      case "phone":
+        control = '<input type="tel" id="' + id + '" name="' + escapeHtml(name) + '" autocomplete="tel"' + requiredAttr + placeholderAttr + valueAttr + helpId + " />";
+        break;
+      case "url":
+        control = '<input type="url" id="' + id + '" name="' + escapeHtml(name) + '"' + requiredAttr + placeholderAttr + valueAttr + helpId + " />";
+        break;
+      case "date":
+        control = '<input type="date" id="' + id + '" name="' + escapeHtml(name) + '"' + requiredAttr + valueAttr + helpId + " />";
+        break;
+      case "time":
+        control = '<input type="time" id="' + id + '" name="' + escapeHtml(name) + '"' + requiredAttr + valueAttr + helpId + " />";
+        break;
+      default:
+        control = '<input type="text" id="' + id + '" name="' + escapeHtml(name) + '"' + requiredAttr + placeholderAttr + valueAttr + helpId + " />";
+    }
+
+    if (field.type === "hidden") {
+      return '<div class="yc-field' + widthClass + '">' + control + "</div>";
+    }
+    const hasInnerLabel = field.type === "radio" || field.type === "checkbox" || field.type === "consent";
+    const labelHtml =
+      showLabels && !hasInnerLabel
+        ? '<label class="yc-field-label" for="' + id + '">' + escapeHtml(field.label) + reqStar + "</label>"
+        : "";
+    return '<div class="yc-field' + widthClass + '">' + labelHtml + control + helpHtml + errorHtml + "</div>";
+  };
+
+  const fieldsHtml = (form.fields ?? []).map(renderField).join("");
+  const honeypotHtml = honeypot
+    ? '<input type="text" name="' + escapeHtml(honeypot) + '" value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="yc-form-hp" />'
+    : "";
+  const actionAttr = preview ? "" : ' action="/api/v1/public/forms/' + escapeHtml(String(form.publicKey)) + '/submit"';
+  const previewAttr = preview ? ' data-yc-form-preview="true"' : "";
+
+  return (
+    "<style>" + css + "</style>" +
+    blockShell(
+      block,
+      '<form class="yc-form" method="post" enctype="application/x-www-form-urlencoded"' + actionAttr + previewAttr +
+        ' data-yc-form-id="' + escapeHtml(form.id) + '" data-yc-form-runtime="true"' +
+        (honeypot ? ' data-yc-form-honeypot="' + escapeHtml(honeypot) + '"' : "") + ">" +
+        '<div class="yc-form-fields">' + fieldsHtml + "</div>" +
+        honeypotHtml +
+        '<button class="yc-btn yc-btn-primary" type="submit">' + escapeHtml(submitLabel) + "</button>" +
+        '<p class="yc-form-notice" hidden></p>' +
+        '<p class="yc-form-success" hidden>' + escapeHtml(successMessage) + "</p>" +
+        "</form>",
+    )
   );
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { AnimationConfig, ContentBlock, StyleValues } from "@yourcms/shared-types";
 import { api } from "@/lib/api";
@@ -8,7 +8,7 @@ import { useEditorStore } from "@/lib/editor/store";
 import { getPath } from "@/lib/editor/tree";
 import { MediaPicker } from "@/components/media-picker";
 import { Badge, Button, Field, Input, Modal, Select, Textarea, Toggle, useToast } from "@/components/ui";
-import type { BlockPropField, BuilderScope, ComponentDetail, PaletteBlock } from "@/lib/types";
+import type { BlockPropField, BuilderScope, ComponentDetail, FormSummary, PaletteBlock } from "@/lib/types";
 
 /* ---------------------------------------------------------------- controls */
 
@@ -64,10 +64,11 @@ function usePropControl(block: ContentBlock, field: BlockPropField, depth = 0) {
       return <RepeaterField block={block} field={field} value={value} depth={depth} />;
     case "date":
       return <Input type="date" value={typeof value === "string" ? value.slice(0, 10) : ""} onChange={(e) => set(e.target.value)} />;
+    case "form":
+      return <FormPickerField value={value} set={set} />;
     case "url":
     case "icon":
     case "collection":
-    case "form":
     case "text":
     default:
       return (
@@ -79,6 +80,76 @@ function usePropControl(block: ContentBlock, field: BlockPropField, depth = 0) {
         />
       );
   }
+}
+
+/**
+ * Form picker for the form block's formId prop: lists the site's forms with
+ * status suffixes and warns when the selected form is not published (the page
+ * canvas shows a placeholder until it is).
+ */
+function FormPickerField({ value, set }: { value: unknown; set: (next: unknown) => void }) {
+  const siteId = useEditorStore((s) => s.siteId);
+  const [forms, setForms] = useState<FormSummary[] | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = useCallback(() => {
+    setRefreshing(true);
+    api
+      .get(`/sites/${siteId}/forms?pageSize=100`)
+      .then((json) => setForms((json.items ?? []) as FormSummary[]))
+      .catch(() => setForms([]))
+      .finally(() => setRefreshing(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [siteId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const formId = typeof value === "string" ? value : "";
+  const selected = forms?.find((form) => form.id === formId);
+
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center gap-1.5">
+        <Select
+          value={formId}
+          onChange={(e) => set(e.target.value || undefined)}
+          className="flex-1 !py-1.5 !text-xs"
+          aria-label="Form"
+        >
+          <option value="">— None —</option>
+          {(forms ?? []).map((form) => (
+            <option key={form.id} value={form.id}>
+              {form.name}
+              {form.status === "published" ? "" : ` (${form.status})`}
+            </option>
+          ))}
+        </Select>
+        <button
+          onClick={load}
+          disabled={refreshing}
+          className="rounded border border-[rgb(var(--border))] px-2 py-1.5 text-[10px] text-[rgb(var(--text-muted))] hover:bg-[rgb(var(--surface-3))] disabled:opacity-50"
+          title="Refresh form list"
+          aria-label="Refresh form list"
+        >
+          {refreshing ? "…" : "↻"}
+        </button>
+      </div>
+      {selected && selected.status !== "published" && (
+        <p className="text-[10px] leading-snug text-amber-600 dark:text-amber-400">
+          {selected.status === "archived"
+            ? "This form is archived — published pages show a “no longer accepting submissions” notice."
+            : "This form is not published — published pages show a placeholder until you publish it."}
+        </p>
+      )}
+      {forms !== null && forms.length === 0 && (
+        <p className="text-[10px] text-[rgb(var(--text-muted))]">
+          No forms yet — create one under Websites → Forms.
+        </p>
+      )}
+    </div>
+  );
 }
 
 function MediaField({ block, field, value, set }: { block: ContentBlock; field: BlockPropField; value: unknown; set: (next: unknown) => void }) {

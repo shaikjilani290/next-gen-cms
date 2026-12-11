@@ -289,3 +289,66 @@ builder rather than a second editor.
 propagate to linked instances only on publish (documented + tested); independent copies are
 fully decoupled (tested: component v3 publish left the detached instance at v1). Nested
 component-in-component refs are supported with cycle/depth guards.
+
+## ADR-021 — Forms: published-snapshot versioning with a hardened public submit endpoint
+
+**Context.** The schema already carried `forms` (publicKey, settings, isActive, retentionDays,
+submissionCount), `form_fields` (normalized) and `form_submissions`. The master prompt requires
+draft/publish forms, a visual field builder, server-trusted public submissions with spam
+controls, a submissions dashboard with CSV export, templates, and notifications — without a
+second content model or user-authored JavaScript.
+
+**Decision.**
+
+- **Versioning**: `forms` adopts the ADR-018/020 pattern — JSON `fields` draft beside a
+  `publishedFields` snapshot, independent `draftVersion`/`publishedVersion` counters,
+  `status` lifecycle (draft|published|archived), and bounded `form_revisions` (100/form,
+  snapshots on create/update/publish/restore). The legacy normalized `form_fields` table is
+  superseded by the JSON payload and retained unused (backfilled defensively by the
+  migration). Public submissions resolve ONLY `publishedFields` — drafts can never leak.
+- **Permissions**: admin routes reuse the catalog's `form:read`/`form:write`; **publishing
+  requires `page:publish`** (consistent with components — the editor role drafts but cannot
+  publish). The public submit endpoint is unauthenticated by design (visitors submit from
+  published sites); its protections are the unguessable per-form `publicKey`, rate limiting,
+  honeypot, and server-side validation.
+- **Submission security** (layered, in order): published-only resolution (404 otherwise —
+  existence never leaks) → per-(form, IP) in-memory rate limit (10/min, 429 + Retry-After;
+  Redis version deferred to the performance phase) → 10 KB payload cap → validation against
+  published definitions only (required, type formats, ranges, option membership, length
+  bounds) → **named pattern allow-list only** (alphanumeric/numeric/postal/phone — custom
+  user regex is rejected at save time: "safe execution characteristics") → unknown keys
+  stripped → sanitized, capped values → IP stored only as salted sha256 → honeypot trips
+  store the row as spam while still answering success (bots learn nothing) → consent fields
+  record `__consentAt`.
+- **Redirects**: `settings.redirectUrl` must be a relative path (`^\/(?!\/)`) — validated at
+  save AND re-checked client-side; absolute/javascript URLs are rejected (open-redirect and
+  phishing prevention).
+- **No-JS progressive enhancement**: the rendered form is a real `<form method="post">` with a
+  root-relative action; the trusted `/form-runtime.js` (platform-owned IIFE, content-hashed
+  ETag, same serving pattern as the animation runtime) upgrades it to fetch/JSON with inline
+  success and per-field errors. Without JS the native urlencoded POST still works: 303 to the
+  safe redirect or a minimal thank-you page.
+- **Honeypot is server-managed**: the field name is generated at creation (`yc_hp_<rand>`) and
+  stored in settings; client-supplied values are ignored.
+- **Rendering**: `PublicRenderService` passes the site's published-form map as renderer
+  context (`forms`); the page ETag incorporates referenced forms' `publishedVersion` AND
+  disabled/key state, so publishing or archiving a form invalidates cached pages. Builder
+  canvas and tokened previews pass `publicKey: null` entries (preview mode — the runtime shows
+  a "Preview only" notice and never submits real data). Builder mode is signalled by the
+  presence of `formNames` in context: unresolved refs render an actionable dashed placeholder
+  in the editor while public output renders nothing (no leak). Archived forms with published
+  snapshots render a static "no longer accepting submissions" notice.
+- **Notifications** use the existing `MailService` local dev adapter (stores messages; never
+  claims external delivery) behind an explicit opt-in toggle.
+- **CSV export** guards spreadsheet formula injection (=, +, -, @, TAB, CR prefixes are
+  apostrophe-escaped) with RFC4180 quoting; private columns (IP hash, honeypot, UA) excluded.
+- **UI**: forms list page (templates: 8 starter forms), three-tab editor (Fields with
+  drag-reorder + property panel / Settings / Submissions with detail modal, bulk actions,
+  CSV), preview + revisions via the shared drawer, and a dedicated Form-picker inspector
+  control for the Form block's `formId` prop.
+
+**Consequences.** One content model (JSON field definitions validated by the same strict
+pipeline style as blocks), one editing surface per concern, public output that is safe by
+construction, and editor/preview surfaces that can never create real submissions. Version
+pinning, retention purge jobs, and Redis-backed rate limiting are documented follow-ups
+(KNOWN_ISSUES / FORM_BUILDER.md limitations).
