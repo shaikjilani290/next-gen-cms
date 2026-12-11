@@ -645,6 +645,25 @@ green → 162 checks** (17+24+25+14+21+10+24+27). `pnpm build` + web typecheck c
 - **Docs**: COLLECTIONS.md (module doc) + ADR-022 + TASKS/KNOWN_ISSUES/TEST_REPORT/
   MORNING_REVIEW/CONTINUATION_PROMPT/ARCHITECTURE updates.
 
+---
+
+## Session 5 — 2026-12-11 (professional themes, marketplace, navigation, SEO, Redis, importer, plugins)
+
+### Phase 0 — baseline re-verified (starting point: HEAD 0a01cb8, tree clean)
+- Machine had rebooted: all services down. `scripts/dev-services.sh` cold-booted MySQL/Redis/API,
+  but the API health wait loop (45s) expired during Nest's slow cold start and the script exited
+  before starting web — **fixed**: API wait raised to 120s with a clearer failure message;
+  re-ran the idempotent script → all 4 services UP.
+- All 13 API suites re-run green: **570 checks** (renderer 60, api 18, media 15, themes 11,
+  public 17, e2e 30, documents 55, animation 36, agency-theme 39, components 54, sections 22,
+  forms 96, collections 117).
+- All 8 browser passes re-run: **162 checks**. One environment-dependent failure fixed:
+  verify-ui's dark-mode check assumed a light starting appearance, but the OS now reports
+  `prefers-color-scheme: dark` — the app correctly boots dark and the toggle flips to light.
+  Check now asserts flip + persistence across navigation (deterministic in any environment);
+  verify-ui back to 17/17.
+- Baseline confirmed identical to the session-4 handoff. Beginning Phase 1 (theme library).
+
 ### Next task
 P1-D: professional theme library (≥4 more distinct themes — `themes/aurora/theme.json` +
 `agency-theme-check.mjs` are the templates; restart the API after adding theme dirs), SEO

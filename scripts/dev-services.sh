@@ -81,8 +81,10 @@ else
   fi
   echo "[dev] starting API on 4100…"
   (cd "$REPO/apps/api" && nohup node dist/main.js </dev/null >>"$LOG_DIR/api.log" 2>&1 &)
-  for _ in $(seq 1 45); do http_ok "http://127.0.0.1:4100/api/v1/health" && break; sleep 1; done
-  if http_ok "http://127.0.0.1:4100/api/v1/health"; then echo "[dev] API up"; else echo "[dev] API FAILED — see $LOG_DIR/api.log" >&2; exit 1; fi
+  # Cold Nest boots (TypeORM init + full module wiring) can exceed 45s right
+  # after a machine reboot — wait up to 120s before declaring failure.
+  for _ in $(seq 1 120); do http_ok "http://127.0.0.1:4100/api/v1/health" && break; sleep 1; done
+  if http_ok "http://127.0.0.1:4100/api/v1/health"; then echo "[dev] API up"; else echo "[dev] API FAILED — see $LOG_DIR/api.log (the process may still be booting; re-run this script)" >&2; exit 1; fi
 fi
 
 # ------------------------------------------------------------------- 4. Web
