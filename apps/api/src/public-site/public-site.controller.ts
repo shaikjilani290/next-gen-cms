@@ -129,6 +129,60 @@ export class PublicSiteController {
     return this.send(response, rendered);
   }
 
+  @Get("c/:collectionSlug")
+  @Header("Cache-Control", "public, max-age=60, stale-while-revalidate=300")
+  @ApiOperation({ summary: "Collection listing for the host-resolved site (dynamic route)" })
+  async collection(@Param("collectionSlug") collectionSlug: string, @Req() request: PublicRequest, @Res({ passthrough: true }) response: Response) {
+    const resolved = await this.resolver.resolveByHost(requestHost(request));
+    if (!resolved) return response.status(404).send("No site is configured for this host");
+    const rendered = await this.renderer.renderCollectionPage(resolved.site, collectionSlug, undefined, requestHost(request));
+    return this.send(response, rendered);
+  }
+
+  @Get("c/:collectionSlug/:entrySlug")
+  @Header("Cache-Control", "public, max-age=60, stale-while-revalidate=300")
+  @ApiOperation({ summary: "Collection entry detail for the host-resolved site (dynamic route)" })
+  async collectionEntry(
+    @Param("collectionSlug") collectionSlug: string,
+    @Param("entrySlug") entrySlug: string,
+    @Req() request: PublicRequest,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const resolved = await this.resolver.resolveByHost(requestHost(request));
+    if (!resolved) return response.status(404).send("No site is configured for this host");
+    const rendered = await this.renderer.renderCollectionPage(resolved.site, collectionSlug, entrySlug, requestHost(request));
+    return this.send(response, rendered);
+  }
+
+  @Get("s/:slug/c/:collectionSlug")
+  @ApiOperation({ summary: "Collection listing by site slug (local development)" })
+  async collectionBySlug(
+    @Param("slug") slug: string,
+    @Param("collectionSlug") collectionSlug: string,
+    @Req() request: PublicRequest,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const resolved = await this.resolver.resolveBySlug(slug);
+    if (!resolved) return response.status(404).send("Not found");
+    const rendered = await this.renderer.renderCollectionPage(resolved.site, collectionSlug, undefined, requestHost(request));
+    return this.send(response, rendered);
+  }
+
+  @Get("s/:slug/c/:collectionSlug/:entrySlug")
+  @ApiOperation({ summary: "Collection entry detail by site slug (local development)" })
+  async collectionEntryBySlug(
+    @Param("slug") slug: string,
+    @Param("collectionSlug") collectionSlug: string,
+    @Param("entrySlug") entrySlug: string,
+    @Req() request: PublicRequest,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const resolved = await this.resolver.resolveBySlug(slug);
+    if (!resolved) return response.status(404).send("Not found");
+    const rendered = await this.renderer.renderCollectionPage(resolved.site, collectionSlug, entrySlug, requestHost(request));
+    return this.send(response, rendered);
+  }
+
   private send(response: Response, rendered: { status: number; contentType: string; body: string; etag?: string; location?: string }) {
     if (rendered.location) {
       // Permanent redirect recorded by the CMS (e.g. after a slug change).

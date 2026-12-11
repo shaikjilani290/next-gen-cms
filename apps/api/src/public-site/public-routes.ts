@@ -106,6 +106,29 @@ export function mountPublicRoutes(app: INestApplication) {
     const path = Array.isArray(raw) ? raw.join("/") : String(raw ?? "");
     return publicController().previewPath(request.params.token as string, path, request, response);
   });
+  const collection = handle((request, response) =>
+    publicController().collection(request.params.collectionSlug as string, request, response),
+  );
+  const collectionEntry = handle((request, response) =>
+    publicController().collectionEntry(
+      request.params.collectionSlug as string,
+      request.params.entrySlug as string,
+      request,
+      response,
+    ),
+  );
+  const collectionBySite = handle((request, response) =>
+    publicController().collectionBySlug(request.params.slug as string, request.params.collectionSlug as string, request, response),
+  );
+  const collectionEntryBySite = handle((request, response) =>
+    publicController().collectionEntryBySlug(
+      request.params.slug as string,
+      request.params.collectionSlug as string,
+      request.params.entrySlug as string,
+      request,
+      response,
+    ),
+  );
   const robots = handle((request, response) => publicController().robots(request, response));
   const home = handle((request, response) => publicController().home(request, response));
   const sitemap = handle((request, response) => publicController().sitemap(request, response));
@@ -140,6 +163,12 @@ export function mountPublicRoutes(app: INestApplication) {
   // wildcard page route below.
   expressApp.get("/sitemap.xml", sitemap);
   expressApp.get("/s/:slug/sitemap.xml", sitemapBySlug);
+  // Dynamic collection routes (ADR-022). Registered before the /s/:slug
+  // wildcard so /s/:siteSlug/c/... is not swallowed by the page catch-all.
+  expressApp.get("/c/:collectionSlug", collection);
+  expressApp.get("/c/:collectionSlug/:entrySlug", collectionEntry);
+  expressApp.get("/s/:slug/c/:collectionSlug", collectionBySite);
+  expressApp.get("/s/:slug/c/:collectionSlug/:entrySlug", collectionEntryBySite);
   expressApp.get("/s/:slug", bySlug);
   expressApp.get("/s/:slug/*path", bySlugPath);
   expressApp.get("/preview/:token", preview);

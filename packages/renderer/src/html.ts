@@ -85,6 +85,71 @@ export interface ResolvedForm {
   disabled?: boolean;
 }
 
+/** A collection field as the renderer sees it (published schema only). */
+export interface ResolvedCollectionField {
+  fieldKey: string;
+  type: string;
+  label: string;
+  required?: boolean;
+  options?: { label: string; value: string }[];
+  referenceCollectionId?: string | null;
+}
+
+/** A PUBLISHED collection entry as the renderer sees it (ADR-022: drafts never render). */
+export interface ResolvedCollectionEntry {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  /** Media id (UUID) or http(s) URL — resolved through the media resolver. */
+  image: string | null;
+  publishedAt: string | null;
+  publishedVersion: number;
+  sortOrder: number;
+  /** Sanitized published data (fieldKey -> value). */
+  data: Record<string, unknown>;
+}
+
+/** Collection presentation settings as the renderer sees them. */
+export interface ResolvedCollectionSettings {
+  titleField?: string;
+  slugField?: string;
+  excerptField?: string;
+  imageField?: string;
+  bodyField?: string;
+  listLayout?: string;
+  listPageSize?: number;
+  listColumns?: number;
+  listOrderBy?: string;
+}
+
+/** A resolved collection for rendering (published entries only). */
+export interface ResolvedCollection {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  hasRoutes: boolean;
+  settings: ResolvedCollectionSettings;
+  fields: ResolvedCollectionField[];
+  entries: ResolvedCollectionEntry[];
+}
+
+/**
+ * The entry a `collection-entry` block renders on a dynamic detail route
+ * (/c/:collectionSlug/:entrySlug). Absent on ordinary pages — the renderer
+ * then emits nothing publicly, or an explanatory placeholder in the builder.
+ */
+export interface ResolvedCurrentEntry {
+  collectionId: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  image: string | null;
+  publishedAt: string | null;
+  data: Record<string, unknown>;
+}
+
 export interface RenderContext {
   resolveMedia: MediaResolver;
   /** Resolved navigation/menu hrefs for links that point at menus. */
@@ -96,6 +161,12 @@ export interface RenderContext {
   forms?: Record<string, ResolvedForm>;
   /** id -> name for known-but-unpublished forms (builder placeholders only). */
   formNames?: Record<string, string>;
+  /** Collections keyed by id with PUBLISHED entries (collection blocks). */
+  collections?: Record<string, ResolvedCollection>;
+  /** The entry bound to a dynamic detail route (collection-entry blocks). */
+  currentEntry?: ResolvedCurrentEntry | null;
+  /** id -> name for all collections (builder-mode signal + placeholders). */
+  collectionNames?: Record<string, string>;
 }
 
 const CSS_LENGTH = /^(auto|0|inherit|initial|unset|-?\d+(\.\d+)?(px|rem|em|%|vw|vh|vmin|vmax|ch|fr|pt|svh|lvh))$/i;

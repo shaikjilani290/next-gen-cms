@@ -412,6 +412,15 @@ export class PagesService {
   }
 
   private async assertSlugFree(siteId: string, slug: string, exceptPageId: string | null): Promise<void> {
+    // /c/ is a reserved public prefix for dynamic collection routes (ADR-022):
+    // collection routes register before the page catch-all, so a page could
+    // never be reached there — reject the collision at save time.
+    if (slug === "/c" || slug.startsWith("/c/")) {
+      throw new BadRequestException({
+        code: "RESERVED_SLUG",
+        message: "The /c/ address space is reserved for collection routes — choose another page address",
+      });
+    }
     const qb = this.pages.createQueryBuilder("page").where("page.siteId = :siteId AND page.slug = :slug", { siteId, slug });
     if (exceptPageId) qb.andWhere("page.id <> :exceptPageId", { exceptPageId });
     if (await qb.getExists()) {

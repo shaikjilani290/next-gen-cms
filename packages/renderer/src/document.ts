@@ -1,5 +1,5 @@
 import type { ContentBlock, PageContent, SeoSettings } from "@yourcms/shared-types";
-import { escapeHtml, safeHref, styleAttr, type MediaResolver, type ResolvedForm } from "./html";
+import { escapeHtml, safeHref, styleAttr, type MediaResolver, type ResolvedCollection, type ResolvedCurrentEntry, type ResolvedForm } from "./html";
 import { renderBlock, renderBlocks, type RenderOptions } from "./registry";
 import { blockShell } from "./blocks-layout";
 import { footerRenderer, navbarRenderer } from "./blocks-nav";
@@ -21,6 +21,12 @@ export interface SiteRenderContext {
   forms?: Record<string, ResolvedForm>;
   /** id -> name for known-but-unpublished forms (builder placeholders only). */
   formNames?: Record<string, string>;
+  /** Collections keyed by id with PUBLISHED entries (collection blocks). */
+  collections?: Record<string, ResolvedCollection>;
+  /** The entry bound to a dynamic detail route (collection-entry blocks). */
+  currentEntry?: ResolvedCurrentEntry | null;
+  /** id -> name for all collections (builder-mode signal + placeholders). */
+  collectionNames?: Record<string, string>;
 }
 
 export interface DocumentRenderInput {
@@ -115,6 +121,9 @@ export function renderPageBody(input: DocumentRenderInput): string {
     baseUrl: site.origin + site.path,
     forms: site.forms,
     formNames: site.formNames,
+    collections: site.collections,
+    currentEntry: site.currentEntry,
+    collectionNames: site.collectionNames,
   };
   const header =
     site.hideHeader || page.settings.hideHeader

@@ -11,7 +11,7 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "test:e2e": "pnpm --filter @yourcms/e2e test",
+    "test:e2e": "node scripts/e2e-flow.mjs",
     "format": "prettier --write \"**/*.{ts,tsx,json,md}\"",
     "db:migrate": "pnpm --filter @yourcms/api migration:run",
     "db:migrate:revert": "pnpm --filter @yourcms/api migration:revert",
@@ -31,8 +31,8 @@
     "components:check": "node scripts/components-check.mjs",
     "sections:check": "node scripts/sections-check.mjs",
     "forms:check": "node scripts/forms-check.mjs",
+    "collections:check": "node scripts/collections-check.mjs",
     "e2e:flow": "node scripts/e2e-flow.mjs",
-    "test:e2e": "node scripts/e2e-flow.mjs",
     "web:dev": "pnpm --filter @yourcms/web dev",
     "web:start": "pnpm --filter @yourcms/web start"
   },

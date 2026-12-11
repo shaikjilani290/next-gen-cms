@@ -13,6 +13,7 @@ import { DocumentsModule } from "./documents/documents.module";
 import { ComponentsModule } from "./components/components.module";
 import { SectionsModule } from "./sections/sections.module";
 import { FormsModule } from "./forms/forms.module";
+import { CollectionsModule } from "./collections/collections.module";
 import { MailModule } from "./mail/mail.module";
 import { PlatformModule } from "./platform/platform.module";
 import { StorageModule } from "./storage/storage.module";
@@ -36,6 +37,7 @@ import { PagesModule } from "./pages/pages.module";
     ComponentsModule,
     SectionsModule,
     FormsModule,
+    CollectionsModule,
     MailModule,
     AuthModule,
     TenantsModule,

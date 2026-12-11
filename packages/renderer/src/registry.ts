@@ -19,6 +19,7 @@ import {
   timelineRenderer,
 } from "./blocks-composite";
 import { cardRenderer, columnsRenderer, containerRenderer, dividerRenderer, gridRenderer, sectionRenderer, spacerRenderer } from "./blocks-layout";
+import { collectionEntryRenderer, collectionListRenderer } from "./blocks-dynamic";
 
 /**
  * type -> renderer. Every registered block type must appear here; the renderer
@@ -53,8 +54,8 @@ export const BLOCK_RENDERERS: Record<string, BlockRenderer> = {
   newsletter: newsletterRenderer,
   "cta-button": ctaButtonRenderer,
   "contact-card": contactCardRenderer,
-  "collection-list": (block, _context) => blockShell(block, '<div class="yc-collection-list" data-yc-collection></div>'),
-  "collection-entry": (block) => blockShell(block, '<article class="yc-collection-entry"></article>'),
+  "collection-list": collectionListRenderer,
+  "collection-entry": collectionEntryRenderer,
   // Linked reusable component. Public rendering hydrates refs from published
   // component content BEFORE render (unresolved refs are dropped), so this
   // fallback box only appears in the builder canvas / tokened draft preview,

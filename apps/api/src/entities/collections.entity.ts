@@ -28,6 +28,10 @@ export class Collection {
   @Column({ type: "varchar", length: 120, default: "post" })
   routeBase: string;
 
+  /** Optimistic-lock counter for schema (fields/settings) edits (ADR-022). */
+  @Column({ type: "int", default: 1 })
+  schemaVersion: number;
+
   @Column({ type: "datetime", precision: 3 })
   createdAt: Date;
 
@@ -83,14 +87,22 @@ export class CollectionEntry {
   @Column({ type: "varchar", length: 191 })
   slug: string;
 
+  /** Working draft data (validated against the collection fields). */
   @Column({ type: "json" })
   data: Record<string, unknown>;
+
+  /** Published snapshot served to public routes — drafts never leak (ADR-022). */
+  @Column({ type: "json", nullable: true })
+  publishedData: Record<string, unknown> | null;
 
   @Column({ type: "varchar", length: 24, default: "draft" })
   status: "draft" | "published" | "archived";
 
-  @Column({ type: "datetime", nullable: true })
+  @Column({ type: "datetime", precision: 3, nullable: true })
   publishedAt: Date | null;
+
+  @Column({ type: "int", default: 0 })
+  publishedVersion: number;
 
   @Column({ type: "int", default: 0 })
   sortOrder: number;
@@ -101,6 +113,9 @@ export class CollectionEntry {
   @Column({ type: "char", length: 36, nullable: true })
   createdByUserId: string | null;
 
+  @Column({ type: "char", length: 36, nullable: true })
+  updatedByUserId: string | null;
+
   @Column({ type: "datetime", precision: 3 })
   createdAt: Date;
 
@@ -109,4 +124,40 @@ export class CollectionEntry {
 
   @Column({ type: "datetime", precision: 3, nullable: true })
   deletedAt: Date | null;
+}
+
+/**
+ * Bounded revision history for collection entries (newest 100 per entry),
+ * snapshotting {data, slug} on create/update/publish/restore — same policy
+ * as pages, shared documents, components and forms.
+ */
+@Entity({ name: "collection_entry_revisions" })
+@Index("idx_entry_revisions_entry", ["entryId"])
+@Index("uq_entry_revisions_number", ["entryId", "revisionNumber"], { unique: true })
+export class CollectionEntryRevision {
+  @PrimaryColumn({ type: "char", length: 36 })
+  id: string;
+
+  @Column({ type: "char", length: 36 })
+  entryId: string;
+
+  @Column({ type: "int" })
+  revisionNumber: number;
+
+  /** Snapshot payload: { data, slug }. */
+  @Column({ type: "json" })
+  content: Record<string, unknown>;
+
+  @Column({ type: "varchar", length: 200, nullable: true })
+  label: string | null;
+
+  /** create | update | publish | restore */
+  @Column({ type: "varchar", length: 24, default: "update" })
+  changeKind: string;
+
+  @Column({ type: "char", length: 36, nullable: true })
+  createdByUserId: string | null;
+
+  @Column({ type: "datetime", precision: 3 })
+  createdAt: Date;
 }

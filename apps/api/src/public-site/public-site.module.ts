@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { ComponentsModule } from "../components/components.module";
 import { FormsModule } from "../forms/forms.module";
+import { CollectionsModule } from "../collections/collections.module";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { GlobalStyles, MediaFile, Page, PagePublication, PageRedirect, PageSeo, PreviewToken, Site, SiteDomain, SiteTheme, Theme } from "../entities";
 import { DocumentsModule } from "../documents/documents.module";
@@ -22,6 +23,7 @@ import { SiteResolverService } from "./site-resolver.service";
     StorageModule,
     ComponentsModule,
     FormsModule,
+    CollectionsModule,
     DocumentsModule,
   ],
   providers: [SiteResolverService, PublicRenderService],

@@ -74,7 +74,7 @@ import { MediaFile } from "./media-file.entity";
 import { Plugin, PluginVersion } from "./plugin.entity";
 import { SitePlugin, PluginSetting } from "./site-plugin.entity";
 import { Form, FormField, FormRevision, FormSubmission } from "./forms.entity";
-import { Collection, CollectionField, CollectionEntry } from "./collections.entity";
+import { Collection, CollectionEntryRevision, CollectionField, CollectionEntry } from "./collections.entity";
 import { Plan, Subscription, UsageRecord, BillingEvent, Coupon } from "./billing.entity";
 import { PreviewToken } from "./preview-token.entity";
 import { ImportJob, PublishJob } from "./jobs.entity";
@@ -99,7 +99,7 @@ export const ENTITIES = [
   MediaFolder, MediaFile,
   Plugin, PluginVersion, SitePlugin, PluginSetting,
   Form, FormField, FormRevision, FormSubmission,
-  Collection, CollectionField, CollectionEntry,
+  Collection, CollectionField, CollectionEntry, CollectionEntryRevision,
   Plan, Subscription, UsageRecord, BillingEvent, Coupon,
   PreviewToken,
   ImportJob, PublishJob,

@@ -13,6 +13,7 @@ import { GlobalStyles, MediaFile, Page, PagePublication, PageRedirect, PageSeo, 
 import { ComponentsService } from "../components/components.service";
 import { SiteDocumentsService } from "../documents/documents.service";
 import { FormsService, type PublicFormEntry } from "../forms/forms.service";
+import { CollectionsService, type ResolvedCollection } from "../collections/collections.service";
 import { StorageService } from "../storage/storage.service";
 import { ThemeCatalog } from "../themes/theme-catalog";
 
@@ -27,6 +28,39 @@ export interface RenderedPage {
 /** sha256 of a preview token, matching PreviewToken storage. */
 export function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
+}
+
+/** Collects collection-list block collectionIds from a block tree (depth-first, deduped). */
+function collectCollectionIds(blocks: ContentBlock[] | undefined | null): string[] {
+  const ids: string[] = [];
+  const walk = (list: ContentBlock[] | undefined | null): void => {
+    for (const block of list ?? []) {
+      if (!block || typeof block !== "object") continue;
+      if (block.type === "collection-list") {
+        const collectionId = (block.props as { collectionId?: unknown } | undefined)?.collectionId;
+        if (typeof collectionId === "string" && collectionId.trim()) ids.push(collectionId.trim());
+      }
+      walk(block.children);
+    }
+  };
+  walk(blocks);
+  return [...new Set(ids)];
+}
+
+/**
+ * Media ids referenced by published collection entries of the collections a
+ * document actually binds to — entry cover images live in collection data,
+ * not block props, so buildMediaMap needs them passed explicitly (ADR-022).
+ */
+function collectEntryImageIds(
+  collectionsMap: Record<string, { id: string; entries: { image: string | null }[] }>,
+  blocks: ContentBlock[],
+): string[] {
+  const referenced = new Set(collectCollectionIds(blocks));
+  return Object.values(collectionsMap)
+    .filter((collection) => referenced.has(collection.id))
+    .flatMap((collection) => collection.entries.map((entry) => entry.image))
+    .filter((value): value is string => Boolean(value));
 }
 
 /** Collects form block formIds from a block tree (depth-first, deduped). */
@@ -65,9 +99,10 @@ export class PublicRenderService {
     private readonly documents: SiteDocumentsService,
     private readonly components: ComponentsService,
     private readonly forms: FormsService,
+    private readonly collections: CollectionsService,
   ) {}
 
-  private async buildMediaMap(siteId: string, blocks: ContentBlock[]): Promise<Map<string, { url: string; alt: string | null; width: number | null; height: number | null }>> {
+  private async buildMediaMap(siteId: string, blocks: ContentBlock[], extraIds?: Iterable<string>): Promise<Map<string, { url: string; alt: string | null; width: number | null; height: number | null }>> {
     const ids = new Set<string>();
     const walk = (list: ContentBlock[] | undefined) => {
       for (const block of list ?? []) {
@@ -82,6 +117,13 @@ export class PublicRenderService {
       }
     };
     walk(blocks);
+    // Collection entry cover images live in entry data, not block props —
+    // callers pass their media ids explicitly (ADR-022).
+    if (extraIds) {
+      for (const id of extraIds) {
+        if (typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id)) ids.add(id);
+      }
+    }
     const map = new Map<string, { url: string; alt: string | null; width: number | null; height: number | null }>();
     if (ids.size === 0) return map;
     const rows = await this.media.find({ where: { siteId } });
@@ -180,10 +222,13 @@ export class PublicRenderService {
     const hydratedFooter = await this.components.hydrate(site.id, slots.footer, "published");
     const hydratedContent: PageContent = { ...content, blocks: hydratedBody.blocks };
     const allBlocks = [...hydratedBody.blocks, ...hydratedHeader.blocks, ...hydratedFooter.blocks];
-    const mediaMap = await this.buildMediaMap(site.id, allBlocks);
     // Form blocks resolve PUBLISHED form definitions only (site-scoped): draft
     // form content never reaches public output (ADR-021).
     const formsMap = await this.forms.renderMap(site.id);
+    // Collection blocks resolve PUBLISHED entries only (site-scoped): draft
+    // entry data never reaches public output (ADR-022).
+    const collectionsMap = await this.collections.renderMap(site.id);
+    const mediaMap = await this.buildMediaMap(site.id, allBlocks, collectEntryImageIds(collectionsMap, allBlocks));
     const resolvedOrigin = await this.originFor(site, host);
 
     const rendered = renderDocument({
@@ -197,6 +242,7 @@ export class PublicRenderService {
         headerBlocks: hydratedHeader.blocks,
         footerBlocks: hydratedFooter.blocks,
         forms: formsMap,
+        collections: collectionsMap,
       },
       tokensCss: await this.tokensCss(site.id),
     });
@@ -220,7 +266,143 @@ export class PublicRenderService {
         return entry ? `${formId}:${entry.publishedVersion}:${entry.disabled ? "d" : "l"}:${entry.publicKey ? "k" : "n"}` : `${formId}:x`;
       })
       .join("|");
-    const etagSource = `${page.id}|${publication.publicationVersion}|${docVersions.header ?? 0}|${docVersions.footer ?? 0}|${docVersions.styles ?? 0}|${maxComponentVersion}|${formState}`;
+    // Collection state covers every referenced collection's published entry
+    // set (slug + version per entry) — publishing, archiving or deleting an
+    // entry invalidates page caches that render collection blocks.
+    const collectionState = collectCollectionIds(allBlocks)
+      .map((collectionId) => {
+        const collection = collectionsMap[collectionId];
+        return collection
+          ? `${collectionId}:${collection.entries.map((entry) => `${entry.slug}:${entry.publishedVersion}`).join(",")}`
+          : `${collectionId}:x`;
+      })
+      .join("|");
+    const etagSource = `${page.id}|${publication.publicationVersion}|${docVersions.header ?? 0}|${docVersions.footer ?? 0}|${docVersions.styles ?? 0}|${maxComponentVersion}|${formState}|${collectionState}`;
+    const etag = '"' + createHash("sha1").update(etagSource).digest("hex").slice(0, 20) + '"';
+    return { status: 200, contentType: "text/html; charset=utf-8", body, etag };
+  }
+
+  /**
+   * Dynamic collection routes (/c/:collectionSlug[/:entrySlug]) — ADR-022.
+   *
+   * Serves a GENERATED template (listing or detail) through the same render
+   * pipeline as pages: tokens, header/footer slots, component hydration, form
+   * runtime and a stable ETag. Only PUBLISHED entries ever resolve — drafts,
+   * archived entries and route-disabled collections 404, so unpublished
+   * content is never discoverable.
+   */
+  async renderCollectionPage(site: Site, collectionSlug: string, entrySlug: string | undefined, host: string): Promise<RenderedPage> {
+    const map = await this.collections.renderMap(site.id);
+    const collection = Object.values(map).find((item) => item.slug === collectionSlug);
+    if (!collection || !collection.hasRoutes) {
+      throw new NotFoundException({ code: "COLLECTION_NOT_FOUND", message: "Collection not found" });
+    }
+    const entry = entrySlug ? collection.entries.find((item) => item.slug === entrySlug) : undefined;
+    if (entrySlug && !entry) {
+      throw new NotFoundException({ code: "ENTRY_NOT_FOUND", message: "Entry not found" });
+    }
+
+    const tag = collection.id.slice(0, 8);
+    const settings = collection.settings;
+    const sectionBlock = (children: ContentBlock[]): ContentBlock => ({
+      id: `colsec-${tag}`,
+      type: "section",
+      version: 1,
+      props: { container: "boxed", gap: "lg", paddingY: "xl", background: "none", divider: false, columns: "auto", reverseOnMobile: false },
+      children,
+    });
+
+    const blocks: ContentBlock[] = [];
+    if (entry) {
+      blocks.push(
+        sectionBlock([
+          { id: `colentry-${tag}`, type: "collection-entry", version: 1, props: { showImage: true, showMeta: true, showBody: true, align: "left" } },
+        ]),
+      );
+    } else {
+      const children: ContentBlock[] = [
+        { id: `colhd-${tag}`, type: "heading", version: 1, props: { text: collection.name, level: 1, align: "left", size: "xl", tone: "default", weight: "bold", balance: false, gradient: false, underlineAccent: false } },
+      ];
+      if (collection.description) {
+        children.push({ id: `coldesc-${tag}`, type: "paragraph", version: 1, props: { text: collection.description, size: "lg", align: "left", tone: "muted", lead: true, allowMarkdown: false } });
+      }
+      children.push({
+        id: `collist-${tag}`,
+        type: "collection-list",
+        version: 1,
+        props: {
+          collectionId: collection.id,
+          layout: settings.listLayout ?? "cards",
+          pageSize: settings.listPageSize ?? 12,
+          columns: settings.listColumns ?? 3,
+          showImage: true,
+          showExcerpt: true,
+          showDate: true,
+          orderBy: settings.listOrderBy ?? "published-desc",
+          pagination: "none",
+          emptyMessage: "Nothing published yet.",
+        },
+      });
+      blocks.push(sectionBlock(children));
+    }
+
+    const themeRow = await this.activeTheme(site);
+    const slots = await this.headerFooter(site, themeRow);
+    const hydratedHeader = await this.components.hydrate(site.id, slots.header, "published");
+    const hydratedFooter = await this.components.hydrate(site.id, slots.footer, "published");
+    const allBlocks = [...blocks, ...hydratedHeader.blocks, ...hydratedFooter.blocks];
+    const extraImageIds = collection.entries.map((item) => item.image).filter((value): value is string => Boolean(value));
+    const mediaMap = await this.buildMediaMap(site.id, allBlocks, extraImageIds);
+    const formsMap = await this.forms.renderMap(site.id);
+    const resolvedOrigin = (await this.originFor(site, host)).replace(/\/+$/, "");
+    const path = entry ? `/c/${collection.slug}/${entry.slug}` : `/c/${collection.slug}`;
+
+    const seo: SeoSettings = {
+      title: entry ? entry.title : collection.name,
+      description: (entry ? entry.excerpt : collection.description) || undefined,
+      canonical: resolvedOrigin + path,
+      robots: "index,follow",
+    };
+
+    const rendered = renderDocument({
+      page: {
+        schemaVersion: 1,
+        pageId: `collection-${collection.id}`,
+        settings: { title: entry ? entry.title : collection.name, layout: "standard" },
+        blocks,
+      },
+      seo,
+      site: {
+        siteName: site.name,
+        origin: resolvedOrigin,
+        path,
+        resolveMedia: (id) => mediaMap.get(id) ?? null,
+        headerBlocks: hydratedHeader.blocks,
+        footerBlocks: hydratedFooter.blocks,
+        forms: formsMap,
+        collections: map,
+        currentEntry: entry
+          ? { collectionId: collection.id, slug: entry.slug, title: entry.title, excerpt: entry.excerpt, image: entry.image, publishedAt: entry.publishedAt, data: entry.data }
+          : null,
+      },
+      tokensCss: await this.tokensCss(site.id),
+    });
+    let body = this.applyAnimationRuntime(rendered, blocks, hydratedHeader.blocks, hydratedFooter.blocks);
+    body = this.applyFormRuntime(body, allBlocks, formsMap);
+
+    const docVersions = await this.documents.publishedVersions(site.id);
+    const componentVersions = [...hydratedHeader.componentVersions, ...hydratedFooter.componentVersions];
+    const maxComponentVersion = componentVersions.length > 0 ? Math.max(...componentVersions) : 0;
+    const formState = collectFormIds(allBlocks)
+      .map((formId) => {
+        const formEntry = formsMap[formId];
+        return formEntry ? `${formId}:${formEntry.publishedVersion}:${formEntry.disabled ? "d" : "l"}:${formEntry.publicKey ? "k" : "n"}` : `${formId}:x`;
+      })
+      .join("|");
+    const entryState = entry
+      ? `${entry.slug}:${entry.publishedVersion}`
+      : collection.entries.map((item) => `${item.slug}:${item.publishedVersion}`).join(",");
+    const etagSource = `coll|${collection.id}|${entryState}|${docVersions.header ?? 0}|${docVersions.footer ?? 0}|${docVersions.styles ?? 0}|${maxComponentVersion}|${formState}`;
     const etag = '"' + createHash("sha1").update(etagSource).digest("hex").slice(0, 20) + '"';
     return { status: 200, contentType: "text/html; charset=utf-8", body, etag };
   }
@@ -292,7 +474,8 @@ export class PublicRenderService {
     const hydratedFooter = await this.components.hydrate(site.id, slots.footer, "draft");
     const hydratedContent: PageContent = { ...content, blocks: hydratedBody.blocks };
     const previewAllBlocks = [...hydratedBody.blocks, ...hydratedHeader.blocks, ...hydratedFooter.blocks];
-    const mediaMap = await this.buildMediaMap(site.id, previewAllBlocks);
+    const previewCollections = await this.collections.renderMap(site.id);
+    const mediaMap = await this.buildMediaMap(site.id, previewAllBlocks, collectEntryImageIds(previewCollections, previewAllBlocks));
     // Preview links NEVER submit for real: public keys are stripped so the
     // renderer emits preview-mode forms and the trusted runtime shows a
     // "preview only" notice instead of posting submissions.
@@ -313,6 +496,7 @@ export class PublicRenderService {
         headerBlocks: hydratedHeader.blocks,
         footerBlocks: hydratedFooter.blocks,
         forms: previewForms,
+        collections: previewCollections,
       },
       tokensCss: await this.tokensCss(site.id),
       bodyClass: "yc-page yc-preview",
@@ -357,6 +541,24 @@ export class PublicRenderService {
       const loc = origin + (page.slug === "/" ? "/" : page.slug);
       const lastmod = (page.publishedAt ?? page.updatedAt).toISOString();
       urls.push(`  <url><loc>${escapeXml(loc)}</loc><lastmod>${lastmod}</lastmod><changefreq>weekly</changefreq></url>`);
+    }
+    // Dynamic collection routes (ADR-022): listing + entry URLs for
+    // route-enabled collections with published entries. Site-scoped query —
+    // other tenants' routes can never leak in.
+    const collectionsMap = await this.collections.renderMap(site.id);
+    for (const collection of Object.values(collectionsMap)) {
+      if (!collection.hasRoutes || collection.entries.length === 0) continue;
+      const listLoc = origin + "/c/" + collection.slug;
+      const listLastmod = collection.entries
+        .map((item) => item.publishedAt)
+        .filter((value): value is string => Boolean(value))
+        .sort()
+        .pop();
+      urls.push(`  <url><loc>${escapeXml(listLoc)}</loc>${listLastmod ? `<lastmod>${listLastmod}</lastmod>` : ""}<changefreq>weekly</changefreq></url>`);
+      for (const item of collection.entries) {
+        const entryLoc = listLoc + "/" + item.slug;
+        urls.push(`  <url><loc>${escapeXml(entryLoc)}</loc>${item.publishedAt ? `<lastmod>${item.publishedAt}</lastmod>` : ""}<changefreq>weekly</changefreq></url>`);
+      }
     }
     return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
   }
