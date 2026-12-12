@@ -87,6 +87,40 @@ function slugify(value: string): string {
     .slice(0, 190);
 }
 
+/** A theme manifest collection seed (structurally matches themeManifestSchema.collections). */
+export interface ThemeCollectionSeed {
+  slug: string;
+  name: string;
+  description?: string | null;
+  hasRoutes?: boolean;
+  fields: { key: string; label: string; type: string; required?: boolean; options?: string[] }[];
+  sampleEntries?: Record<string, unknown>[];
+}
+
+/** Manifest seed field types → runtime collection field types (ADR-023). */
+const SEED_FIELD_TYPE_MAP: Record<string, CollectionFieldType> = {
+  text: "text",
+  "rich-text": "textarea",
+  number: "number",
+  boolean: "boolean",
+  date: "date",
+  media: "image",
+  select: "select",
+  json: "text",
+};
+
+/** Derive presentation settings for a seeded collection (title/body/image mappers). */
+function deriveCollectionSettings(defs: CollectionFieldDef[]): CollectionSettings {
+  const titleField = defs.find((d) => d.type === "text" || d.type === "textarea")?.fieldKey;
+  const bodyField = defs.find((d) => d.type === "textarea" && d.fieldKey !== titleField)?.fieldKey;
+  return {
+    titleField,
+    slugField: titleField,
+    bodyField,
+    imageField: defs.find((d) => d.type === "image")?.fieldKey,
+  };
+}
+
 /**
  * Dynamic collections (P1-C2 / ADR-022): schema-managed content types whose
  * entries follow the established draft/published versioning pattern — the
@@ -958,6 +992,125 @@ export class CollectionsService {
       metadata: { revisionNumber: revision.revisionNumber },
     });
     return saved;
+  }
+
+  /* ------------------------------------------------- theme seeding (ADR-023) */
+
+  /**
+   * Seed the collections a theme manifest declares (blog posts, news, faculty…).
+   *
+   * Idempotent: an existing collection with the same slug on the site is
+   * REUSED (its id returned for reference rewriting) and never re-seeded —
+   * user content always wins over theme samples. Fresh collections get their
+   * fields, derived presentation settings and sample entries published
+   * immediately (theme demo content is public by definition), so `/c/<slug>`
+   * routes and collection-list blocks work straight after install.
+   *
+   * Manifest seed field types map onto the runtime nine: rich-text→textarea,
+   * media→image, json→text, select options are bare strings → {label, value}.
+   */
+  async seedThemeCollections(
+    site: { id: string; organizationId: string | null },
+    seeds: ThemeCollectionSeed[],
+    actorUserId: string,
+  ): Promise<{ ids: Map<string, string>; warnings: string[]; seeded: string[] }> {
+    const ids = new Map<string, string>();
+    const warnings: string[] = [];
+    const seeded: string[] = [];
+    for (const seed of seeds ?? []) {
+      if (!seed || typeof seed.slug !== "string" || !seed.slug) {
+        warnings.push("Theme collection seed without a slug was skipped");
+        continue;
+      }
+      let collection = await this.collections.findOne({ where: { siteId: site.id, slug: seed.slug } });
+      if (collection) {
+        ids.set(seed.slug, collection.id);
+        continue;
+      }
+      // Map manifest field types onto runtime field defs for validation.
+      const defs: CollectionFieldDef[] = (seed.fields ?? []).map((field, index) => ({
+        fieldKey: field.key,
+        type: (SEED_FIELD_TYPE_MAP[field.type] ?? "text") as CollectionFieldType,
+        label: field.label,
+        required: field.required === true,
+        options:
+          field.type === "select"
+            ? (field.options ?? []).map((value) => ({ label: value, value }))
+            : undefined,
+        sortOrder: index,
+      }));
+      const settings = deriveCollectionSettings(defs);
+      collection = await this.collections.save(
+        this.collections.create({
+          id: randomUUID(),
+          siteId: site.id,
+          slug: seed.slug,
+          name: seed.name,
+          description: typeof seed.description === "string" ? seed.description.slice(0, 500) : null,
+          settings: settings as Record<string, unknown>,
+          hasRoutes: seed.hasRoutes !== false,
+          routeBase: seed.slug,
+          schemaVersion: 1,
+        }),
+      );
+      const fieldRows = defs.map((def) =>
+        this.fields.create({
+          id: randomUUID(),
+          collectionId: collection.id,
+          fieldKey: def.fieldKey,
+          type: def.type,
+          label: def.label,
+          required: def.required === true,
+          options: def.options ? { options: def.options } : null,
+          referenceCollectionId: null,
+          sortOrder: def.sortOrder ?? 0,
+        }),
+      );
+      if (fieldRows.length > 0) await this.fields.save(fieldRows);
+
+      let order = 0;
+      let entryIndex = 0;
+      for (const sample of seed.sampleEntries ?? []) {
+        entryIndex += 1;
+        const { clean, errors } = this.cleanEntryData(defs, sample);
+        if (errors.length > 0) {
+          warnings.push(`Collection "${seed.slug}" sample entry #${entryIndex} skipped: ${errors[0].message}`);
+          continue;
+        }
+        const titleValue = this.titleSourceValue(defs, settings, clean);
+        const base = slugify(titleValue) || "entry";
+        const slug = await this.uniqueSlug(collection.id, base);
+        await this.entries.save(
+          this.entries.create({
+            id: randomUUID(),
+            siteId: site.id,
+            collectionId: collection.id,
+            slug,
+            data: clean,
+            publishedData: clean,
+            status: "published",
+            publishedAt: new Date(),
+            publishedVersion: 1,
+            sortOrder: order,
+            createdByUserId: actorUserId,
+            updatedByUserId: actorUserId,
+          }),
+        );
+        order += 1;
+      }
+      ids.set(seed.slug, collection.id);
+      seeded.push(seed.slug);
+      await this.audit.record({
+        action: "collection.theme_seeded",
+        actorUserId,
+        organizationId: site.organizationId,
+        siteId: site.id,
+        resourceType: "collection",
+        resourceId: collection.id,
+        metadata: { slug: seed.slug, name: seed.name, entries: order, hasRoutes: collection.hasRoutes },
+      });
+    }
+    return { ids, warnings, seeded };
   }
 
   /* ---------------------------------------------------------- render maps */

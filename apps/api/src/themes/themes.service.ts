@@ -8,6 +8,7 @@ import { planThemeInstall, type InstallPlan } from "@yourcms/theme-engine";
 import { CONTENT_SCHEMA_VERSION, type ContentBlock, type PageContent } from "@yourcms/shared-types";
 import { GlobalStyles, Page, PageSeo, Site, SiteTheme, Theme, ThemeTemplate, ThemeVersion } from "../entities";
 import { mergeStyleTokens, SiteDocumentsService } from "../documents/documents.service";
+import { CollectionsService } from "../collections/collections.service";
 import { AuditService } from "../platform/audit.service";
 import { ThemeCatalog } from "./theme-catalog";
 
@@ -46,6 +47,7 @@ export class ThemesService {
     private readonly catalog: ThemeCatalog,
     private readonly audit: AuditService,
     private readonly documents: SiteDocumentsService,
+    private readonly collections: CollectionsService,
   ) {}
 
   gallery(): ThemeSummary[] {
@@ -175,6 +177,31 @@ export class ThemesService {
     await this.saveVersion(themeRow, plan, actorUserId);
     await this.saveTemplates(themeRow, plan);
 
+    // Seed the theme's collections (blog posts, news, faculty…) BEFORE page
+    // creation, then rewrite slug references in the planned content to the
+    // created collection ids. Theme content binds collection-list blocks by
+    // the seed SLUG (ids are unknowable at authoring time). Pages are cloned
+    // first: inline manifest content is returned by reference and the catalog
+    // caches manifests — in-place rewrites would poison later installs.
+    const seedResult =
+      plan.collections.length > 0
+        ? await this.collections.seedThemeCollections(site, plan.collections, actorUserId)
+        : { ids: new Map<string, string>(), warnings: [] as string[], seeded: [] as string[] };
+    if (seedResult.ids.size > 0) {
+      for (const planned of plan.pages) {
+        planned.blocks = structuredClone(planned.blocks);
+        this.rewriteCollectionRefs(planned.blocks, seedResult.ids);
+      }
+      for (const layout of plan.layouts) {
+        layout.headerBlocks = structuredClone(layout.headerBlocks);
+        layout.footerBlocks = structuredClone(layout.footerBlocks);
+        layout.sidebarBlocks = structuredClone(layout.sidebarBlocks);
+        this.rewriteCollectionRefs(layout.headerBlocks, seedResult.ids);
+        this.rewriteCollectionRefs(layout.footerBlocks, seedResult.ids);
+        this.rewriteCollectionRefs(layout.sidebarBlocks, seedResult.ids);
+      }
+    }
+
     const created: string[] = [];
     let order = await this.pages.count({ where: { siteId: site.id } });
     for (const planned of plan.pages) {
@@ -239,9 +266,27 @@ export class ThemesService {
       createdPages: created,
       skippedPages: existingSlugs,
       layouts: plan.layouts.map((layout) => layout.id),
-      warnings: plan.warnings,
+      seededCollections: seedResult.seeded,
+      warnings: [...plan.warnings, ...seedResult.warnings],
       activated: binding.activatedAt !== null,
     };
+  }
+
+  /** Replace collection-list `collectionId` slug references with seeded UUIDs (in place). */
+  private rewriteCollectionRefs(blocks: unknown[], ids: Map<string, string>): void {
+    for (const block of blocks) {
+      if (!block || typeof block !== "object") continue;
+      const record = block as { type?: string; props?: Record<string, unknown>; children?: unknown[] };
+      if (
+        record.type === "collection-list" &&
+        record.props &&
+        typeof record.props.collectionId === "string" &&
+        ids.has(record.props.collectionId)
+      ) {
+        record.props.collectionId = ids.get(record.props.collectionId) as string;
+      }
+      if (Array.isArray(record.children)) this.rewriteCollectionRefs(record.children, ids);
+    }
   }
 
   async resetSlots(site: Site, actorUserId: string, slot?: "header" | "footer") {

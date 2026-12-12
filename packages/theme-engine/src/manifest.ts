@@ -96,6 +96,9 @@ export const themeManifestSchema = z
           .object({
             slug: z.string().regex(/^[a-z0-9-]+$/).max(60),
             name: z.string().max(80),
+            description: z.string().max(320).optional(),
+            /** Serve /c/<slug> dynamic routes for published entries (default true). */
+            hasRoutes: z.boolean().default(true),
             fields: z
               .array(
                 z
