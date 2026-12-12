@@ -1,0 +1,2593 @@
+{
+  "id": "meridian",
+  "name": "Meridian",
+  "version": "1.0.0",
+  "description": "Premium corporate and enterprise theme: navy and warm-gold identity, serif display type, spacious layouts and a complete advisory website with a seeded insights blog.",
+  "author": "YourCMS Core Team",
+  "license": "MIT",
+  "category": "business",
+  "tags": [
+    "corporate",
+    "enterprise",
+    "consulting",
+    "professional",
+    "business"
+  ],
+  "supportsDarkMode": true,
+  "minimumPlanSlug": "free",
+  "capabilities": {
+    "blog": true,
+    "forms": true,
+    "gallery": false,
+    "ecommerce": false
+  },
+  "tokens": {
+    "id": "meridian",
+    "name": "Meridian",
+    "mode": "light",
+    "colors": {
+      "primary": "oklch(0.38 0.09 255)",
+      "primaryForeground": "oklch(0.98 0.005 255)",
+      "secondary": "oklch(0.55 0.04 255)",
+      "secondaryForeground": "oklch(0.98 0.005 255)",
+      "accent": "oklch(0.72 0.12 85)",
+      "accentForeground": "oklch(0.25 0.04 85)",
+      "background": "oklch(0.985 0.003 250)",
+      "foreground": "oklch(0.22 0.03 255)",
+      "muted": "oklch(0.955 0.006 250)",
+      "mutedForeground": "oklch(0.48 0.02 255)",
+      "card": "oklch(1 0 0)",
+      "cardForeground": "oklch(0.22 0.03 255)",
+      "border": "oklch(0.9 0.008 250)",
+      "input": "oklch(0.9 0.008 250)",
+      "ring": "oklch(0.45 0.1 255)",
+      "success": "oklch(0.6 0.15 150)",
+      "warning": "oklch(0.75 0.15 85)",
+      "destructive": "oklch(0.55 0.22 25)",
+      "overlay": "oklch(0.2 0.02 255)"
+    },
+    "gradients": {
+      "hero": "linear-gradient(120deg, oklch(0.97 0.012 250) 0%, oklch(0.94 0.022 255) 55%, oklch(0.955 0.02 85) 100%)",
+      "accent": "linear-gradient(90deg, oklch(0.38 0.09 255), oklch(0.52 0.08 225))",
+      "mesh": "radial-gradient(at 18% 22%, oklch(0.94 0.03 255 / 0.85), transparent 55%), radial-gradient(at 82% 28%, oklch(0.95 0.03 85 / 0.75), transparent 50%), radial-gradient(at 62% 86%, oklch(0.95 0.02 250 / 0.8), transparent 55%)"
+    },
+    "typography": {
+      "fontSans": "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+      "fontDisplay": "Georgia, 'Times New Roman', 'Palatino Linotype', serif",
+      "baseSize": "17px",
+      "scaleRatio": 1.25,
+      "headingWeight": 700,
+      "bodyWeight": 400,
+      "lineHeight": 1.55,
+      "letterSpacing": "-0.01em"
+    },
+    "spacing": {
+      "sectionY": "6.5rem",
+      "containerMax": "72rem",
+      "containerNarrow": "54rem",
+      "gutter": "1.75rem",
+      "radius": "0.5rem",
+      "radiusLarge": "1rem"
+    },
+    "effects": {
+      "shadowSm": "0 1px 2px oklch(0.2 0.02 255 / 0.06)",
+      "shadowMd": "0 10px 26px -12px oklch(0.25 0.04 255 / 0.2)",
+      "shadowLg": "0 28px 64px -24px oklch(0.25 0.04 255 / 0.32)",
+      "shadowGlow": "0 0 36px oklch(0.72 0.12 85 / 0.3)",
+      "blur": "10px",
+      "transitionFast": "150ms",
+      "transitionBase": "250ms"
+    },
+    "motion": {
+      "enabled": true,
+      "defaultPreset": "fade-in",
+      "intensity": "subtle"
+    },
+    "layout": {
+      "headerStyle": "bordered",
+      "footerStyle": "dark",
+      "cardStyle": "bordered",
+      "cornerStyle": "soft",
+      "density": "spacious"
+    }
+  },
+  "styles": {
+    "animations": {
+      "heroReveal": {
+        "preset": "text-reveal",
+        "trigger": "on-load",
+        "duration": 0.9,
+        "stagger": 0.06
+      },
+      "sectionRise": {
+        "preset": "slide-up",
+        "trigger": "on-scroll",
+        "distance": 36,
+        "duration": 0.7
+      },
+      "cardStagger": {
+        "preset": "stagger",
+        "trigger": "on-scroll",
+        "stagger": 0.12,
+        "duration": 0.6
+      },
+      "numberCount": {
+        "preset": "counter",
+        "trigger": "on-scroll",
+        "duration": 1.4
+      }
+    }
+  },
+  "layouts": [
+    {
+      "id": "standard",
+      "label": "Standard",
+      "description": "Bordered sticky header over boxed content with a dark footer.",
+      "slots": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "grid": {
+        "hasSidebar": false,
+        "contentWidth": "boxed"
+      },
+      "headerBlocks": [
+        {
+          "type": "navbar",
+          "version": 1,
+          "props": {
+            "links": [
+              {
+                "label": "Home",
+                "href": "/",
+                "newTab": false,
+                "highlight": false,
+                "children": []
+              },
+              {
+                "label": "About",
+                "href": "/about",
+                "newTab": false,
+                "highlight": false,
+                "children": []
+              },
+              {
+                "label": "Services",
+                "href": "/services",
+                "newTab": false,
+                "highlight": false,
+                "children": []
+              },
+              {
+                "label": "Team",
+                "href": "/team",
+                "newTab": false,
+                "highlight": false,
+                "children": []
+              },
+              {
+                "label": "Case Studies",
+                "href": "/case-studies",
+                "newTab": false,
+                "highlight": false,
+                "children": []
+              },
+              {
+                "label": "Blog",
+                "href": "/blog",
+                "newTab": false,
+                "highlight": false,
+                "children": []
+              },
+              {
+                "label": "Contact",
+                "href": "/contact",
+                "newTab": false,
+                "highlight": false,
+                "children": []
+              }
+            ],
+            "style": "bordered",
+            "sticky": true,
+            "showLogo": true,
+            "centerLinks": false,
+            "mobile": "drawer",
+            "ctaLabel": "Start a project",
+            "ctaHref": "/contact"
+          },
+          "id": "standardl-123"
+        }
+      ],
+      "footerBlocks": [
+        {
+          "type": "footer",
+          "version": 1,
+          "props": {
+            "groups": [
+              {
+                "title": "Company",
+                "links": [
+                  {
+                    "label": "About",
+                    "href": "/about"
+                  },
+                  {
+                    "label": "Team",
+                    "href": "/team"
+                  },
+                  {
+                    "label": "Contact",
+                    "href": "/contact"
+                  }
+                ]
+              },
+              {
+                "title": "Services",
+                "links": [
+                  {
+                    "label": "Strategy",
+                    "href": "/services"
+                  },
+                  {
+                    "label": "Operations",
+                    "href": "/services"
+                  },
+                  {
+                    "label": "Digital",
+                    "href": "/services"
+                  }
+                ]
+              },
+              {
+                "title": "Resources",
+                "links": [
+                  {
+                    "label": "Case Studies",
+                    "href": "/case-studies"
+                  },
+                  {
+                    "label": "Blog",
+                    "href": "/blog"
+                  },
+                  {
+                    "label": "Privacy",
+                    "href": "/privacy"
+                  }
+                ]
+              }
+            ],
+            "socials": [],
+            "newsletter": false,
+            "background": "dark",
+            "copyright": "\u00a9 {year} Your Company. All rights reserved.",
+            "tagline": "Meridian Advisory Group \u2014 clarity for complex decisions.",
+            "legalLinks": [
+              {
+                "label": "Privacy policy",
+                "href": "/privacy"
+              }
+            ]
+          },
+          "id": "standardl-124"
+        }
+      ]
+    },
+    {
+      "id": "wide",
+      "label": "Wide",
+      "description": "Full-width content for immersive case-study pages.",
+      "slots": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "grid": {
+        "hasSidebar": false,
+        "contentWidth": "full"
+      },
+      "headerBlocks": [
+        {
+          "type": "navbar",
+          "version": 1,
+          "props": {
+            "links": [
+              {
+                "label": "Home",
+                "href": "/",
+                "newTab": false,
+                "highlight": false,
+                "children": []
+              },
+              {
+                "label": "About",
+                "href": "/about",
+                "newTab": false,
+                "highlight": false,
+                "children": []
+              },
+              {
+                "label": "Services",
+                "href": "/services",
+                "newTab": false,
+                "highlight": false,
+                "children": []
+              },
+              {
+                "label": "Team",
+                "href": "/team",
+                "newTab": false,
+                "highlight": false,
+                "children": []
+              },
+              {
+                "label": "Case Studies",
+                "href": "/case-studies",
+                "newTab": false,
+                "highlight": false,
+                "children": []
+              },
+              {
+                "label": "Blog",
+                "href": "/blog",
+                "newTab": false,
+                "highlight": false,
+                "children": []
+              },
+              {
+                "label": "Contact",
+                "href": "/contact",
+                "newTab": false,
+                "highlight": false,
+                "children": []
+              }
+            ],
+            "style": "solid",
+            "sticky": true,
+            "showLogo": true,
+            "centerLinks": false,
+            "mobile": "drawer",
+            "ctaLabel": "Start a project",
+            "ctaHref": "/contact"
+          },
+          "id": "widel-125"
+        }
+      ],
+      "footerBlocks": [
+        {
+          "type": "footer",
+          "version": 1,
+          "props": {
+            "groups": [
+              {
+                "title": "Company",
+                "links": [
+                  {
+                    "label": "About",
+                    "href": "/about"
+                  },
+                  {
+                    "label": "Team",
+                    "href": "/team"
+                  },
+                  {
+                    "label": "Contact",
+                    "href": "/contact"
+                  }
+                ]
+              },
+              {
+                "title": "Services",
+                "links": [
+                  {
+                    "label": "Strategy",
+                    "href": "/services"
+                  },
+                  {
+                    "label": "Operations",
+                    "href": "/services"
+                  },
+                  {
+                    "label": "Digital",
+                    "href": "/services"
+                  }
+                ]
+              },
+              {
+                "title": "Resources",
+                "links": [
+                  {
+                    "label": "Case Studies",
+                    "href": "/case-studies"
+                  },
+                  {
+                    "label": "Blog",
+                    "href": "/blog"
+                  },
+                  {
+                    "label": "Privacy",
+                    "href": "/privacy"
+                  }
+                ]
+              }
+            ],
+            "socials": [],
+            "newsletter": false,
+            "background": "dark",
+            "copyright": "\u00a9 {year} Your Company. All rights reserved.",
+            "tagline": "Meridian Advisory Group \u2014 clarity for complex decisions.",
+            "legalLinks": [
+              {
+                "label": "Privacy policy",
+                "href": "/privacy"
+              }
+            ]
+          },
+          "id": "widel-126"
+        }
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "slug": "/",
+      "title": "Meridian Advisory",
+      "description": "Corporate strategy, operations and digital advisory for the mid-market.",
+      "layout": "standard",
+      "status": "published",
+      "showInNavigation": true,
+      "navigationLabel": "Home",
+      "content": {
+        "blocks": [
+          {
+            "type": "hero",
+            "version": 1,
+            "props": {
+              "eyebrow": "Meridian Advisory Group",
+              "heading": {
+                "text": "Clarity for complex decisions"
+              },
+              "subheading": [
+                {
+                  "text": "We partner with mid-market leadership teams on strategy, operations and digital transformation that actually lands."
+                }
+              ],
+              "background": "gradient",
+              "height": "lg",
+              "align": "left",
+              "buttons": [
+                {
+                  "label": "Talk to our team",
+                  "href": "/contact",
+                  "style": "primary"
+                },
+                {
+                  "label": "Explore services",
+                  "href": "/services",
+                  "style": "outline"
+                }
+              ],
+              "socialProof": "Trusted by 120+ leadership teams",
+              "overlay": 0.2
+            },
+            "animation": {
+              "preset": "text-reveal",
+              "trigger": "on-load",
+              "duration": 0.9,
+              "stagger": 0.06
+            },
+            "id": "homem-001"
+          },
+          {
+            "type": "section",
+            "version": 1,
+            "props": {
+              "container": "boxed",
+              "gap": "md",
+              "paddingY": "lg",
+              "background": "none",
+              "divider": false,
+              "columns": "auto",
+              "reverseOnMobile": false
+            },
+            "children": [
+              {
+                "type": "stats",
+                "version": 1,
+                "props": {
+                  "items": [
+                    {
+                      "value": "120",
+                      "suffix": "+",
+                      "label": "Client engagements"
+                    },
+                    {
+                      "value": "18",
+                      "suffix": " yrs",
+                      "label": "Average partner experience"
+                    },
+                    {
+                      "value": "94",
+                      "suffix": "%",
+                      "label": "Client retention"
+                    }
+                  ],
+                  "columns": 3,
+                  "animate": true
+                },
+                "animation": {
+                  "preset": "counter",
+                  "trigger": "on-scroll",
+                  "duration": 1.4
+                },
+                "id": "homem-003"
+              }
+            ],
+            "id": "homem-002"
+          },
+          {
+            "type": "section",
+            "version": 1,
+            "props": {
+              "container": "boxed",
+              "gap": "md",
+              "paddingY": "xl",
+              "background": "none",
+              "divider": false,
+              "columns": "auto",
+              "reverseOnMobile": false
+            },
+            "children": [
+              {
+                "type": "heading",
+                "version": 1,
+                "props": {
+                  "text": "What we do",
+                  "level": 2,
+                  "align": "center",
+                  "size": "xl",
+                  "tone": "default",
+                  "weight": "bold",
+                  "balance": false,
+                  "gradient": false,
+                  "underlineAccent": false
+                },
+                "animation": {
+                  "preset": "fade-in",
+                  "trigger": "on-scroll",
+                  "duration": 0.6
+                },
+                "id": "homem-005"
+              },
+              {
+                "type": "paragraph",
+                "version": 1,
+                "props": {
+                  "text": "Three disciplines, one senior team: strategy that holds up, operations that scale, and technology that earns its keep.",
+                  "size": "lg",
+                  "align": "center",
+                  "tone": "muted",
+                  "lead": true,
+                  "maxWidth": "prose",
+                  "allowMarkdown": false
+                },
+                "id": "homem-006"
+              },
+              {
+                "type": "feature-grid",
+                "version": 1,
+                "props": {
+                  "features": [
+                    {
+                      "icon": "compass",
+                      "title": "Corporate strategy",
+                      "description": "Market entry, portfolio choices and board-level decision support."
+                    },
+                    {
+                      "icon": "settings",
+                      "title": "Operations",
+                      "description": "Process redesign, cost-to-serve and delivery governance."
+                    },
+                    {
+                      "icon": "monitor",
+                      "title": "Digital & data",
+                      "description": "Operating models, platforms and data foundations."
+                    }
+                  ],
+                  "columns": 3,
+                  "style": "cards"
+                },
+                "animation": {
+                  "preset": "stagger",
+                  "trigger": "on-scroll",
+                  "stagger": 0.12,
+                  "duration": 0.6
+                },
+                "id": "homem-007"
+              }
+            ],
+            "id": "homem-004"
+          },
+          {
+            "type": "section",
+            "version": 1,
+            "props": {
+              "container": "narrow",
+              "gap": "md",
+              "paddingY": "lg",
+              "background": "muted",
+              "divider": false,
+              "columns": "auto",
+              "reverseOnMobile": false
+            },
+            "children": [
+              {
+                "type": "quote",
+                "version": 1,
+                "props": {
+                  "text": "Meridian gave our board a single, honest picture of where the business stood. The plan that followed was agreed in one meeting.",
+                  "align": "center",
+                  "author": "Elena Marsh",
+                  "role": "CEO, Northbridge Industrial"
+                },
+                "animation": {
+                  "preset": "reveal",
+                  "trigger": "on-scroll",
+                  "duration": 0.8
+                },
+                "id": "homem-009"
+              }
+            ],
+            "id": "homem-008"
+          },
+          {
+            "type": "section",
+            "version": 1,
+            "props": {
+              "container": "boxed",
+              "gap": "md",
+              "paddingY": "xl",
+              "background": "gradient",
+              "divider": false,
+              "columns": "auto",
+              "reverseOnMobile": false
+            },
+            "children": [
+              {
+                "type": "heading",
+                "version": 1,
+                "props": {
+                  "text": "Ready when your strategy is",
+                  "level": 2,
+                  "align": "center",
+                  "size": "xl",
+                  "tone": "default",
+                  "weight": "bold",
+                  "balance": false,
+                  "gradient": false,
+                  "underlineAccent": false
+                },
+                "id": "homem-011"
+              },
+              {
+                "type": "paragraph",
+                "version": 1,
+                "props": {
+                  "text": "Start with a 45-minute conversation. No decks required.",
+                  "size": "md",
+                  "align": "center",
+                  "tone": "muted",
+                  "lead": false,
+                  "maxWidth": "prose",
+                  "allowMarkdown": false
+                },
+                "id": "homem-012"
+              },
+              {
+                "type": "spacer",
+                "version": 1,
+                "props": {
+                  "height": "1rem",
+                  "showOnMobile": true
+                },
+                "id": "homem-013"
+              },
+              {
+                "type": "cta-button",
+                "version": 1,
+                "props": {
+                  "label": "Start a project",
+                  "href": "/contact",
+                  "variant": "primary",
+                  "size": "lg",
+                  "iconPosition": "right",
+                  "fullWidth": false,
+                  "newTab": false,
+                  "align": "center"
+                },
+                "animation": {
+                  "preset": "fade-in",
+                  "trigger": "on-scroll",
+                  "duration": 0.6
+                },
+                "id": "homem-014"
+              }
+            ],
+            "id": "homem-010"
+          }
+        ]
+      }
+    },
+    {
+      "slug": "/about",
+      "title": "About Meridian",
+      "description": "Who we are and how we work.",
+      "layout": "standard",
+      "status": "published",
+      "showInNavigation": true,
+      "navigationLabel": "About",
+      "content": {
+        "blocks": [
+          {
+            "type": "section",
+            "version": 1,
+            "props": {
+              "container": "narrow",
+              "gap": "md",
+              "paddingY": "xl",
+              "background": "muted",
+              "divider": false,
+              "columns": "auto",
+              "reverseOnMobile": false
+            },
+            "children": [
+              {
+                "type": "heading",
+                "version": 1,
+                "props": {
+                  "text": "About Meridian",
+                  "level": 1,
+                  "align": "left",
+                  "size": "xl",
+                  "tone": "default",
+                  "weight": "bold",
+                  "balance": false,
+                  "gradient": false,
+                  "underlineAccent": false
+                },
+                "animation": {
+                  "preset": "fade-in",
+                  "trigger": "on-scroll",
+                  "duration": 0.6
+                },
+                "id": "aboutm-016"
+              },
+              {
+                "type": "paragraph",
+                "version": 1,
+                "props": {
+                  "text": "Meridian is a senior advisory group for mid-market companies. We are deliberately small: every engagement is led by a partner who stays from the first workshop to the last hand-off.",
+                  "size": "lg",
+                  "align": "left",
+                  "tone": "default",
+                  "lead": true,
+                  "maxWidth": "prose",
+                  "allowMarkdown": false
+                },
+                "id": "aboutm-017"
+              },
+              {
+                "type": "paragraph",
+                "version": 1,
+                "props": {
+                  "text": "We believe good advice is measurable. So we define outcomes with you before the work begins, and we report against them at every checkpoint.",
+                  "size": "md",
+                  "align": "left",
+                  "tone": "muted",
+                  "lead": false,
+                  "maxWidth": "prose",
+                  "allowMarkdown": false
+                },
+                "id": "aboutm-018"
+              }
+            ],
+            "id": "aboutm-015"
+          },
+          {
+            "type": "section",
+            "version": 1,
+            "props": {
+              "container": "boxed",
+              "gap": "md",
+              "paddingY": "xl",
+              "background": "none",
+              "divider": false,
+              "columns": "auto",
+              "reverseOnMobile": false
+            },
+            "children": [
+              {
+                "type": "heading",
+                "version": 1,
+                "props": {
+                  "text": "Mission & values",
+                  "level": 2,
+                  "align": "left",
+                  "size": "xl",
+                  "tone": "default",
+                  "weight": "bold",
+                  "balance": false,
+                  "gradient": false,
+                  "underlineAccent": false
+                },
+                "id": "aboutm-020"
+              },
+              {
+                "type": "columns",
+                "version": 1,
+                "props": {
+                  "count": 2,
+                  "ratio": "equal",
+                  "gap": "lg",
+                  "align": "top"
+                },
+                "children": [
+                  {
+                    "type": "card",
+                    "version": 1,
+                    "props": {
+                      "padding": "lg",
+                      "radius": "lg",
+                      "shadow": "sm",
+                      "border": true,
+                      "background": "surface",
+                      "align": "start"
+                    },
+                    "children": [
+                      {
+                        "type": "badge",
+                        "version": 1,
+                        "props": {
+                          "text": "Mission",
+                          "tone": "primary",
+                          "dot": false
+                        },
+                        "id": "aboutm-023"
+                      },
+                      {
+                        "type": "heading",
+                        "version": 1,
+                        "props": {
+                          "text": "Make complexity legible",
+                          "level": 3,
+                          "align": "left",
+                          "size": "md",
+                          "tone": "default",
+                          "weight": "semibold",
+                          "balance": false,
+                          "gradient": false,
+                          "underlineAccent": false
+                        },
+                        "id": "aboutm-024"
+                      },
+                      {
+                        "type": "paragraph",
+                        "version": 1,
+                        "props": {
+                          "text": "Leadership teams deserve advice that is clear, evidence-based and free of jargon.",
+                          "size": "sm",
+                          "align": "left",
+                          "tone": "muted",
+                          "lead": false,
+                          "maxWidth": "prose",
+                          "allowMarkdown": false
+                        },
+                        "id": "aboutm-025"
+                      }
+                    ],
+                    "id": "aboutm-022"
+                  },
+                  {
+                    "type": "card",
+                    "version": 1,
+                    "props": {
+                      "padding": "lg",
+                      "radius": "lg",
+                      "shadow": "sm",
+                      "border": true,
+                      "background": "surface",
+                      "align": "start"
+                    },
+                    "children": [
+                      {
+                        "type": "badge",
+                        "version": 1,
+                        "props": {
+                          "text": "Values",
+                          "tone": "accent",
+                          "dot": false
+                        },
+                        "id": "aboutm-027"
+                      },
+                      {
+                        "type": "heading",
+                        "version": 1,
+                        "props": {
+                          "text": "Senior, honest, accountable",
+                          "level": 3,
+                          "align": "left",
+                          "size": "md",
+                          "tone": "default",
+                          "weight": "semibold",
+                          "balance": false,
+                          "gradient": false,
+                          "underlineAccent": false
+                        },
+                        "id": "aboutm-028"
+                      },
+                      {
+                        "type": "paragraph",
+                        "version": 1,
+                        "props": {
+                          "text": "The people who sell the work are the people who do the work. Every finding is one we would act on ourselves.",
+                          "size": "sm",
+                          "align": "left",
+                          "tone": "muted",
+                          "lead": false,
+                          "maxWidth": "prose",
+                          "allowMarkdown": false
+                        },
+                        "id": "aboutm-029"
+                      }
+                    ],
+                    "id": "aboutm-026"
+                  }
+                ],
+                "animation": {
+                  "preset": "stagger",
+                  "trigger": "on-scroll",
+                  "stagger": 0.12,
+                  "duration": 0.6
+                },
+                "id": "aboutm-021"
+              }
+            ],
+            "id": "aboutm-019"
+          },
+          {
+            "type": "section",
+            "version": 1,
+            "props": {
+              "container": "narrow",
+              "gap": "md",
+              "paddingY": "xl",
+              "background": "none",
+              "divider": false,
+              "columns": "auto",
+              "reverseOnMobile": false
+            },
+            "children": [
+              {
+                "type": "heading",
+                "version": 1,
+                "props": {
+                  "text": "Our story",
+                  "level": 2,
+                  "align": "left",
+                  "size": "xl",
+                  "tone": "default",
+                  "weight": "bold",
+                  "balance": false,
+                  "gradient": false,
+                  "underlineAccent": false
+                },
+                "id": "aboutm-031"
+              },
+              {
+                "type": "timeline",
+                "version": 1,
+                "props": {
+                  "items": [
+                    {
+                      "date": "2008",
+                      "title": "Founded",
+                      "description": "Two partners and a simple promise: no junior hand-offs."
+                    },
+                    {
+                      "date": "2014",
+                      "title": "First hundred clients",
+                      "description": "Advisory expanded from operations into digital and data."
+                    },
+                    {
+                      "date": "2020",
+                      "title": "Board practice",
+                      "description": "Formal governance and audit advisory added for regulated clients."
+                    },
+                    {
+                      "date": "2026",
+                      "title": "Today",
+                      "description": "Forty senior practitioners serving clients across eight industries."
+                    }
+                  ]
+                },
+                "animation": {
+                  "preset": "stagger",
+                  "trigger": "on-scroll",
+                  "stagger": 0.12,
+                  "duration": 0.6
+                },
+                "id": "aboutm-032"
+              }
+            ],
+            "id": "aboutm-030"
+          },
+          {
+            "type": "section",
+            "version": 1,
+            "props": {
+              "container": "boxed",
+              "gap": "md",
+              "paddingY": "md",
+              "background": "none",
+              "divider": false,
+              "columns": "auto",
+              "reverseOnMobile": false
+            },
+            "children": [
+              {
+                "type": "cta-button",
+                "version": 1,
+                "props": {
+                  "label": "Meet the team",
+                  "href": "/team",
+                  "variant": "outline",
+                  "size": "md",
+                  "iconPosition": "right",
+                  "fullWidth": false,
+                  "newTab": false,
+                  "align": "left"
+                },
+                "id": "aboutm-034"
+              }
+            ],
+            "id": "aboutm-033"
+          }
+        ]
+      }
+    },
+    {
+      "slug": "/services",
+      "title": "Services",
+      "description": "Strategy, operations and digital advisory.",
+      "layout": "standard",
+      "status": "published",
+      "showInNavigation": true,
+      "navigationLabel": "Services",
+      "content": {
+        "blocks": [
+          {
+            "type": "hero",
+            "version": 1,
+            "props": {
+              "eyebrow": "Advisory services",
+              "heading": {
+                "text": "Work that moves the number"
+              },
+              "subheading": [
+                {
+                  "text": "Three practices built around the decisions mid-market leaders actually face."
+                }
+              ],
+              "background": "none",
+              "height": "sm",
+              "align": "left",
+              "buttons": [
+                {
+                  "label": "Discuss an engagement",
+                  "href": "/contact",
+                  "style": "primary"
+                }
+              ],
+              "socialProof": "",
+              "overlay": 0.2
+            },
+            "id": "servicesm-035"
+          },
+          {
+            "type": "section",
+            "version": 1,
+            "props": {
+              "container": "boxed",
+              "gap": "md",
+              "paddingY": "lg",
+              "background": "none",
+              "divider": false,
+              "columns": "auto",
+              "reverseOnMobile": false
+            },
+            "children": [
+              {
+                "type": "feature-grid",
+                "version": 1,
+                "props": {
+                  "features": [
+                    {
+                      "icon": "target",
+                      "title": "Market entry",
+                      "description": "Sizing, sequencing and go-to-market for new segments."
+                    },
+                    {
+                      "icon": "briefcase",
+                      "title": "Portfolio strategy",
+                      "description": "Where to invest, where to exit, and why now."
+                    },
+                    {
+                      "icon": "workflow",
+                      "title": "Operating model",
+                      "description": "Org design, decision rights and cadence."
+                    },
+                    {
+                      "icon": "database",
+                      "title": "Data foundations",
+                      "description": "Warehouses, governance and reporting you can trust."
+                    }
+                  ],
+                  "columns": 4,
+                  "style": "bordered"
+                },
+                "animation": {
+                  "preset": "stagger",
+                  "trigger": "on-scroll",
+                  "stagger": 0.12,
+                  "duration": 0.6
+                },
+                "id": "servicesm-037"
+              }
+            ],
+            "id": "servicesm-036"
+          },
+          {
+            "type": "section",
+            "version": 1,
+            "props": {
+              "container": "boxed",
+              "gap": "md",
+              "paddingY": "xl",
+              "background": "none",
+              "divider": false,
+              "columns": "auto",
+              "reverseOnMobile": false
+            },
+            "children": [
+              {
+                "type": "heading",
+                "version": 1,
+                "props": {
+                  "text": "How an engagement runs",
+                  "level": 2,
+                  "align": "left",
+                  "size": "lg",
+                  "tone": "default",
+                  "weight": "bold",
+                  "balance": false,
+                  "gradient": false,
+                  "underlineAccent": false
+                },
+                "id": "servicesm-039"
+              },
+              {
+                "type": "columns",
+                "version": 1,
+                "props": {
+                  "count": 2,
+                  "ratio": "wide-left",
+                  "gap": "xl",
+                  "align": "center"
+                },
+                "children": [
+                  {
+                    "type": "card",
+                    "version": 1,
+                    "props": {
+                      "padding": "lg",
+                      "radius": "lg",
+                      "shadow": "sm",
+                      "border": true,
+                      "background": "surface",
+                      "align": "start"
+                    },
+                    "children": [
+                      {
+                        "type": "badge",
+                        "version": 1,
+                        "props": {
+                          "text": "Phase 01",
+                          "tone": "accent",
+                          "dot": false
+                        },
+                        "id": "servicesm-042"
+                      },
+                      {
+                        "type": "heading",
+                        "version": 1,
+                        "props": {
+                          "text": "Diagnose",
+                          "level": 3,
+                          "align": "left",
+                          "size": "md",
+                          "tone": "default",
+                          "weight": "semibold",
+                          "balance": false,
+                          "gradient": false,
+                          "underlineAccent": false
+                        },
+                        "id": "servicesm-043"
+                      },
+                      {
+                        "type": "paragraph",
+                        "version": 1,
+                        "props": {
+                          "text": "Interviews, data review and a board-ready picture of where you stand.",
+                          "size": "sm",
+                          "align": "left",
+                          "tone": "muted",
+                          "lead": false,
+                          "maxWidth": "prose",
+                          "allowMarkdown": false
+                        },
+                        "id": "servicesm-044"
+                      }
+                    ],
+                    "id": "servicesm-041"
+                  },
+                  {
+                    "type": "card",
+                    "version": 1,
+                    "props": {
+                      "padding": "lg",
+                      "radius": "lg",
+                      "shadow": "sm",
+                      "border": true,
+                      "background": "gradient",
+                      "align": "start"
+                    },
+                    "children": [
+                      {
+                        "type": "badge",
+                        "version": 1,
+                        "props": {
+                          "text": "Phase 02",
+                          "tone": "primary",
+                          "dot": false
+                        },
+                        "id": "servicesm-046"
+                      },
+                      {
+                        "type": "heading",
+                        "version": 1,
+                        "props": {
+                          "text": "Design",
+                          "level": 3,
+                          "align": "left",
+                          "size": "md",
+                          "tone": "default",
+                          "weight": "semibold",
+                          "balance": false,
+                          "gradient": false,
+                          "underlineAccent": false
+                        },
+                        "id": "servicesm-047"
+                      },
+                      {
+                        "type": "paragraph",
+                        "version": 1,
+                        "props": {
+                          "text": "Options with honest trade-offs, not a single pre-baked answer.",
+                          "size": "sm",
+                          "align": "left",
+                          "tone": "muted",
+                          "lead": false,
+                          "maxWidth": "prose",
+                          "allowMarkdown": false
+                        },
+                        "id": "servicesm-048"
+                      }
+                    ],
+                    "id": "servicesm-045"
+                  }
+                ],
+                "id": "servicesm-040"
+              },
+              {
+                "type": "spacer",
+                "version": 1,
+                "props": {
+                  "height": "2rem",
+                  "showOnMobile": true
+                },
+                "id": "servicesm-049"
+              },
+              {
+                "type": "columns",
+                "version": 1,
+                "props": {
+                  "count": 2,
+                  "ratio": "wide-right",
+                  "gap": "xl",
+                  "align": "center"
+                },
+                "children": [
+                  {
+                    "type": "card",
+                    "version": 1,
+                    "props": {
+                      "padding": "lg",
+                      "radius": "lg",
+                      "shadow": "sm",
+                      "border": true,
+                      "background": "gradient",
+                      "align": "start"
+                    },
+                    "children": [
+                      {
+                        "type": "badge",
+                        "version": 1,
+                        "props": {
+                          "text": "Phase 03",
+                          "tone": "primary",
+                          "dot": false
+                        },
+                        "id": "servicesm-052"
+                      },
+                      {
+                        "type": "heading",
+                        "version": 1,
+                        "props": {
+                          "text": "Deliver",
+                          "level": 3,
+                          "align": "left",
+                          "size": "md",
+                          "tone": "default",
+                          "weight": "semibold",
+                          "balance": false,
+                          "gradient": false,
+                          "underlineAccent": false
+                        },
+                        "id": "servicesm-053"
+                      },
+                      {
+                        "type": "paragraph",
+                        "version": 1,
+                        "props": {
+                          "text": "We run the workstreams with your team until the outcomes are real.",
+                          "size": "sm",
+                          "align": "left",
+                          "tone": "muted",
+                          "lead": false,
+                          "maxWidth": "prose",
+                          "allowMarkdown": false
+                        },
+                        "id": "servicesm-054"
+                      }
+                    ],
+                    "id": "servicesm-051"
+                  },
+                  {
+                    "type": "card",
+                    "version": 1,
+                    "props": {
+                      "padding": "lg",
+                      "radius": "lg",
+                      "shadow": "sm",
+                      "border": true,
+                      "background": "surface",
+                      "align": "start"
+                    },
+                    "children": [
+                      {
+                        "type": "badge",
+                        "version": 1,
+                        "props": {
+                          "text": "Phase 04",
+                          "tone": "accent",
+                          "dot": false
+                        },
+                        "id": "servicesm-056"
+                      },
+                      {
+                        "type": "heading",
+                        "version": 1,
+                        "props": {
+                          "text": "Embed",
+                          "level": 3,
+                          "align": "left",
+                          "size": "md",
+                          "tone": "default",
+                          "weight": "semibold",
+                          "balance": false,
+                          "gradient": false,
+                          "underlineAccent": false
+                        },
+                        "id": "servicesm-057"
+                      },
+                      {
+                        "type": "paragraph",
+                        "version": 1,
+                        "props": {
+                          "text": "Playbooks, dashboards and coaching so the capability stays after we leave.",
+                          "size": "sm",
+                          "align": "left",
+                          "tone": "muted",
+                          "lead": false,
+                          "maxWidth": "prose",
+                          "allowMarkdown": false
+                        },
+                        "id": "servicesm-058"
+                      }
+                    ],
+                    "id": "servicesm-055"
+                  }
+                ],
+                "animation": {
+                  "preset": "slide-up",
+                  "trigger": "on-scroll",
+                  "distance": 36,
+                  "duration": 0.7
+                },
+                "id": "servicesm-050"
+              }
+            ],
+            "id": "servicesm-038"
+          },
+          {
+            "type": "section",
+            "version": 1,
+            "props": {
+              "container": "boxed",
+              "gap": "md",
+              "paddingY": "xl",
+              "background": "muted",
+              "divider": false,
+              "columns": "auto",
+              "reverseOnMobile": false
+            },
+            "children": [
+              {
+                "type": "heading",
+                "version": 1,
+                "props": {
+                  "text": "Not sure where to start?",
+                  "level": 2,
+                  "align": "center",
+                  "size": "lg",
+                  "tone": "default",
+                  "weight": "bold",
+                  "balance": false,
+                  "gradient": false,
+                  "underlineAccent": false
+                },
+                "id": "servicesm-060"
+              },
+              {
+                "type": "paragraph",
+                "version": 1,
+                "props": {
+                  "text": "A 45-minute call is usually enough to find the first useful step.",
+                  "size": "md",
+                  "align": "center",
+                  "tone": "muted",
+                  "lead": false,
+                  "maxWidth": "prose",
+                  "allowMarkdown": false
+                },
+                "id": "servicesm-061"
+              },
+              {
+                "type": "spacer",
+                "version": 1,
+                "props": {
+                  "height": "0.5rem",
+                  "showOnMobile": true
+                },
+                "id": "servicesm-062"
+              },
+              {
+                "type": "cta-button",
+                "version": 1,
+                "props": {
+                  "label": "Book the call",
+                  "href": "/contact",
+                  "variant": "primary",
+                  "size": "md",
+                  "iconPosition": "right",
+                  "fullWidth": false,
+                  "newTab": false,
+                  "align": "center"
+                },
+                "id": "servicesm-063"
+              }
+            ],
+            "id": "servicesm-059"
+          }
+        ]
+      }
+    },
+    {
+      "slug": "/team",
+      "title": "Our Team",
+      "description": "The senior practitioners behind Meridian.",
+      "layout": "standard",
+      "status": "published",
+      "showInNavigation": true,
+      "navigationLabel": "Team",
+      "content": {
+        "blocks": [
+          {
+            "type": "section",
+            "version": 1,
+            "props": {
+              "container": "narrow",
+              "gap": "md",
+              "paddingY": "lg",
+              "background": "none",
+              "divider": false,
+              "columns": "auto",
+              "reverseOnMobile": false
+            },
+            "children": [
+              {
+                "type": "heading",
+                "version": 1,
+                "props": {
+                  "text": "The team",
+                  "level": 1,
+                  "align": "left",
+                  "size": "xl",
+                  "tone": "default",
+                  "weight": "bold",
+                  "balance": false,
+                  "gradient": false,
+                  "underlineAccent": false
+                },
+                "animation": {
+                  "preset": "fade-in",
+                  "trigger": "on-scroll",
+                  "duration": 0.6
+                },
+                "id": "teamm-065"
+              },
+              {
+                "type": "paragraph",
+                "version": 1,
+                "props": {
+                  "text": "Forty senior practitioners. No hand-offs to juniors learning on your budget.",
+                  "size": "lg",
+                  "align": "left",
+                  "tone": "muted",
+                  "lead": true,
+                  "maxWidth": "prose",
+                  "allowMarkdown": false
+                },
+                "id": "teamm-066"
+              }
+            ],
+            "id": "teamm-064"
+          },
+          {
+            "type": "section",
+            "version": 1,
+            "props": {
+              "container": "boxed",
+              "gap": "md",
+              "paddingY": "md",
+              "background": "none",
+              "divider": false,
+              "columns": "auto",
+              "reverseOnMobile": false
+            },
+            "children": [
+              {
+                "type": "team",
+                "version": 1,
+                "props": {
+                  "members": [
+                    {
+                      "name": "Elena Marsh",
+                      "role": "Managing Partner"
+                    },
+                    {
+                      "name": "Daniel Okafor",
+                      "role": "Head of Operations"
+                    },
+                    {
+                      "name": "Priya Raman",
+                      "role": "Digital & Data Lead"
+                    },
+                    {
+                      "name": "Thomas Berg",
+                      "role": "Board Advisory"
+                    }
+                  ],
+                  "columns": 4,
+                  "style": "cards"
+                },
+                "animation": {
+                  "preset": "stagger",
+                  "trigger": "on-scroll",
+                  "stagger": 0.12,
+                  "duration": 0.6
+                },
+                "id": "teamm-068"
+              }
+            ],
+            "id": "teamm-067"
+          },
+          {
+            "type": "section",
+            "version": 1,
+            "props": {
+              "container": "narrow",
+              "gap": "md",
+              "paddingY": "xl",
+              "background": "muted",
+              "divider": false,
+              "columns": "auto",
+              "reverseOnMobile": false
+            },
+            "children": [
+              {
+                "type": "heading",
+                "version": 1,
+                "props": {
+                  "text": "Join the team",
+                  "level": 2,
+                  "align": "left",
+                  "size": "lg",
+                  "tone": "default",
+                  "weight": "bold",
+                  "balance": false,
+                  "gradient": false,
+                  "underlineAccent": false
+                },
+                "id": "teamm-070"
+              },
+              {
+                "type": "paragraph",
+                "version": 1,
+                "props": {
+                  "text": "We hire senior practitioners who want to own outcomes, not slide decks.",
+                  "size": "md",
+                  "align": "left",
+                  "tone": "muted",
+                  "lead": false,
+                  "maxWidth": "prose",
+                  "allowMarkdown": false
+                },
+                "id": "teamm-071"
+              },
+              {
+                "type": "cta-button",
+                "version": 1,
+                "props": {
+                  "label": "See open roles",
+                  "href": "/contact",
+                  "variant": "outline",
+                  "size": "md",
+                  "iconPosition": "right",
+                  "fullWidth": false,
+                  "newTab": false,
+                  "align": "left"
+                },
+                "id": "teamm-072"
+              }
+            ],
+            "id": "teamm-069"
+          }
+        ]
+      }
+    },
+    {
+      "slug": "/case-studies",
+      "title": "Case Studies",
+      "description": "Selected client outcomes.",
+      "layout": "standard",
+      "status": "published",
+      "showInNavigation": true,
+      "navigationLabel": "Case Studies",
+      "content": {
+        "blocks": [
+          {
+            "type": "section",
+            "version": 1,
+            "props": {
+              "container": "narrow",
+              "gap": "md",
+              "paddingY": "lg",
+              "background": "none",
+              "divider": false,
+              "columns": "auto",
+              "reverseOnMobile": false
+            },
+            "children": [
+              {
+                "type": "heading",
+                "version": 1,
+                "props": {
+                  "text": "Selected outcomes",
+                  "level": 1,
+                  "align": "left",
+                  "size": "xl",
+                  "tone": "default",
+                  "weight": "bold",
+                  "balance": false,
+                  "gradient": false,
+                  "underlineAccent": false
+                },
+                "animation": {
+                  "preset": "fade-in",
+                  "trigger": "on-scroll",
+                  "duration": 0.6
+                },
+                "id": "casestudiem-074"
+              },
+              {
+                "type": "paragraph",
+                "version": 1,
+                "props": {
+                  "text": "Every engagement ends with a measurable change. A few examples, with client permission.",
+                  "size": "lg",
+                  "align": "left",
+                  "tone": "muted",
+                  "lead": true,
+                  "maxWidth": "prose",
+                  "allowMarkdown": false
+                },
+                "id": "casestudiem-075"
+              }
+            ],
+            "id": "casestudiem-073"
+          },
+          {
+            "type": "section",
+            "version": 1,
+            "props": {
+              "container": "boxed",
+              "gap": "md",
+              "paddingY": "md",
+              "background": "none",
+              "divider": false,
+              "columns": "auto",
+              "reverseOnMobile": false
+            },
+            "children": [
+              {
+                "type": "columns",
+                "version": 1,
+                "props": {
+                  "count": 3,
+                  "ratio": "equal",
+                  "gap": "lg",
+                  "align": "top"
+                },
+                "children": [
+                  {
+                    "type": "card",
+                    "version": 1,
+                    "props": {
+                      "padding": "lg",
+                      "radius": "lg",
+                      "shadow": "sm",
+                      "border": true,
+                      "background": "surface",
+                      "align": "start",
+                      "href": "/blog"
+                    },
+                    "children": [
+                      {
+                        "type": "badge",
+                        "version": 1,
+                        "props": {
+                          "text": "Manufacturing",
+                          "tone": "primary",
+                          "dot": false
+                        },
+                        "id": "casestudiem-079"
+                      },
+                      {
+                        "type": "heading",
+                        "version": 1,
+                        "props": {
+                          "text": "Rework cut by a third",
+                          "level": 3,
+                          "align": "left",
+                          "size": "md",
+                          "tone": "default",
+                          "weight": "semibold",
+                          "balance": false,
+                          "gradient": false,
+                          "underlineAccent": false
+                        },
+                        "id": "casestudiem-080"
+                      },
+                      {
+                        "type": "paragraph",
+                        "version": 1,
+                        "props": {
+                          "text": "A quality operating model across three plants reduced rework 31% in nine months.",
+                          "size": "sm",
+                          "align": "left",
+                          "tone": "muted",
+                          "lead": false,
+                          "maxWidth": "prose",
+                          "allowMarkdown": false
+                        },
+                        "id": "casestudiem-081"
+                      }
+                    ],
+                    "id": "casestudiem-078"
+                  },
+                  {
+                    "type": "card",
+                    "version": 1,
+                    "props": {
+                      "padding": "lg",
+                      "radius": "lg",
+                      "shadow": "sm",
+                      "border": true,
+                      "background": "surface",
+                      "align": "start",
+                      "href": "/blog"
+                    },
+                    "children": [
+                      {
+                        "type": "badge",
+                        "version": 1,
+                        "props": {
+                          "text": "Financial services",
+                          "tone": "accent",
+                          "dot": false
+                        },
+                        "id": "casestudiem-083"
+                      },
+                      {
+                        "type": "heading",
+                        "version": 1,
+                        "props": {
+                          "text": "Board reporting in two weeks",
+                          "level": 3,
+                          "align": "left",
+                          "size": "md",
+                          "tone": "default",
+                          "weight": "semibold",
+                          "balance": false,
+                          "gradient": false,
+                          "underlineAccent": false
+                        },
+                        "id": "casestudiem-084"
+                      },
+                      {
+                        "type": "paragraph",
+                        "version": 1,
+                        "props": {
+                          "text": "Monthly close compressed from six weeks to fourteen days with one source of truth.",
+                          "size": "sm",
+                          "align": "left",
+                          "tone": "muted",
+                          "lead": false,
+                          "maxWidth": "prose",
+                          "allowMarkdown": false
+                        },
+                        "id": "casestudiem-085"
+                      }
+                    ],
+                    "id": "casestudiem-082"
+                  },
+                  {
+                    "type": "card",
+                    "version": 1,
+                    "props": {
+                      "padding": "lg",
+                      "radius": "lg",
+                      "shadow": "sm",
+                      "border": true,
+                      "background": "surface",
+                      "align": "start",
+                      "href": "/blog"
+                    },
+                    "children": [
+                      {
+                        "type": "badge",
+                        "version": 1,
+                        "props": {
+                          "text": "Retail",
+                          "tone": "primary",
+                          "dot": false
+                        },
+                        "id": "casestudiem-087"
+                      },
+                      {
+                        "type": "heading",
+                        "version": 1,
+                        "props": {
+                          "text": "Omnichannel launch",
+                          "level": 3,
+                          "align": "left",
+                          "size": "md",
+                          "tone": "default",
+                          "weight": "semibold",
+                          "balance": false,
+                          "gradient": false,
+                          "underlineAccent": false
+                        },
+                        "id": "casestudiem-088"
+                      },
+                      {
+                        "type": "paragraph",
+                        "version": 1,
+                        "props": {
+                          "text": "Inventory visibility across 140 stores, launched in one quarter.",
+                          "size": "sm",
+                          "align": "left",
+                          "tone": "muted",
+                          "lead": false,
+                          "maxWidth": "prose",
+                          "allowMarkdown": false
+                        },
+                        "id": "casestudiem-089"
+                      }
+                    ],
+                    "id": "casestudiem-086"
+                  }
+                ],
+                "animation": {
+                  "preset": "stagger",
+                  "trigger": "on-scroll",
+                  "stagger": 0.12,
+                  "duration": 0.6
+                },
+                "id": "casestudiem-077"
+              }
+            ],
+            "id": "casestudiem-076"
+          },
+          {
+            "type": "section",
+            "version": 1,
+            "props": {
+              "container": "narrow",
+              "gap": "md",
+              "paddingY": "lg",
+              "background": "muted",
+              "divider": false,
+              "columns": "auto",
+              "reverseOnMobile": false
+            },
+            "children": [
+              {
+                "type": "quote",
+                "version": 1,
+                "props": {
+                  "text": "The team measured what mattered and told us the truth even when it was uncomfortable. That is why we kept them for three more years.",
+                  "align": "center",
+                  "author": "Jonas Feld",
+                  "role": "COO, Randmark Retail"
+                },
+                "animation": {
+                  "preset": "reveal",
+                  "trigger": "on-scroll",
+                  "duration": 0.8
+                },
+                "id": "casestudiem-091"
+              }
+            ],
+            "id": "casestudiem-090"
+          },
+          {
+            "type": "section",
+            "version": 1,
+            "props": {
+              "container": "boxed",
+              "gap": "md",
+              "paddingY": "xl",
+              "background": "none",
+              "divider": false,
+              "columns": "auto",
+              "reverseOnMobile": false
+            },
+            "children": [
+              {
+                "type": "heading",
+                "version": 1,
+                "props": {
+                  "text": "Your outcome next",
+                  "level": 2,
+                  "align": "center",
+                  "size": "lg",
+                  "tone": "default",
+                  "weight": "bold",
+                  "balance": false,
+                  "gradient": false,
+                  "underlineAccent": false
+                },
+                "id": "casestudiem-093"
+              },
+              {
+                "type": "paragraph",
+                "version": 1,
+                "props": {
+                  "text": "Tell us the decision in front of you and we will tell you honestly whether we can help.",
+                  "size": "md",
+                  "align": "center",
+                  "tone": "muted",
+                  "lead": false,
+                  "maxWidth": "prose",
+                  "allowMarkdown": false
+                },
+                "id": "casestudiem-094"
+              },
+              {
+                "type": "spacer",
+                "version": 1,
+                "props": {
+                  "height": "0.5rem",
+                  "showOnMobile": true
+                },
+                "id": "casestudiem-095"
+              },
+              {
+                "type": "cta-button",
+                "version": 1,
+                "props": {
+                  "label": "Start a project",
+                  "href": "/contact",
+                  "variant": "primary",
+                  "size": "md",
+                  "iconPosition": "right",
+                  "fullWidth": false,
+                  "newTab": false,
+                  "align": "center"
+                },
+                "id": "casestudiem-096"
+              }
+            ],
+            "id": "casestudiem-092"
+          }
+        ]
+      }
+    },
+    {
+      "slug": "/blog",
+      "title": "Insights",
+      "description": "Advisory insights and field notes.",
+      "layout": "standard",
+      "status": "published",
+      "showInNavigation": true,
+      "navigationLabel": "Blog",
+      "content": {
+        "blocks": [
+          {
+            "type": "section",
+            "version": 1,
+            "props": {
+              "container": "narrow",
+              "gap": "md",
+              "paddingY": "lg",
+              "background": "none",
+              "divider": false,
+              "columns": "auto",
+              "reverseOnMobile": false
+            },
+            "children": [
+              {
+                "type": "heading",
+                "version": 1,
+                "props": {
+                  "text": "Insights",
+                  "level": 1,
+                  "align": "left",
+                  "size": "xl",
+                  "tone": "default",
+                  "weight": "bold",
+                  "balance": false,
+                  "gradient": false,
+                  "underlineAccent": false
+                },
+                "animation": {
+                  "preset": "fade-in",
+                  "trigger": "on-scroll",
+                  "duration": 0.6
+                },
+                "id": "blogm-098"
+              },
+              {
+                "type": "paragraph",
+                "version": 1,
+                "props": {
+                  "text": "Field notes from the practice. Published entries are served from the Insights collection.",
+                  "size": "lg",
+                  "align": "left",
+                  "tone": "muted",
+                  "lead": true,
+                  "maxWidth": "prose",
+                  "allowMarkdown": false
+                },
+                "id": "blogm-099"
+              }
+            ],
+            "id": "blogm-097"
+          },
+          {
+            "type": "section",
+            "version": 1,
+            "props": {
+              "container": "boxed",
+              "gap": "md",
+              "paddingY": "md",
+              "background": "none",
+              "divider": false,
+              "columns": "auto",
+              "reverseOnMobile": false
+            },
+            "children": [
+              {
+                "type": "collection-list",
+                "version": 1,
+                "props": {
+                  "collectionId": "posts",
+                  "layout": "rows",
+                  "pageSize": 6,
+                  "columns": 1,
+                  "showImage": false,
+                  "showExcerpt": true,
+                  "showDate": true,
+                  "orderBy": "published-desc",
+                  "pagination": "none",
+                  "emptyMessage": "Nothing published yet."
+                },
+                "id": "blogm-101"
+              }
+            ],
+            "id": "blogm-100"
+          }
+        ]
+      }
+    },
+    {
+      "slug": "/contact",
+      "title": "Contact",
+      "description": "Start a conversation with Meridian.",
+      "layout": "standard",
+      "status": "published",
+      "showInNavigation": true,
+      "navigationLabel": "Contact",
+      "content": {
+        "blocks": [
+          {
+            "type": "section",
+            "version": 1,
+            "props": {
+              "container": "narrow",
+              "gap": "md",
+              "paddingY": "lg",
+              "background": "none",
+              "divider": false,
+              "columns": "auto",
+              "reverseOnMobile": false
+            },
+            "children": [
+              {
+                "type": "heading",
+                "version": 1,
+                "props": {
+                  "text": "Start a conversation",
+                  "level": 1,
+                  "align": "left",
+                  "size": "xl",
+                  "tone": "default",
+                  "weight": "bold",
+                  "balance": false,
+                  "gradient": false,
+                  "underlineAccent": false
+                },
+                "animation": {
+                  "preset": "fade-in",
+                  "trigger": "on-scroll",
+                  "duration": 0.6
+                },
+                "id": "contactm-103"
+              },
+              {
+                "type": "paragraph",
+                "version": 1,
+                "props": {
+                  "text": "Tell us about the decision in front of you. A partner replies within one business day.",
+                  "size": "lg",
+                  "align": "left",
+                  "tone": "muted",
+                  "lead": true,
+                  "maxWidth": "prose",
+                  "allowMarkdown": false
+                },
+                "id": "contactm-104"
+              }
+            ],
+            "id": "contactm-102"
+          },
+          {
+            "type": "section",
+            "version": 1,
+            "props": {
+              "container": "boxed",
+              "gap": "md",
+              "paddingY": "md",
+              "background": "none",
+              "divider": false,
+              "columns": "auto",
+              "reverseOnMobile": false
+            },
+            "children": [
+              {
+                "type": "columns",
+                "version": 1,
+                "props": {
+                  "count": 2,
+                  "ratio": "wide-left",
+                  "gap": "xl",
+                  "align": "top"
+                },
+                "children": [
+                  {
+                    "type": "form",
+                    "version": 1,
+                    "props": {
+                      "formId": "",
+                      "layout": "stacked",
+                      "showLabels": true,
+                      "submitLabel": "Send message",
+                      "successMessage": "Thanks \u2014 a partner will follow up within one business day."
+                    },
+                    "id": "contactm-107"
+                  },
+                  {
+                    "type": "contact-card",
+                    "version": 1,
+                    "props": {
+                      "lines": [
+                        {
+                          "icon": "mail",
+                          "label": "Email",
+                          "value": "hello@meridian-advisory.com",
+                          "href": "mailto:hello@meridian-advisory.com"
+                        },
+                        {
+                          "icon": "phone",
+                          "label": "Phone",
+                          "value": "+1 (555) 014-2200",
+                          "href": "tel:+15550142200"
+                        },
+                        {
+                          "icon": "map-pin",
+                          "label": "Offices",
+                          "value": "New York \u00b7 Chicago \u00b7 London"
+                        }
+                      ],
+                      "heading": "Meridian offices"
+                    },
+                    "id": "contactm-108"
+                  }
+                ],
+                "animation": {
+                  "preset": "stagger",
+                  "trigger": "on-scroll",
+                  "stagger": 0.12,
+                  "duration": 0.6
+                },
+                "id": "contactm-106"
+              }
+            ],
+            "id": "contactm-105"
+          },
+          {
+            "type": "section",
+            "version": 1,
+            "props": {
+              "container": "narrow",
+              "gap": "md",
+              "paddingY": "lg",
+              "background": "muted",
+              "divider": false,
+              "columns": "auto",
+              "reverseOnMobile": false
+            },
+            "children": [
+              {
+                "type": "heading",
+                "version": 1,
+                "props": {
+                  "text": "Office hours",
+                  "level": 3,
+                  "align": "left",
+                  "size": "md",
+                  "tone": "default",
+                  "weight": "bold",
+                  "balance": false,
+                  "gradient": false,
+                  "underlineAccent": false
+                },
+                "id": "contactm-110"
+              },
+              {
+                "type": "paragraph",
+                "version": 1,
+                "props": {
+                  "text": "Monday to Friday, 9:00\u201318:00 in your local office timezone. For urgent board matters, say so in the message and we will route it to a partner.",
+                  "size": "sm",
+                  "align": "left",
+                  "tone": "muted",
+                  "lead": false,
+                  "maxWidth": "prose",
+                  "allowMarkdown": false
+                },
+                "id": "contactm-111"
+              }
+            ],
+            "id": "contactm-109"
+          }
+        ]
+      }
+    },
+    {
+      "slug": "/privacy",
+      "title": "Privacy Policy",
+      "description": "How we handle your data.",
+      "layout": "standard",
+      "status": "published",
+      "showInNavigation": false,
+      "content": {
+        "blocks": [
+          {
+            "type": "section",
+            "version": 1,
+            "props": {
+              "container": "narrow",
+              "gap": "md",
+              "paddingY": "xl",
+              "background": "none",
+              "divider": false,
+              "columns": "auto",
+              "reverseOnMobile": false
+            },
+            "children": [
+              {
+                "type": "heading",
+                "version": 1,
+                "props": {
+                  "text": "Privacy policy",
+                  "level": 1,
+                  "align": "left",
+                  "size": "xl",
+                  "tone": "default",
+                  "weight": "bold",
+                  "balance": false,
+                  "gradient": false,
+                  "underlineAccent": false
+                },
+                "id": "privacym-113"
+              },
+              {
+                "type": "paragraph",
+                "version": 1,
+                "props": {
+                  "text": "Last updated: 2026. This policy describes what we collect on this site and why.",
+                  "size": "sm",
+                  "align": "left",
+                  "tone": "muted",
+                  "lead": false,
+                  "maxWidth": "prose",
+                  "allowMarkdown": false
+                },
+                "id": "privacym-114"
+              },
+              {
+                "type": "divider",
+                "version": 1,
+                "props": {
+                  "style": "solid",
+                  "thickness": "1px",
+                  "spacing": "1.5rem"
+                },
+                "id": "privacym-115"
+              },
+              {
+                "type": "heading",
+                "version": 1,
+                "props": {
+                  "text": "What we collect",
+                  "level": 3,
+                  "align": "left",
+                  "size": "md",
+                  "tone": "default",
+                  "weight": "bold",
+                  "balance": false,
+                  "gradient": false,
+                  "underlineAccent": false
+                },
+                "id": "privacym-116"
+              },
+              {
+                "type": "paragraph",
+                "version": 1,
+                "props": {
+                  "text": "Contact form submissions (name, email, message) are used only to respond to your inquiry. We do not sell personal data.",
+                  "size": "md",
+                  "align": "left",
+                  "tone": "default",
+                  "lead": false,
+                  "maxWidth": "prose",
+                  "allowMarkdown": false
+                },
+                "id": "privacym-117"
+              },
+              {
+                "type": "heading",
+                "version": 1,
+                "props": {
+                  "text": "How long we keep it",
+                  "level": 3,
+                  "align": "left",
+                  "size": "md",
+                  "tone": "default",
+                  "weight": "bold",
+                  "balance": false,
+                  "gradient": false,
+                  "underlineAccent": false
+                },
+                "id": "privacym-118"
+              },
+              {
+                "type": "paragraph",
+                "version": 1,
+                "props": {
+                  "text": "Inquiry records are retained for up to 12 months, then deleted. You can request earlier deletion at any time.",
+                  "size": "md",
+                  "align": "left",
+                  "tone": "default",
+                  "lead": false,
+                  "maxWidth": "prose",
+                  "allowMarkdown": false
+                },
+                "id": "privacym-119"
+              },
+              {
+                "type": "heading",
+                "version": 1,
+                "props": {
+                  "text": "Your rights",
+                  "level": 3,
+                  "align": "left",
+                  "size": "md",
+                  "tone": "default",
+                  "weight": "bold",
+                  "balance": false,
+                  "gradient": false,
+                  "underlineAccent": false
+                },
+                "id": "privacym-120"
+              },
+              {
+                "type": "list",
+                "version": 1,
+                "props": {
+                  "items": [
+                    {
+                      "text": "Request a copy of your data"
+                    },
+                    {
+                      "text": "Request correction or deletion"
+                    },
+                    {
+                      "text": "Withdraw consent for future contact"
+                    }
+                  ],
+                  "ordered": false,
+                  "columns": 1
+                },
+                "id": "privacym-121"
+              },
+              {
+                "type": "paragraph",
+                "version": 1,
+                "props": {
+                  "text": "Write to privacy@meridian-advisory.com for any of the above.",
+                  "size": "sm",
+                  "align": "left",
+                  "tone": "muted",
+                  "lead": false,
+                  "maxWidth": "prose",
+                  "allowMarkdown": false
+                },
+                "id": "privacym-122"
+              }
+            ],
+            "id": "privacym-112"
+          }
+        ]
+      }
+    }
+  ],
+  "requiredBlocks": [
+    "hero",
+    "section",
+    "heading",
+    "paragraph",
+    "feature-grid",
+    "stats",
+    "quote",
+    "testimonials",
+    "timeline",
+    "team",
+    "card",
+    "columns",
+    "contact-card",
+    "form",
+    "cta-button",
+    "badge",
+    "divider",
+    "spacer",
+    "list",
+    "collection-list",
+    "navbar",
+    "footer"
+  ],
+  "collections": [
+    {
+      "slug": "posts",
+      "name": "Insights",
+      "description": "Advisory insights and field notes.",
+      "hasRoutes": true,
+      "fields": [
+        {
+          "key": "title",
+          "label": "Title",
+          "type": "text",
+          "required": true
+        },
+        {
+          "key": "excerpt",
+          "label": "Excerpt",
+          "type": "text"
+        },
+        {
+          "key": "body",
+          "label": "Body",
+          "type": "rich-text"
+        },
+        {
+          "key": "published_at",
+          "label": "Published",
+          "type": "date"
+        }
+      ],
+      "sampleEntries": [
+        {
+          "title": "Why mid-market boards need a digital operating model",
+          "excerpt": "Strategy without an operating model stalls in the boardroom.",
+          "body": "Most transformation plans die between the deck and the delivery team.\n\nA digital operating model gives the board a shared language for investment, risk and cadence.",
+          "published_at": "2026-02-04"
+        },
+        {
+          "title": "The quiet cost of legacy processes",
+          "excerpt": "Hidden friction compounds faster than anyone budgets for.",
+          "body": "Legacy process debt is rarely on the balance sheet, yet it taxes every launch.\n\nMapping hand-offs is the cheapest first step.",
+          "published_at": "2026-03-18"
+        },
+        {
+          "title": "Five signals your data strategy is ready to scale",
+          "excerpt": "Before you buy another platform, check these five signals.",
+          "body": "1. One owner per metric.\n2. Definitions live in one place.\n3. Data quality is monitored, not hope-based.\n4. Decisions cite data by default.\n5. The board asks questions the data can answer.",
+          "published_at": "2026-05-02"
+        }
+      ]
+    }
+  ]
+}
